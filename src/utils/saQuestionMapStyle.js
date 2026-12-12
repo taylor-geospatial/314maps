@@ -48,6 +48,50 @@ export function buildColorExpression(paint = {}, fallbackColor = DEFAULT_FALLBAC
   const defaultColor = paint?.defaultColor || fallbackColor;
   const prop = paint?.property;
 
+  // "property" mode: the hex color is baked directly into each feature's
+  // properties (e.g. the shared vac-by-ward ward-vacancy choropleth, which
+  // precomputes a per-ward `fill` hex). Just read it, falling back for any
+  // feature missing the property.
+  if (mode === 'property' && prop) {
+    return ['coalesce', ['get', prop], defaultColor];
+  }
+
+  // "continuous" mode: a numeric gradient built from [value, hex] stops,
+  // interpolated linearly between them (as opposed to "step", which holds
+  // a flat color until the next breakpoint).
+  if (mode === 'continuous' && prop && Array.isArray(paint.stops) && paint.stops.length > 0) {
+    const validStops = paint.stops
+      .filter(s => Array.isArray(s) && s.length >= 2 && Number.isFinite(Number(s[0])) && typeof s[1] === 'string')
+      .map(s => [Number(s[0]), s[1]])
+      .sort((a, b) => a[0] - b[0]);
+
+    if (validStops.length === 1) {
+      return [
+        'case',
+        ['any', ['!', ['has', prop]], ['==', ['get', prop], null]],
+        defaultColor,
+        validStops[0][1]
+      ];
+    }
+
+    if (validStops.length >= 2) {
+      const interpolateExpr = [
+        'interpolate',
+        ['linear'],
+        ['to-number', ['get', prop], validStops[0][0]]
+      ];
+      for (const [value, color] of validStops) {
+        interpolateExpr.push(value, color);
+      }
+      return [
+        'case',
+        ['any', ['!', ['has', prop]], ['==', ['get', prop], null]],
+        defaultColor,
+        interpolateExpr
+      ];
+    }
+  }
+
   if (mode === 'step' && prop && Array.isArray(paint.stops) && paint.stops.length > 0) {
     const validStops = paint.stops
       .filter(s => Array.isArray(s) && s.length >= 2 && Number.isFinite(Number(s[0])) && typeof s[1] === 'string')
@@ -81,10 +125,22 @@ export function buildColorExpression(paint = {}, fallbackColor = DEFAULT_FALLBAC
     }
   }
 
-  if (mode === 'match' && prop && Array.isArray(paint.matches) && paint.matches.length > 0) {
+  // "match" mode carries explicit [key, hex] pairs in `paint.matches`.
+  // "categorical" mode is the same match-on-discrete-values idea, but the
+  // answer JSON expresses it as a `{ category: hex }` object in
+  // `paint.categories` instead of an array of pairs — normalize both into
+  // the same ['match', ...] expression rather than treating "categorical"
+  // as a separate renderer contract.
+  if ((mode === 'match' || mode === 'categorical') && prop) {
+    const rawEntries = Array.isArray(paint.matches) && paint.matches.length > 0
+      ? paint.matches
+      : (paint.categories && typeof paint.categories === 'object' && !Array.isArray(paint.categories)
+          ? Object.entries(paint.categories)
+          : []);
+
     const seen = new Set();
     const pairs = [];
-    for (const entry of paint.matches) {
+    for (const entry of rawEntries) {
       if (!Array.isArray(entry) || entry.length < 2 || typeof entry[1] !== 'string') {
         continue;
       }
@@ -219,7 +275,10 @@ export function buildMapLibreLayerSpecs(layer, index = 0) {
   }
 
   if (type === 'line') {
-    const lineFallback = paint.lineColor || paint.defaultColor || DEFAULT_LINE_COLOR;
+    // Standalone line layers (not a fill's outline) sometimes name their
+    // color `strokeColor` rather than `lineColor` in the answer JSON — honor
+    // either so these don't silently fall back to DEFAULT_LINE_COLOR.
+    const lineFallback = paint.lineColor || paint.strokeColor || paint.defaultColor || DEFAULT_LINE_COLOR;
     const lineColor = paint.mode === 'solid' || !paint.mode
       ? lineFallback
       : buildColorExpression(paint, lineFallback);

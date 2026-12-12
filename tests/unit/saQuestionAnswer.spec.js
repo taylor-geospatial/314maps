@@ -195,6 +195,113 @@ describe('saQuestionMapStyle.js', () => {
     ]);
   });
 
+  it('builds fill specs for "property" paint mode, reading a per-feature baked hex (vac-by-ward pattern)', () => {
+    const spec = buildMapLibreLayerSpecs({
+      id: 'vac-by-ward',
+      name: 'Ward vacancy',
+      type: 'fill',
+      paint: {
+        mode: 'property',
+        property: 'fill',
+        fillOpacity: 0.7,
+        strokeColor: '#3d2f28',
+        strokeWidth: 0.75
+      },
+      geojson: {
+        type: 'FeatureCollection',
+        features: [
+          { type: 'Feature', geometry: { type: 'Polygon', coordinates: [] }, properties: { ward: '1', fill: '#fde8e0' } }
+        ]
+      }
+    });
+
+    // No fillColor/defaultColor set on this layer, so the coalesce fallback is the
+    // module's DEFAULT_FILL_COLOR (used only if a feature is somehow missing `fill`).
+    expect(spec.layers[0].paint['fill-color']).toEqual(['coalesce', ['get', 'fill'], '#1b5e63']);
+    expect(buildColorExpression({ mode: 'property', property: 'fill', defaultColor: '#9ca3af' }))
+      .toEqual(['coalesce', ['get', 'fill'], '#9ca3af']);
+  });
+
+  it('builds fill specs for "continuous" paint mode as a linear interpolation across numeric stops', () => {
+    const spec = buildMapLibreLayerSpecs({
+      id: 'nbhd-match-rate',
+      name: 'License match rate',
+      type: 'fill',
+      paint: {
+        mode: 'continuous',
+        property: 'match_pct',
+        stops: [[50, '#c06a45'], [0, '#f2e9df'], [75, '#99432a'], [25, '#e3c6a8']],
+        defaultColor: '#9ca3af',
+        fillOpacity: 0.6
+      },
+      geojson: { type: 'FeatureCollection', features: [] }
+    });
+
+    const fillColor = spec.layers[0].paint['fill-color'];
+    expect(fillColor[0]).toBe('case');
+    expect(fillColor[2]).toBe('#9ca3af');
+    expect(fillColor[3]).toEqual([
+      'interpolate',
+      ['linear'],
+      ['to-number', ['get', 'match_pct'], 0],
+      0,
+      '#f2e9df',
+      25,
+      '#e3c6a8',
+      50,
+      '#c06a45',
+      75,
+      '#99432a'
+    ]);
+  });
+
+  it('builds fill specs for "categorical" paint mode from an object category map, like "match" from pairs', () => {
+    const spec = buildMapLibreLayerSpecs({
+      id: 'city-floodplain',
+      name: 'Floodplain zones',
+      type: 'fill',
+      paint: {
+        mode: 'categorical',
+        property: 'zone',
+        categories: {
+          AE: '#2166ac',
+          '0.2 PCT ANNUAL CHANCE FLOOD HAZARD': '#92c5de',
+          'X PROTECTED BY LEVEE': '#f4a582'
+        },
+        defaultColor: '#9ca3af',
+        fillOpacity: 0.55
+      },
+      geojson: { type: 'FeatureCollection', features: [] }
+    });
+
+    expect(spec.layers[0].paint['fill-color']).toEqual([
+      'match',
+      ['to-string', ['coalesce', ['get', 'zone'], '']],
+      'AE',
+      '#2166ac',
+      '0.2 PCT ANNUAL CHANCE FLOOD HAZARD',
+      '#92c5de',
+      'X PROTECTED BY LEVEE',
+      '#f4a582',
+      '#9ca3af'
+    ]);
+  });
+
+  it('honors strokeColor as the line color for standalone "line" layers (no separate lineColor key)', () => {
+    const spec = buildMapLibreLayerSpecs({
+      id: 'neighborhoods',
+      name: 'Neighborhood boundaries',
+      type: 'line',
+      paint: {
+        strokeColor: '#b0a89e',
+        strokeWidth: 0.6
+      },
+      geojson: { type: 'FeatureCollection', features: [] }
+    });
+
+    expect(spec.layers[0].paint['line-color']).toBe('#b0a89e');
+  });
+
   it('builds circle specs for solid mode and scales radiusProperty into radiusRange', () => {
     const geojson = {
       type: 'FeatureCollection',
