@@ -36,7 +36,7 @@ export const MATERIALS = {
 export const GROUND_COLORS = {
   0:  ['#e6e8e9', '#e1e4e5'], // Pale concrete block ground / lot
   1:  ['#d5d9db', '#d0d5d7'], // Quiet asphalt street grid
-  2:  ['#e0dcd2', '#dad5c9'], // Granite civic plaza & cobblestone levee
+  2:  ['#dcdad1', '#d5d2c8'], // Granite civic plaza & cobblestone levee
   3:  ['#8ba36f', '#809964'], // Park lawn (Arch grounds, Kiener Plaza, Gateway Mall)
   4:  ['#4e6673', '#587180'], // Mississippi River slate-blue channel
   5:  ['#d8d9d4', '#d0d1cb'], // Bridge deck over water (Eads Bridge)
@@ -554,14 +554,16 @@ export function createVoxelScene(container, initialScene, options = {}) {
     const shadows = currentLens === 'flood' ? null : computeShadows(W, H, scene.topZ, currentAngle);
 
     // 2. Painter's order back-to-front
-    const cPlinthL = packABGR(222, 211, 194);
-    const cPlinthR = packABGR(196, 182, 162);
-    const cPlinthAccentL = packABGR(190, 110, 78);
-    const cPlinthAccentR = packABGR(158, 86, 58);
-    const cPlinthBaseL = packABGR(186, 174, 155);
-    const cPlinthBaseR = packABGR(160, 146, 128);
-    const cBankL = packABGR(206, 192, 171);
-    const cBankR = packABGR(178, 162, 140);
+    // Plinth: a stainless edge with a brick-red datum line.
+    const cPlinthL = packABGR(214, 218, 220);
+    const cPlinthR = packABGR(188, 194, 197);
+    const cPlinthAccentL = packABGR(166, 47, 38);
+    const cPlinthAccentR = packABGR(132, 36, 29);
+    const cPlinthBaseL = packABGR(176, 183, 186);
+    const cPlinthBaseR = packABGR(150, 157, 161);
+    // Channel wall under the recessed water: a deep river cut, not a sand bar.
+    const cBankL = packABGR(92, 104, 110);
+    const cBankR = packABGR(70, 81, 87);
 
     for (let sum = 0; sum <= RW + RH - 2; sum++) {
       const rxMin = Math.max(0, sum - (RH - 1));
