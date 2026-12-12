@@ -7,7 +7,7 @@ import StacBrowser from '../../src/StacBrowser.vue';
 import { SHARE_QUERY_KEYS, isInStLouisCity } from '../../src/utils/saConstants';
 import { rowAnswerFor } from '../../src/utils/saDuckdb';
 import { formatFieldValue, humanizeFieldName, pickFeatureTitle } from '../../src/utils/saFeatureFormat';
-import { geocodeAddress, normalizeGazetteerQuery } from '../../src/utils/saGeocoder';
+import { geocodeAddress, normalizeGazetteerQuery, searchLocalPlaces } from '../../src/utils/saGeocoder';
 import { DEFAULT_BYTES, NB_PATHS, buildBytesByKey, detectCoverage } from '../../src/utils/saNeighborhood3d';
 import { floodPlain, holcPlain, vacancyPlain, zoningPlain } from '../../src/utils/saPlainLanguage';
 import {
@@ -545,17 +545,81 @@ describe('Data fidelity & performance regression suite', () => {
       expect(holcPlain(null).level).toBeNull();
     });
 
-    it('bundles 10 neighborhoods, 10 landmarks, and 17 St. Louis city ZIPs in stl_places.json', () => {
+    it('bundles all 88 neighborhoods, all 14 wards, 47 landmarks, and 17 St. Louis city ZIPs in stl_places.json', () => {
       const places = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/stl_places.json'), 'utf8'));
       const neighborhoods = places.filter(p => p.k === 'neighborhood');
+      const wards = places.filter(p => p.k === 'ward');
       const landmarks = places.filter(p => p.k === 'landmark');
       const zips = places.filter(p => p.k === 'zip');
-      expect(neighborhoods).toHaveLength(10);
+      const REGION_BBOX = [-90.75, 38.35, -89.95, 38.95];
+
+      expect(neighborhoods).toHaveLength(88);
       expect(neighborhoods.some(n => n.id === 'soulard')).toBe(true);
-      expect(landmarks).toHaveLength(10);
+      expect(wards).toHaveLength(14);
+      expect(wards.every(w => /^Ward (?:1[0-4]|[1-9])$/.test(w.n))).toBe(true);
+      expect(landmarks).toHaveLength(47);
       expect(landmarks.some(l => l.id === 'gateway-arch')).toBe(true);
+      expect(landmarks.some(l => l.id === 'forest-park')).toBe(true);
+      expect(landmarks.some(l => l.id === 'citypark')).toBe(true);
       expect(zips).toHaveLength(17);
       expect(zips.every(z => /^63\d{3}$/.test(z.n))).toBe(true);
+
+      // Every place's id is unique, and every centroid/bbox sits inside the
+      // city/region bbox and is internally consistent (centroid inside its
+      // own bbox) -- a cheap guard against a bad parquet-derived row.
+      const ids = places.map(p => p.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const p of places) {
+        const [lon, lat] = p.c;
+        const [minx, miny, maxx, maxy] = p.b;
+        expect(lon).toBeGreaterThanOrEqual(REGION_BBOX[0]);
+        expect(lon).toBeLessThanOrEqual(REGION_BBOX[2]);
+        expect(lat).toBeGreaterThanOrEqual(REGION_BBOX[1]);
+        expect(lat).toBeLessThanOrEqual(REGION_BBOX[3]);
+        expect(lon).toBeGreaterThanOrEqual(minx);
+        expect(lon).toBeLessThanOrEqual(maxx);
+        expect(lat).toBeGreaterThanOrEqual(miny);
+        expect(lat).toBeLessThanOrEqual(maxy);
+      }
+
+      // File stays well under the 50KB budget for an inlined local index.
+      const bytes = Buffer.byteLength(readFileSync(resolve(process.cwd(), 'public/data/stl_places.json')));
+      expect(bytes).toBeLessThan(50 * 1024);
+    });
+
+    it('resolves the local tier-0 places index for a sample of real St. Louis queries', () => {
+      const places = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/stl_places.json'), 'utf8'));
+      const cases = [
+        ['arch', 'gateway-arch'],
+        ['zoo', 'saint-louis-zoo'],
+        ['botanical garden', 'missouri-botanical-garden'],
+        ['soulard market', 'soulard-market'],
+        ['the grove', 'the-grove'],
+        ['cwe', 'central-west-end'],
+        ['63110', '63110'],
+        ['ward 8', 'ward-8'],
+        ['forest park', 'forest-park'],
+        ['city museum', 'city-museum'],
+        ['union station', 'union-station'],
+        ['city hall', 'city-hall'],
+        ['busch stadium', 'busch-stadium'],
+        ['old courthouse', 'old-courthouse'],
+        ['fox theatre', 'fox-theatre'],
+        ['enterprise center', 'enterprise-center'],
+        ['citypark', 'citypark'],
+        ['powell hall', 'powell-hall'],
+        ['cathedral basilica', 'cathedral-basilica'],
+        ['old cathedral', 'old-cathedral'],
+        ['harris-stowe', 'harris-stowe-state-university'],
+        ['cortex', 'cortex'],
+        ["laclede's landing", 'lacledes-landing'],
+        ['kiener plaza', 'kiener-plaza'],
+        ['ballpark village', 'ballpark-village']
+      ];
+      for (const [query, expectedId] of cases) {
+        const hits = searchLocalPlaces(places, query, 5);
+        expect(hits.some(h => h.id === expectedId), `"${query}" should surface "${expectedId}", got [${hits.map(h => h.id).join(', ')}]`).toBe(true);
+      }
     });
 
     // TODO(design-pass): scripts/stl_neighborhoods_summary.json is a real
