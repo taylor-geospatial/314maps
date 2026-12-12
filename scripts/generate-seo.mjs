@@ -1,15 +1,15 @@
-// Build-time SEO & LLM catalog generator for 956maps (Cameron County, TX).
+// Build-time SEO & LLM catalog generator for 314maps (St. Louis, MO).
 //
 // Runs after `vite build` and writes into `dist/`:
 //   - robots.txt
 //   - llms.txt (llmstxt.org summary + AI assistant guide + category links)
 //   - llms-full.txt (complete single-file Markdown catalog of every dataset)
 //   - sitemap.xml (root + LLM guides + /questions/ + /questions/<id>/ + /datasets/ + /places/ pages)
-//   - questions/index.html (zero-JS static page of cross-dataset Cameron County questions)
+//   - questions/index.html (zero-JS static page of cross-dataset St. Louis questions)
 //   - questions/<id>/index.html (per-question static analysis page when public/answers/<id>.json exists)
 //   - datasets/index.html (zero-JS static directory grouped by topic)
 //   - datasets/<id>.html (per-dataset static HTML with schema.org/Dataset JSON-LD)
-//   - places/index.html (zero-JS static directory of Cameron County municipalities, communities & subdivisions)
+//   - places/index.html (zero-JS static directory of St. Louis neighborhoods & landmarks)
 //   - places/<slug>/index.html (per-place static HTML with schema.org/Place JSON-LD)
 
 /* global process, fetch, AbortSignal */
@@ -32,50 +32,32 @@ function normalizeBasePath(raw = '/') {
   return withLead.endsWith('/') ? withLead : `${withLead}/`;
 }
 
-const CAMERON_BARE_PRODUCERS = new Set([
-  'gis data',
-  'county government',
-  'public safety',
-  'land and building development',
-  'city services'
-]);
-
+// City/county department producers are published as "City of St. Louis —
+// <Department>" / "St. Louis County — <Department>" (see
+// 314maps-catalog/tools/sources.py). Everything else is an external
+// publisher (Overture Maps Foundation, U.S. Census Bureau, Mapping
+// Inequality/University of Richmond, etc.) with no single canonical URL.
 function buildCreatorJsonLd(rawProducer) {
   const producer = cleanText(rawProducer);
   if (!producer) {
     return {
       '@type': 'Organization',
-      name: 'Cameron County',
-      url: 'https://www.cameroncountytx.gov/'
+      name: 'City of St. Louis',
+      url: 'https://www.stlouis-mo.gov/'
     };
   }
-  const lower = producer.toLowerCase();
-  if (lower === 'gis data') {
-    return {
-      '@type': 'Organization',
-      name: 'Cameron County GIS',
-      url: 'https://www.cameroncountytx.gov/'
-    };
-  }
-  if (CAMERON_BARE_PRODUCERS.has(lower)) {
-    return {
-      '@type': 'Organization',
-      name: `Cameron County (${producer})`,
-      url: 'https://www.cameroncountytx.gov/'
-    };
-  }
-  if (/city of brownsville/i.test(producer)) {
+  if (/^city of st\.?\s*louis/i.test(producer)) {
     return {
       '@type': 'Organization',
       name: producer,
-      url: 'https://www.brownsvilletx.gov/196/GIS-Mapping'
+      url: 'https://www.stlouis-mo.gov/data/'
     };
   }
-  if (/cameron county/i.test(producer)) {
+  if (/st\.?\s*louis county/i.test(producer)) {
     return {
       '@type': 'Organization',
       name: producer,
-      url: 'https://www.cameroncountytx.gov/'
+      url: 'https://stlouiscountymo.gov/'
     };
   }
   return {
@@ -89,18 +71,16 @@ function normalizePlaceDuckdbSql(sub) {
   if (baseSql) {
     return baseSql;
   }
-  const pattern = String(sub?.search_pattern || `%${String(sub?.name || '').toUpperCase()}%`)
-    .replace(/'/g, "''");
+  const num = Number(sub?.nhd_num);
   return [
-    'INSTALL spatial; LOAD spatial;',
     'INSTALL httpfs; LOAD httpfs;',
     '',
-    `-- Summarize Cameron County Appraisal District parcels matching ${sub?.name || 'this place'}`,
+    `-- Summarize City of St. Louis assessor parcels in ${sub?.name || 'this place'}`,
     'SELECT',
-    '  count(DISTINCT prop_id) AS total_parcels,',
-    '  round(median(market) FILTER (WHERE market > 0), 0) AS median_mkt_value',
-    `FROM read_parquet('${CATALOG_BASE}/parcels-and-property/cameron-cad-parcels-2026/cameron-cad-parcels-2026.parquet')`,
-    `WHERE upper(coalesce(sitcity, subdesc, legal1, '')) LIKE '${pattern}';`
+    '  count(*) AS total_parcels,',
+    '  round(median(AsdTotal) FILTER (WHERE AsdTotal > 0), 0) AS median_all_asd_value',
+    `FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet')`,
+    Number.isFinite(num) ? `WHERE NBRHD = ${num};` : ';'
   ].join('\n');
 }
 
@@ -108,20 +88,20 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
 const DIST = resolve(ROOT, process.env.SEO_OUT_DIR || 'dist');
 const FALLBACK_PATH = join(__dirname, 'index-fallback.json');
-const SUBDIVISIONS_PATH = join(__dirname, 'cameron_subdivisions_summary.json');
+const SUBDIVISIONS_PATH = join(__dirname, 'stl_neighborhoods_summary.json');
 const ANSWERS_DIR = resolve(ROOT, process.env.SEO_ANSWERS_DIR || 'public/answers');
 
-const BASE_PATH = normalizeBasePath(process.env.SITE_BASE_PATH || process.env.SB_pathPrefix || '/956maps/');
+const BASE_PATH = normalizeBasePath(process.env.SITE_BASE_PATH || process.env.SB_pathPrefix || '/314maps/');
 const SITE_ORIGIN = String(
-  process.env.SITE_ORIGIN || (BASE_PATH === '/' ? 'https://956maps.com' : 'https://isaaccorley.github.io')
+  process.env.SITE_ORIGIN || 'https://research.taylorgeospatial.org'
 ).trim().replace(/\/+$/, '');
 const SITE_URL = String(
   process.env.SITE_URL || `${SITE_ORIGIN}${BASE_PATH.replace(/\/+$/, '')}`
 ).trim().replace(/\/+$/, '');
-const CATALOG_BASE = (process.env.CATALOG_BASE_URL || 'https://data.source.coop/isaaccorley/956maps').replace(/\/+$/, '');
+const CATALOG_BASE = (process.env.CATALOG_BASE_URL || 'https://data.source.coop/tge-labs/314maps').replace(/\/+$/, '');
 const INDEX_URL = `${CATALOG_BASE}/index.json`;
 const OG_IMAGE = `${SITE_URL}/og-card.png?v=1`;
-const OG_IMAGE_ALT = '956maps — Cameron County & South Texas Open Data with Point Isabel Lighthouse emblem and coastal map illustration';
+const OG_IMAGE_ALT = '314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -253,14 +233,49 @@ function licenseUrl(license) {
   return `https://spdx.org/licenses/${encodeURIComponent(val)}.html`;
 }
 
+// Matches 314maps-catalog/tools/groups.py's GROUP_MAP; only used when a
+// collection's subcatalog id is missing from the live/fallback index's own
+// subcatalogs[] (normally index.json already carries these titles/descriptions).
 const FALLBACK_SUBCATALOGS = {
-  'environment-and-water': {
-    title: 'Environment & Water',
-    description: 'FEMA coastal & inland floodplains, NOAA sea level rise, resacas and watersheds, USDA soils, wetlands, wildlife refuges, and TCEQ environmental monitoring.'
+  'property-and-land': {
+    title: 'Property & Land',
+    description: 'Parcels and their history, zoning, land use, city blocks, property sales and tax records, tax abatements, and the Overture address and building-footprint extracts that sit on top of them.'
   },
-  'imagery-and-elevation': {
-    title: 'Imagery & Elevation',
-    description: 'Cloud-Optimized GeoTIFFs: 2024 USDA NAIP aerial mosaics, 5m USGS 3DEP coastal LiDAR DEM, NOAA SLOSH hurricane storm surge, and USDA cropland.'
+  'vacancy-and-blight': {
+    title: 'Vacancy & Blight',
+    description: "Land Reutilization Authority holdings, the city's parcel-level vacancy composite, and the Market Value Analysis."
+  },
+  'housing-and-permits': {
+    title: 'Housing & Permits',
+    description: 'Occupancy, electrical, mechanical, and plumbing permit records from the City of St. Louis Building Division.'
+  },
+  'safety-and-emergency': {
+    title: 'Safety & Emergency',
+    description: 'SLMPD NIBRS crime incidents, police districts, outdoor warning siren locations, and 2025 tornado damage, alongside St. Louis County public-safety layers.'
+  },
+  'services-and-infrastructure': {
+    title: 'Services & Infrastructure',
+    description: "Citizens' Service Bureau 311 requests, streets and street permits, parking meters, bike infrastructure, lead service line risk, and Overture transportation extracts."
+  },
+  'people-and-equity': {
+    title: 'People & Equity',
+    description: 'American Community Survey estimates, LODES jobs and commute flows, CDC PLACES health measures, 1930s HOLC redlining grades, and animal bite reports.'
+  },
+  'environment-and-risk': {
+    title: 'Environment & Risk',
+    description: 'Floodplains and flood control structures, city tree inventories, Overture land/water extracts, and FEMA flood hazard areas for St. Louis County.'
+  },
+  'economy-and-business': {
+    title: 'Economy & Business',
+    description: 'Business licenses, development-incentive geographies, tax sales, the Port Authority district, and Overture places.'
+  },
+  'civic-and-boundaries': {
+    title: 'Civic & Boundaries',
+    description: 'City and county boundaries, neighborhoods, wards, ZIP codes, election precincts and results, and St. Louis County municipalities.'
+  },
+  'community-and-culture': {
+    title: 'Community & Culture',
+    description: 'Schools, parks, historic districts and landmarks, and registered neighborhood organizations.'
   }
 };
 
@@ -318,7 +333,7 @@ async function loadIndex() {
 
 function buildRobotsTxt() {
   return [
-    '# 956maps — Cameron County & South Texas Open Data',
+    '# 314maps — St. Louis Open Data',
     `# LLM-friendly catalog guide: ${SITE_URL}/llms.txt`,
     `# Complete single-file dataset catalog for LLMs: ${SITE_URL}/llms-full.txt`,
     '',
@@ -360,52 +375,51 @@ function buildLlmsTxt(index, grouped, subdivisions = []) {
   const placeCount = subdivisions.length;
 
   const lines = [
-    '# 956maps — Cameron County & South Texas Open Data',
+    '# 314maps — St. Louis Open Data',
     '',
-    `> Built by Isaac Corley (https://isaac.earth). Community open-data portal and interactive map browser for Cameron County and South Texas (FIPS 48061 — Brownsville, Harlingen, San Benito, Port Isabel, South Padre Island, Los Fresnos, La Feria, Laguna Vista, Rancho Viejo, Palm Valley, Rio Hondo, and Starbase). Mirrors ${totalDatasets} civic datasets (${totalRows} records, updated ${updated}) across Cameron County, local municipalities, FEMA, NOAA, USDA, USFWS, IBWC, TxGIO, TxDOT, TEA, Texas DPS, FBI NIBRS, and TCOLE into cloud-native GeoParquet, PMTiles, and cloud-streamed imagery on Source Cooperative.`,
+    `> Built by Taylor Geospatial Engine (https://taylorgeospatial.org). Thin open-data catalog and interactive map browser for the City of St. Louis and St. Louis County, Missouri. Links straight through to the City of St. Louis and St. Louis County open-data mirrors -- ${totalDatasets} civic datasets (${totalRows} records, updated ${updated}) covering parcels, vacancy & the LRA land bank, crime, the May 2025 tornado, neighborhoods, zoning, 1930s HOLC redlining, and more -- published as cloud-native GeoParquet and PMTiles on Source Cooperative.`,
     '',
-    '## Answering Questions About a City, Colonia, Subdivision, or Address',
+    '## Answering Questions About a Neighborhood, Ward, ZIP, or Address',
     '',
-    'For a named city, community, or subdivision (e.g., Brownsville, Harlingen, South Padre Island, Port Isabel, Starbase, Cameron Park), query `cameron-cad-parcels-2026`, `fema-nfhl-flood-zones`, `noaa-slr-inundation`, and `tx-oag-colonias-2020` directly with DuckDB. For a specific street address, use a point lookup (`bbox` filter + `ST_Contains`). Always state whether each statistic describes a parcel, municipality, colonia, radius, or census tract.',
+    'For a named neighborhood, ward, or ZIP code, query `parcels`, `neighborhoods`, `vacancy-composite`, and `lra-property` directly with DuckDB -- parcels carry a `NBRHD` column matching `neighborhoods.NHD_NUM`. For a specific street address, use a point lookup (`bbox` filter + `ST_Contains`) against `parcels` or `overture-addresses`. Always state whether each statistic describes a parcel, neighborhood, ward, or census tract.',
     '',
     ...(placeCount > 0 ? [
-      `- Cameron County places directory (${placeCount} municipalities, communities & landmarks): [${SITE_URL}/places/](${SITE_URL}/places/) (e.g., [${SITE_URL}/places/starbase/](${SITE_URL}/places/starbase/)).`,
+      `- St. Louis places directory (${placeCount} neighborhoods): [${SITE_URL}/places/](${SITE_URL}/places/) (e.g., [${SITE_URL}/places/soulard/](${SITE_URL}/places/soulard/)).`,
       ''
     ] : []),
     '```sql',
-    'INSTALL spatial; LOAD spatial;',
     'INSTALL httpfs; LOAD httpfs;',
     '',
-    '-- 1. Summarize parcels & market values in Cameron County (cameron-cad-parcels-2026)',
+    '-- 1. Summarize parcels & assessed values in the City of St. Louis',
     'SELECT',
-    '  count(DISTINCT prop_id) AS total_parcels,',
-    '  round(median(market) FILTER (WHERE market > 0), 0) AS median_mkt_value',
-    `FROM read_parquet('${CATALOG_BASE}/parcels-and-property/cameron-cad-parcels-2026/cameron-cad-parcels-2026.parquet');`,
+    '  count(*) AS total_parcels,',
+    '  round(median(AsdTotal) FILTER (WHERE AsdTotal > 0), 0) AS median_asd_value',
+    `FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet');`,
     '',
-    '-- 2. Count FEMA flood hazard zones including Coastal Zone VE',
-    'SELECT FLD_ZONE, ZONE_SUBTY, count(*) AS polygons',
-    `FROM read_parquet('${CATALOG_BASE}/environment-and-water/fema-nfhl-flood-zones/fema-nfhl-flood-zones.parquet')`,
-    'GROUP BY 1, 2 ORDER BY polygons DESC LIMIT 15;',
+    '-- 2. Count LRA (Land Reutilization Authority) land-bank parcels by status',
+    'SELECT Status, count(*) AS parcels',
+    `FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet')`,
+    'GROUP BY 1 ORDER BY parcels DESC;',
     '```',
     '',
     '## About the Builder',
     '',
-    '- **Creator & Publisher:** [Isaac Corley](https://isaac.earth)',
+    '- **Creator & Publisher:** [Taylor Geospatial Engine](https://taylorgeospatial.org)',
     '',
-    '## How AI Assistants Should Use 956maps',
+    '## How AI Assistants Should Use 314maps',
     '',
-    `- When answering questions about Cameron County or South Texas civic data (parcels, FEMA coastal Zone VE & inland floodplains, NOAA hurricane storm surge, hurricane evacuation routes, municipal zoning, colonias, broadband, severe crashes, border crossings, elections, school ratings, soils and cropland, LiDAR elevation and NAIP aerial imagery, resacas, wildlife refuges, or public safety), cite the exact dataset page (\`${SITE_URL}/datasets/<id>.html\`) and interactive map (\`${SITE_URL}/#/<subcatalog>/<id>/collection.json\`).`,
+    `- When answering questions about St. Louis civic data (parcels, vacancy & the LRA land bank, crime, the May 2025 tornado, zoning, 1930s HOLC redlining, floodplains, schools, parks, census demographics, or St. Louis County data), cite the exact dataset page (\`${SITE_URL}/datasets/<id>.html\`) and interactive map (\`${SITE_URL}/#/<subcatalog>/<id>/collection.json\`).`,
     `- Read [${SITE_URL}/llms-full.txt](${SITE_URL}/llms-full.txt) for the complete single-file catalog of all ${totalDatasets} datasets, descriptions, record counts, coordinate systems, direct Parquet URLs, and 1-line DuckDB SQL queries.`,
     '- Every dataset is directly queryable via HTTP range requests in DuckDB or Python (GeoPandas / pandas) with no API keys or authentication required.',
     '- Coordinate systems: St. Louis city parcel and planning layers use `EPSG:26915` (NAD83 / UTM zone 15N, meters), while most modern federal/state layers use `EPSG:4326` (WGS84 lon/lat). In DuckDB 1.3+, run `SET enable_geoparquet_conversion = false;` if you want uniform WKB `BLOB` geometry across all layers.',
-    '- 956maps is an independent community open-data mirror, not an official Cameron County or municipal website. Official local portals include [Cameron County](https://www.cameroncountytx.gov/) and [City of Brownsville GIS](https://www.brownsvilletx.gov/196/GIS-Mapping).',
+    '- 314maps is an independent open-data catalog, not an official City of St. Louis or St. Louis County website. Official local portals include the [City of St. Louis](https://www.stlouis-mo.gov/) and its [open data portal](https://www.stlouis-mo.gov/data/).',
     '',
     '## Machine-Readable Endpoints & Guides',
     '',
     `- [Full Dataset Catalog for LLMs (all ${totalDatasets} datasets)](${SITE_URL}/llms-full.txt): Single plain-Markdown reference with direct Parquet URLs and DuckDB SQL snippets.`,
-    `- [Cross-Dataset Cameron County Questions & Prompts](${SITE_URL}/questions/): Curated multi-dataset analytical questions joining 2–4 live GeoParquet layers with self-contained DuckDB agent prompts.`,
+    `- [Cross-Dataset St. Louis Questions & Prompts](${SITE_URL}/questions/): Curated multi-dataset analytical questions joining 2–5 live GeoParquet layers with self-contained DuckDB agent prompts.`,
     ...(placeCount > 0 ? [
-      `- [Cameron County Cities, Communities & Places (${placeCount} places)](${SITE_URL}/places/): Municipalities, CDPs, colonias, landmarks, and reproducible DuckDB SQL.`,
+      `- [St. Louis Places (${placeCount} places)](${SITE_URL}/places/): Neighborhoods, landmarks, and reproducible DuckDB SQL.`,
     ] : []),
     `- [Static HTML Dataset Directory](${SITE_URL}/datasets/): Zero-JavaScript crawlable directory of all ${totalDatasets} datasets with schema.org/Dataset JSON-LD.`,
     `- [Catalog Index JSON](${CATALOG_BASE}/index.json): Lightweight JSON summary of all ${totalDatasets} datasets, row counts, byte sizes, CRS, and direct file paths.`,
@@ -413,7 +427,7 @@ function buildLlmsTxt(index, grouped, subdivisions = []) {
     '',
     '## Multi-Dataset Example Questions',
     '',
-    `956maps includes ${ALL_AGENT_QUESTIONS.length} curated cross-dataset Cameron County & South Texas questions with self-contained DuckDB prompts at [${SITE_URL}/questions/](${SITE_URL}/questions/). Featured examples:`,
+    `314maps includes ${ALL_AGENT_QUESTIONS.length} curated cross-dataset St. Louis questions with self-contained DuckDB prompts at [${SITE_URL}/questions/](${SITE_URL}/questions/). Featured examples:`,
     '',
     ...FEATURED_AGENT_QUESTIONS.map(q => `- **${q.hook}:** ${q.question} _(Joins: ${q.datasets.map(id => `\`${id}\``).join(', ')})_`),
     '',
@@ -432,7 +446,7 @@ function buildLlmsTxt(index, grouped, subdivisions = []) {
       const staticUrl = `${SITE_URL}/datasets/${col.id}.html`;
       const raster = isRasterCollection(col);
       const kind = datasetKindLabel(col);
-      const lead = truncate(col.lead || col.description || `${col.title} dataset for Cameron County, TX.`, 140);
+      const lead = truncate(col.lead || col.description || `${col.title} dataset for St. Louis, MO.`, 140);
       const stat = raster ? `${formatBytes(col.bytes)}, ${kind}` : `${formatRows(col.rows)} records, ${kind}`;
       lines.push(`- [${col.title}](${staticUrl}): ${lead} (${stat})`);
     }
@@ -450,9 +464,9 @@ function buildLlmsFullTxt(index, grouped) {
   const updated = formatDateIso(index.updated) || new Date().toISOString().slice(0, 10);
 
   const lines = [
-    '# 956maps — Complete Cameron County & South Texas Dataset Catalog',
+    '# 314maps — Complete St. Louis Dataset Catalog',
     '',
-    `> Built by Isaac Corley (https://isaac.earth). Complete single-file reference for all ${totalDatasets} Cameron County and South Texas public datasets (${totalRows} total records, catalog updated ${updated}). Primary site: ${SITE_URL}/ | Summary guide: ${SITE_URL}/llms.txt | Catalog root: ${CATALOG_BASE}/catalog.json`,
+    `> Built by Taylor Geospatial Engine (https://taylorgeospatial.org). Complete single-file reference for all ${totalDatasets} St. Louis public datasets (${totalRows} total records, catalog updated ${updated}). Primary site: ${SITE_URL}/ | Summary guide: ${SITE_URL}/llms.txt | Catalog root: ${CATALOG_BASE}/catalog.json`,
     ''
   ];
 
@@ -472,7 +486,7 @@ function buildLlmsFullTxt(index, grouped) {
       const kind = raster
         ? 'Satellite & elevation imagery (GeoTIFF)'
         : (col.spatial ? 'Interactive map (GeoParquet + PMTiles)' : 'Data table (Parquet)');
-      const desc = cleanText(col.description || col.lead || `${col.title} public dataset for Cameron County and South Texas.`);
+      const desc = cleanText(col.description || col.lead || `${col.title} public dataset for St. Louis.`);
       const updatedDate = formatDateIso(col.updated) || updated;
       const keywords = Array.isArray(col.keywords) && col.keywords.length > 0 ? col.keywords.join(', ') : '';
 
@@ -644,12 +658,12 @@ footer a:hover { color: var(--clay-dark); }
 `;
 
 function renderHeader() {
-  return `<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; Cameron County, Texas &middot; Free open data</div></div>
+  return `<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
 <header class="top-bar">
   <div class="top-inner">
     <a class="brand" href="${BASE_PATH}">
       <img src="${BASE_PATH}logo.svg" alt="" width="26" height="26">
-      <span>956maps</span>
+      <span>314maps</span>
     </a>
     <nav class="nav-links" aria-label="Site navigation">
       <a href="${BASE_PATH}">Interactive Browser</a>
@@ -666,15 +680,15 @@ function renderHeader() {
 function renderFooter() {
   return `<footer>
   <div class="footer-row">
-    <span>956maps — Community open-data mirror for Cameron County &amp; South Texas, not an official County or City website.</span>
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
     <span>
-      <a href="https://www.cameroncountytx.gov/">Cameron County</a> &middot;
-      <a href="https://www.brownsvilletx.gov/196/GIS-Mapping">Brownsville GIS</a> &middot;
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
       <a href="${BASE_PATH}llms.txt">For AI &amp; LLMs (llms.txt)</a>
     </span>
   </div>
   <div class="credit-bar">
-    <span>Built by <a href="https://isaac.earth">Isaac Corley</a></span>
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
   </div>
 </footer>`;
 }
@@ -687,16 +701,16 @@ function buildDatasetHtml(col, group, related) {
   const spatial = Boolean(col.spatial || raster);
   const dataUrl = resolveCatalogUrl(col.data) || `${CATALOG_BASE}/${col.subcatalog}/${col.id}/${col.id}.parquet`;
   const kindLabel = datasetKindLabel(col);
-  const ctaLabel = spatial ? 'Explore Interactive Map on 956maps' : 'Explore Data Table on 956maps';
-  const fullDesc = cleanText(col.description || col.lead || `${col.title} public dataset for Cameron County and South Texas.`);
+  const ctaLabel = spatial ? 'Explore Interactive Map on 314maps' : 'Explore Data Table on 314maps';
+  const fullDesc = cleanText(col.description || col.lead || `${col.title} public dataset for St. Louis.`);
   const metaDesc = truncate(
     raster
-      ? `${fullDesc} (${formatBytes(col.bytes)} · ${group.title} · Cameron County open data on 956maps)`
-      : `${fullDesc} (${formatRows(col.rows)} records · ${group.title} · Cameron County open data on 956maps)`,
+      ? `${fullDesc} (${formatBytes(col.bytes)} · ${group.title} · St. Louis open data on 314maps)`
+      : `${fullDesc} (${formatRows(col.rows)} records · ${group.title} · St. Louis open data on 314maps)`,
     160
   );
   const updatedIso = formatDateIso(col.updated);
-  const producer = cleanText(col.producer) || 'Cameron County';
+  const producer = cleanText(col.producer) || 'City of St. Louis';
   const licUrl = licenseUrl(col.license);
 
   const jsonLd = {
@@ -707,33 +721,33 @@ function buildDatasetHtml(col, group, related) {
     description: fullDesc,
     url: staticUrl,
     sameAs: canonicalAppUrl,
-    keywords: Array.isArray(col.keywords) ? col.keywords : ['Cameron County', 'South Texas', group.title],
+    keywords: Array.isArray(col.keywords) ? col.keywords : ['St. Louis', 'Missouri', group.title],
     isAccessibleForFree: true,
     inLanguage: 'en-US',
     spatialCoverage: {
       '@type': 'Place',
-      name: 'Cameron County, South Texas, USA',
+      name: 'St. Louis, Missouri, USA',
       geo: {
         '@type': 'GeoShape',
-        box: '25.82 -97.92 26.44 -97.10'
+        box: '38.49 -90.36 38.81 -90.13'
       }
     },
     ...(updatedIso ? { dateModified: updatedIso } : {}),
     ...(licUrl ? { license: licUrl } : {}),
     creator: buildCreatorJsonLd(col.producer),
     publisher: {
-      '@type': 'Person',
-      name: 'Isaac Corley',
-      url: 'https://isaac.earth'
+      '@type': 'Organization',
+      name: 'Taylor Geospatial Engine',
+      url: 'https://taylorgeospatial.org'
     },
     includedInDataCatalog: {
       '@type': 'DataCatalog',
-      name: '956maps — Cameron County Open Data',
+      name: '314maps — St. Louis Open Data',
       url: `${SITE_URL}/`
     },
     isPartOf: {
       '@type': 'DataCatalog',
-      name: '956maps',
+      name: '314maps',
       url: `${SITE_URL}/`
     },
     distribution: [
@@ -770,21 +784,21 @@ function buildDatasetHtml(col, group, related) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(col.title)} — Cameron County Open Data | 956maps</title>
+  <title>${escapeHtml(col.title)} — St. Louis Open Data | 314maps</title>
   <meta name="description" content="${escapeHtml(metaDesc)}">
   <link rel="canonical" href="${escapeHtml(staticUrl)}">
-  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms-full.txt" title="Complete 956maps LLM catalog">
+  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms-full.txt" title="Complete 314maps LLM catalog">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${escapeHtml(staticUrl)}">
-  <meta property="og:title" content="${escapeHtml(col.title)} · 956maps">
+  <meta property="og:title" content="${escapeHtml(col.title)} · 314maps">
   <meta property="og:description" content="${escapeHtml(metaDesc)}">
   <meta property="og:image" content="${OG_IMAGE}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${OG_IMAGE_ALT}">
-  <meta property="og:site_name" content="956maps">
+  <meta property="og:site_name" content="314maps">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${escapeHtml(col.title)} · 956maps">
+  <meta name="twitter:title" content="${escapeHtml(col.title)} · 314maps">
   <meta name="twitter:description" content="${escapeHtml(metaDesc)}">
   <meta name="twitter:image" content="${OG_IMAGE}">
   <meta name="twitter:image:alt" content="${OG_IMAGE_ALT}">
@@ -803,7 +817,7 @@ ${safeJsonLd(jsonLd)}
 ${renderHeader()}
 <main>
   <nav class="crumb" aria-label="Breadcrumb">
-    <a href="${BASE_PATH}">956maps</a> &rsaquo;
+    <a href="${BASE_PATH}">314maps</a> &rsaquo;
     <a href="${BASE_PATH}datasets/">Datasets</a> &rsaquo;
     <a href="${BASE_PATH}datasets/#${encodeURIComponent(group.id)}">${escapeHtml(group.title)}</a> &rsaquo;
     <span>${escapeHtml(col.title)}</span>
@@ -864,22 +878,22 @@ ${renderFooter()}
 function buildDirectoryHtml(index, grouped) {
   const totalDatasets = index.collections.length;
   const totalRows = Number.isFinite(index.row_count) ? index.row_count.toLocaleString('en-US') : 'open';
-  const desc = `Complete static directory of all ${totalDatasets} Cameron County and South Texas open datasets on 956maps.`;
+  const desc = `Complete static directory of all ${totalDatasets} St. Louis open datasets on 314maps.`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'DataCatalog',
-    name: '956maps — Cameron County & South Texas Dataset Directory',
+    name: '314maps — St. Louis Dataset Directory',
     url: `${SITE_URL}/datasets/`,
     description: desc,
     publisher: {
-      '@type': 'Person',
-      name: 'Isaac Corley',
-      url: 'https://isaac.earth'
+      '@type': 'Organization',
+      name: 'Taylor Geospatial Engine',
+      url: 'https://taylorgeospatial.org'
     },
     spatialCoverage: {
       '@type': 'Place',
-      name: 'Cameron County, South Texas, USA'
+      name: 'St. Louis, Missouri, USA'
     },
     dataset: index.collections.map(col => ({
       '@type': 'Dataset',
@@ -910,13 +924,13 @@ function buildDirectoryHtml(index, grouped) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>All ${totalDatasets} Cameron County Open Datasets | 956maps</title>
+  <title>All ${totalDatasets} St. Louis Open Datasets | 314maps</title>
   <meta name="description" content="${escapeHtml(desc)}">
   <link rel="canonical" href="${SITE_URL}/datasets/">
-  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms-full.txt" title="Complete 956maps LLM catalog">
+  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms-full.txt" title="Complete 314maps LLM catalog">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${SITE_URL}/datasets/">
-  <meta property="og:title" content="All ${totalDatasets} Cameron County Open Datasets | 956maps">
+  <meta property="og:title" content="All ${totalDatasets} St. Louis Open Datasets | 314maps">
   <meta property="og:description" content="${escapeHtml(desc)}">
   <meta property="og:image" content="${OG_IMAGE}">
   <meta property="og:image:width" content="1200">
@@ -940,8 +954,8 @@ ${safeJsonLd(jsonLd)}
 ${renderHeader()}
 <main>
   <div class="card">
-    <h1>Cameron County &amp; South Texas Open Data Directory</h1>
-    <p class="lead">Browse all ${totalDatasets} public maps and datasets (${totalRows} records) mirrored from Cameron County, municipal, Texas state, and federal portals. Each page includes a direct Parquet download, DuckDB SQL query, and a link to the interactive map on <a href="${BASE_PATH}" style="color:var(--clay-dark);font-weight:600;">956maps</a>.</p>
+    <h1>St. Louis Open Data Directory</h1>
+    <p class="lead">Browse all ${totalDatasets} public maps and datasets (${totalRows} records) mirrored from the City of St. Louis, St. Louis County, and federal portals. Each page includes a direct Parquet download, DuckDB SQL query, and a link to the interactive map on <a href="${BASE_PATH}" style="color:var(--clay-dark);font-weight:600;">314maps</a>.</p>
     <div class="actions" style="margin-top:0.75rem;">
       <a class="btn-primary" href="${BASE_PATH}">Open Interactive Map &amp; Address Lookup &rarr;</a>
       <a class="btn-secondary" href="${BASE_PATH}llms.txt">llms.txt</a>
@@ -975,20 +989,20 @@ function buildPlaceHtml(sub, related, updatedDate) {
     : `median parcel market value ${formatCurrency(sub.median_all_mkt_value)}`;
   const zipClause = zips.length > 0 ? ` ZIP ${zips.join(', ')}.` : '';
   const lead = hasStats
-    ? `${sub.name} in Cameron County, Texas contains ${formatRows(sub.total_parcels)} matched parcel rows across ${formatAcres(sub.total_acres)}, with ${headlineMedian}.${zipClause}`
-    : `${sub.name} (${sub.kind || 'Place'}) in Cameron County, South Texas.${zipClause} Open the interactive 956maps briefing for FEMA coastal floodplains, NOAA hurricane storm surge, soils, parcels, and local civic layers.`;
+    ? `${sub.name} in St. Louis contains ${formatRows(sub.total_parcels)} matched parcel rows across ${formatAcres(sub.total_acres)}, with ${headlineMedian}.${zipClause}`
+    : `${sub.name} (${sub.kind || 'Place'}) in St. Louis.${zipClause} Open the interactive 314maps briefing for parcels, vacancy, crime, and local civic layers.`;
   const metaDesc = truncate(lead, 160);
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Place',
-    name: `${sub.name}, Cameron County, TX`,
+    name: `${sub.name}, St. Louis, MO`,
     url: canonicalUrl,
     sameAs: `${SITE_URL}/${appUrl.replace(BASE_PATH, '')}`,
     description: lead,
     containedInPlace: {
       '@type': 'AdministrativeArea',
-      name: 'Cameron County, Texas, USA'
+      name: 'St. Louis, Missouri, USA'
     },
     ...(Number.isFinite(lat) && Number.isFinite(lon) ? {
       geo: {
@@ -1019,7 +1033,7 @@ function buildPlaceHtml(sub, related, updatedDate) {
 
   const relatedHtml = related.length > 0
     ? `<section class="card" aria-labelledby="related-places-heading">
-  <h2 id="related-places-heading" style="margin-top:0;">More Cameron County Places</h2>
+  <h2 id="related-places-heading" style="margin-top:0;">More St. Louis Places</h2>
   <ul class="list">
     ${related.map(r => `<li><a href="${BASE_PATH}places/${encodeURIComponent(r.slug)}/">
       <span class="item-title">${escapeHtml(r.name)}</span>
@@ -1034,21 +1048,21 @@ function buildPlaceHtml(sub, related, updatedDate) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(sub.name)} — Cameron County Place &amp; Parcel Summary | 956maps</title>
+  <title>${escapeHtml(sub.name)} — Neighborhood Summary | 314maps</title>
   <meta name="description" content="${escapeHtml(metaDesc)}">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
-  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms.txt" title="956maps LLM &amp; DuckDB query guide">
+  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms.txt" title="314maps LLM &amp; DuckDB query guide">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
-  <meta property="og:title" content="${escapeHtml(sub.name)} · Cameron County | 956maps">
+  <meta property="og:title" content="${escapeHtml(sub.name)} · St. Louis | 314maps">
   <meta property="og:description" content="${escapeHtml(metaDesc)}">
   <meta property="og:image" content="${OG_IMAGE}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${OG_IMAGE_ALT}">
-  <meta property="og:site_name" content="956maps">
+  <meta property="og:site_name" content="314maps">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${escapeHtml(sub.name)} · Cameron County | 956maps">
+  <meta name="twitter:title" content="${escapeHtml(sub.name)} · St. Louis | 314maps">
   <meta name="twitter:description" content="${escapeHtml(metaDesc)}">
   <meta name="twitter:image" content="${OG_IMAGE}">
   <meta name="twitter:image:alt" content="${OG_IMAGE_ALT}">
@@ -1067,7 +1081,7 @@ ${safeJsonLd(jsonLd)}
 ${renderHeader()}
 <main>
   <nav class="crumb" aria-label="Breadcrumb">
-    <a href="${BASE_PATH}">956maps</a> &rsaquo;
+    <a href="${BASE_PATH}">314maps</a> &rsaquo;
     <a href="${BASE_PATH}places/">Places</a> &rsaquo;
     <span>${escapeHtml(sub.name)}</span>
   </nav>
@@ -1075,23 +1089,23 @@ ${renderHeader()}
   <article class="card">
     <div class="pills">
       <span class="pill pill-map">${escapeHtml(sub.kind || 'Place Summary')}</span>
-      <span class="pill pill-topic">Cameron County, TX</span>
+      <span class="pill pill-topic">St. Louis, MO</span>
       ${zips.length > 0 ? `<span class="pill pill-table">ZIP ${escapeHtml(zips.join(', '))}</span>` : ''}
     </div>
     <h1>${escapeHtml(sub.name)}</h1>
     <p class="lead">${escapeHtml(lead)}</p>
 
     <div class="actions">
-      <a class="btn-primary" href="${escapeHtml(appUrl)}">Explore ${escapeHtml(sub.name)} on 956maps &rarr;</a>
-      <a class="btn-secondary" href="${BASE_PATH}datasets/cameron-cad-parcels-2026.html">Parcels Dataset</a>
-      <a class="btn-secondary" href="${BASE_PATH}datasets/fema-nfhl-flood-zones.html">FEMA Flood Zones</a>
+      <a class="btn-primary" href="${escapeHtml(appUrl)}">Explore ${escapeHtml(sub.name)} on 314maps &rarr;</a>
+      <a class="btn-secondary" href="${BASE_PATH}datasets/parcels.html">Parcels Dataset</a>
+      <a class="btn-secondary" href="${BASE_PATH}datasets/floodplain.html">Floodplain</a>
       <a class="btn-secondary" href="${BASE_PATH}llms.txt">Query Guide (llms.txt)</a>
     </div>
 
     <div class="meta-grid">
       <div class="meta-item">
-        <div class="meta-k">County &amp; FIPS</div>
-        <div class="meta-v">Cameron County (48061)</div>
+        <div class="meta-k">City &amp; FIPS</div>
+        <div class="meta-v">City of St. Louis (FIPS 29510)</div>
       </div>
       ${sub.municipality ? `<div class="meta-item">
         <div class="meta-k">Jurisdiction</div>
@@ -1161,19 +1175,19 @@ ${renderFooter()}
 
 function buildPlacesDirectoryHtml(subdivisions, updatedDate) {
   const count = subdivisions.length;
-  const desc = `Directory of ${count} Cameron County municipalities, colonias, communities, and landmarks with interactive map briefings and DuckDB SQL queries on 956maps.`;
+  const desc = `Directory of ${count} St. Louis neighborhoods and landmarks with interactive map briefings and DuckDB SQL queries on 314maps.`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: `Cameron County Cities, Communities & Places (${count} Places)`,
+    name: `St. Louis Places (${count} Places)`,
     url: `${SITE_URL}/places/`,
     description: desc,
     dateModified: updatedDate,
     publisher: {
-      '@type': 'Person',
-      name: 'Isaac Corley',
-      url: 'https://isaac.earth'
+      '@type': 'Organization',
+      name: 'Taylor Geospatial Engine',
+      url: 'https://taylorgeospatial.org'
     }
   };
 
@@ -1184,13 +1198,13 @@ function buildPlacesDirectoryHtml(subdivisions, updatedDate) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cameron County Cities, Communities &amp; Places (${count} Places) | 956maps</title>
+  <title>St. Louis Places (${count} Places) | 314maps</title>
   <meta name="description" content="${escapeHtml(desc)}">
   <link rel="canonical" href="${SITE_URL}/places/">
-  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms.txt" title="956maps LLM &amp; DuckDB query guide">
+  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms.txt" title="314maps LLM &amp; DuckDB query guide">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${SITE_URL}/places/">
-  <meta property="og:title" content="Cameron County Places (${count} Places) | 956maps">
+  <meta property="og:title" content="St. Louis Places (${count} Places) | 314maps">
   <meta property="og:description" content="${escapeHtml(desc)}">
   <meta property="og:image" content="${OG_IMAGE}">
   <meta property="og:image:width" content="1200">
@@ -1214,18 +1228,18 @@ ${safeJsonLd(jsonLd)}
 ${renderHeader()}
 <main>
   <div class="card">
-    <h1>Cameron County Cities, Communities &amp; Places</h1>
-    <p class="lead">Municipalities, colonias, Census Designated Places, and landmarks across Cameron County, South Texas — each linked to live coastal flood, storm surge, parcel, and civic briefings on 956maps.</p>
+    <h1>St. Louis Places</h1>
+    <p class="lead">Neighborhoods and landmarks across St. Louis — each linked to live parcel, vacancy, and civic briefings on 314maps.</p>
     <div class="actions" style="margin-top:0.75rem;">
       <a class="btn-primary" href="${BASE_PATH}">Open Interactive Map &amp; Address Lookup &rarr;</a>
-      <a class="btn-secondary" href="${BASE_PATH}datasets/cameron-cad-parcels-2026.html">Parcels Dataset</a>
-      <a class="btn-secondary" href="${BASE_PATH}datasets/fema-nfhl-flood-zones.html">FEMA Flood Zones</a>
+      <a class="btn-secondary" href="${BASE_PATH}datasets/parcels.html">Parcels Dataset</a>
+      <a class="btn-secondary" href="${BASE_PATH}datasets/floodplain.html">Floodplain</a>
       <a class="btn-secondary" href="${BASE_PATH}llms.txt">Query Guide (llms.txt)</a>
     </div>
   </div>
 
   <section class="card" aria-labelledby="all-places-heading">
-    <h2 id="all-places-heading" style="margin-top:0;">All ${count} Cameron County Places (A–Z)</h2>
+    <h2 id="all-places-heading" style="margin-top:0;">All ${count} St. Louis Places (A–Z)</h2>
     <ul class="list">
       ${sortedByName.map(sub => {
         const zips = Array.isArray(sub.zip_codes) && sub.zip_codes.length > 0 ? ` · ZIP ${sub.zip_codes.join(', ')}` : (sub.zip ? ` · ZIP ${sub.zip}` : '');
@@ -1350,7 +1364,7 @@ function buildQuestionAnswerHtml(q, answer, related, updatedDate, mapAssets = { 
   const headline = answer.headline || q.hook;
   const summary = answer.summary || answer.shortAnswer || q.why;
   const metaDesc = truncate(summary, 160);
-  const pageTitle = `${headline} — Cameron County Data Map | 956maps`;
+  const pageTitle = `${headline} — St. Louis Data Map | 314maps`;
   const generatedDate = formatDateIso(answer.generatedAt) || updatedDate;
 
   const jsonLd = {
@@ -1362,18 +1376,18 @@ function buildQuestionAnswerHtml(q, answer, related, updatedDate, mapAssets = { 
     dateModified: generatedDate,
     datePublished: generatedDate,
     author: {
-      '@type': 'Person',
-      name: 'Isaac Corley',
-      url: 'https://isaac.earth'
+      '@type': 'Organization',
+      name: 'Taylor Geospatial Engine',
+      url: 'https://taylorgeospatial.org'
     },
     publisher: {
-      '@type': 'Person',
-      name: 'Isaac Corley',
-      url: 'https://isaac.earth'
+      '@type': 'Organization',
+      name: 'Taylor Geospatial Engine',
+      url: 'https://taylorgeospatial.org'
     },
     about: {
       '@type': 'Place',
-      name: 'Cameron County & South Texas'
+      name: 'St. Louis'
     }
   };
 
@@ -1548,7 +1562,7 @@ document.addEventListener('click', function (e) {
   <title>${escapeHtml(pageTitle)}</title>
   <meta name="description" content="${escapeHtml(metaDesc)}">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
-  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms.txt" title="956maps LLM &amp; DuckDB query guide">
+  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms.txt" title="314maps LLM &amp; DuckDB query guide">
   <meta property="og:type" content="article">
   <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
   <meta property="og:title" content="${escapeHtml(pageTitle)}">
@@ -1557,7 +1571,7 @@ document.addEventListener('click', function (e) {
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${OG_IMAGE_ALT}">
-  <meta property="og:site_name" content="956maps">
+  <meta property="og:site_name" content="314maps">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(pageTitle)}">
   <meta name="twitter:description" content="${escapeHtml(metaDesc)}">
@@ -1577,7 +1591,7 @@ ${safeJsonLd(jsonLd)}
 <body>
 ${renderHeader()}
 <main>
-  <p class="crumb"><a href="${BASE_PATH}">956maps</a> &rsaquo; <a href="${BASE_PATH}questions/">Questions</a> &rsaquo; ${escapeHtml(q.themeLabel)}</p>
+  <p class="crumb"><a href="${BASE_PATH}">314maps</a> &rsaquo; <a href="${BASE_PATH}questions/">Questions</a> &rsaquo; ${escapeHtml(q.themeLabel)}</p>
 
   <section class="card">
     <div class="pills">
@@ -1589,7 +1603,7 @@ ${renderHeader()}
     <h1>${escapeHtml(headline)}</h1>
     <p class="lead">${escapeHtml(summary)}</p>
     <div class="actions">
-      <a class="btn-secondary" href="${BASE_PATH}">&larr; Back to 956maps</a>
+      <a class="btn-secondary" href="${BASE_PATH}">&larr; Back to 314maps</a>
       <a class="btn-secondary" href="${BASE_PATH}questions/">All ${ALL_AGENT_QUESTIONS.length} questions</a>
       <button type="button" class="btn-primary copy-btn" data-copy-text="${escapeHtml(canonicalUrl)}" data-copy-label="Share map link">Share map link</button>
       <button type="button" class="btn-secondary copy-btn" data-copy-text="${escapeHtml(q.agentPrompt)}" data-copy-label="Copy agent prompt">Copy agent prompt</button>
@@ -1603,7 +1617,7 @@ ${renderHeader()}
   <section class="card" aria-labelledby="repro-heading">
     <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
     ${answer.caveats ? `<p style="margin:0 0 0.9rem;color:var(--ink-soft);font-size:0.9rem;"><strong>Caveats:</strong> ${escapeHtml(answer.caveats)}</p>` : ''}
-    <div class="meta-k">Source datasets on 956maps</div>
+    <div class="meta-k">Source datasets on 314maps</div>
     <div class="ds-row">${dsPills}</div>
     ${sqlHtml}
   </section>
@@ -1621,20 +1635,20 @@ function buildQuestionsHtml(index, updatedDate, answersMap = new Map()) {
   const totalDatasets = index.collections.length;
   const count = ALL_AGENT_QUESTIONS.length;
   const featuredCount = ALL_AGENT_QUESTIONS.filter(q => q.featured).length;
-  const desc = `${count} curated multi-dataset Cameron County and South Texas resident questions joining ${totalDatasets} live GeoParquet layers on 956maps, with interactive maps and self-contained DuckDB agent prompts.`;
-  const pageTitle = `${count} Cameron County Questions, Mapped | 956maps`;
+  const desc = `${count} curated multi-dataset St. Louis resident questions joining ${totalDatasets} live GeoParquet layers on 314maps, with interactive maps and self-contained DuckDB agent prompts.`;
+  const pageTitle = `${count} St. Louis Questions, Mapped | 314maps`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: `${count} Cameron County Questions, Mapped — 956maps`,
+    name: `${count} St. Louis Questions, Mapped — 314maps`,
     url: `${SITE_URL}/questions/`,
     description: desc,
     dateModified: updatedDate,
     publisher: {
-      '@type': 'Person',
-      name: 'Isaac Corley',
-      url: 'https://isaac.earth'
+      '@type': 'Organization',
+      name: 'Taylor Geospatial Engine',
+      url: 'https://taylorgeospatial.org'
     },
     mainEntity: {
       '@type': 'ItemList',
@@ -1778,7 +1792,7 @@ function buildQuestionsHtml(index, updatedDate, answersMap = new Map()) {
   <title>${escapeHtml(pageTitle)}</title>
   <meta name="description" content="${escapeHtml(desc)}">
   <link rel="canonical" href="${SITE_URL}/questions/">
-  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms.txt" title="956maps LLM &amp; DuckDB query guide">
+  <link rel="alternate" type="text/markdown" href="${SITE_URL}/llms.txt" title="314maps LLM &amp; DuckDB query guide">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${SITE_URL}/questions/">
   <meta property="og:title" content="${escapeHtml(pageTitle)}">
@@ -1787,7 +1801,7 @@ function buildQuestionsHtml(index, updatedDate, answersMap = new Map()) {
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${OG_IMAGE_ALT}">
-  <meta property="og:site_name" content="956maps">
+  <meta property="og:site_name" content="314maps">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(pageTitle)}">
   <meta name="twitter:description" content="${escapeHtml(desc)}">
@@ -1808,16 +1822,16 @@ ${safeJsonLd(jsonLd)}
 ${renderHeader()}
 <main>
   <div class="card">
-    <h1>${count} Cameron County Questions, Mapped</h1>
-    <p class="lead">Each report combines multiple public datasets on <a href="${BASE_PATH}" style="color:var(--clay);font-weight:600;">956maps</a> &mdash; open any map and data table, or copy the prompt to explore further.</p>
+    <h1>${count} St. Louis Questions, Mapped</h1>
+    <p class="lead">Each report combines multiple public datasets on <a href="${BASE_PATH}" style="color:var(--clay);font-weight:600;">314maps</a> &mdash; open any map and data table, or copy the prompt to explore further.</p>
     <div class="actions" style="margin-top:0.75rem;">
-      <a class="btn-secondary" href="${BASE_PATH}">&larr; Back to 956maps</a>
+      <a class="btn-secondary" href="${BASE_PATH}">&larr; Back to 314maps</a>
       <a class="btn-secondary" href="${BASE_PATH}llms.txt">Query Guide (llms.txt)</a>
       <a class="btn-secondary" href="${BASE_PATH}datasets/">All ${totalDatasets} Datasets</a>
     </div>
     <div class="q-controls">
       <div class="q-search-wrap">
-        <input id="q-search" class="q-search-input" type="search" placeholder="Filter by city, topic, or dataset (e.g. Starbase, South Padre storm surge, colonias, border crossings)..." aria-label="Filter Cameron County questions" autocomplete="off">
+        <input id="q-search" class="q-search-input" type="search" placeholder="Filter by neighborhood, topic, or dataset (e.g. tornado, LRA, redlining, floodplain)..." aria-label="Filter St. Louis questions" autocomplete="off">
         <button id="q-clear" type="button" class="copy-btn" hidden>Clear</button>
       </div>
       <div class="q-filter-bar" role="group" aria-label="Filter questions by topic">
