@@ -165,27 +165,33 @@ function addSectionLabel(slide, text, x, y, w) {
   });
 }
 
-function addRiskMeterRow(slide, pptx, { label, info, x, y, w }) {
+const METER_LABEL_W = 1.5;
+
+function addRiskMeterRow(slide, pptx, { label, info, x, y, w, meaning = true }) {
   const level = Number.isFinite(info?.level) ? Math.max(0, Math.min(3, info.level)) : null;
   const filled = level === null ? 0 : level + 1;
   const fillColor = level === null ? BRAND.riskUnknown : BRAND.risk[level];
 
+  // 1.15 in was too narrow for "Vacancy & Blight" at 10.5 pt Calibri Bold, so the
+  // label box wrapped to a second line and ran into the description text below it.
+  // A wider column at a slightly smaller size keeps every current label on one line.
   slide.addText(label, {
     x,
     y,
-    w: 1.15,
-    h: 0.24,
+    w: METER_LABEL_W,
+    h: 0.26,
     fontFace: FONT_BODY,
-    fontSize: 10.5,
+    fontSize: 10,
     bold: true,
     color: hex(BRAND.ink),
+    wrap: false,
     margin: 0
   });
 
   // 4 discrete segments matching UI ramp
   const segW = 0.28;
   const segGap = 0.04;
-  const segStartX = x + 1.18;
+  const segStartX = x + METER_LABEL_W + 0.06;
   for (let i = 0; i < 4; i++) {
     slide.addShape(pptx.ShapeType.roundRect, {
       x: segStartX + i * (segW + segGap),
@@ -226,14 +232,14 @@ function addRiskMeterRow(slide, pptx, { label, info, x, y, w }) {
     });
   }
 
-  if (info?.meaning) {
-    slide.addText(trunc(info.meaning, 128), {
+  if (info?.meaning && meaning) {
+    slide.addText(trunc(info.meaning, 112), {
       x,
-      y: y + 0.25,
+      y: y + 0.26,
       w,
-      h: 0.4,
+      h: 0.3,
       fontFace: FONT_BODY,
-      fontSize: 8.5,
+      fontSize: 8,
       color: hex(BRAND.inkSoft),
       valign: 'top',
       margin: 0
@@ -931,27 +937,24 @@ function buildSlide2Context(pptx, model, visuals) {
   // Standard right stack: Environmental Risk meters (top) + Zoning / Watersheds / Farmland (bottom)
   const riskH = 3.22;
   addCard(slide, pptx, rightX, topY, rightW, riskH);
-  addSectionLabel(slide, 'Environmental Risk Profile', rightX + 0.22, topY + 0.16, rightW - 0.44);
-  addRiskMeterRow(slide, pptx, {
-    label: 'Flood',
-    info: model.risks.flood,
-    x: rightX + 0.22,
-    y: topY + 0.48,
-    w: rightW - 0.44
-  });
-  addRiskMeterRow(slide, pptx, {
-    label: 'Vacancy & Blight',
-    info: model.risks.vacancy,
-    x: rightX + 0.22,
-    y: topY + 1.36,
-    w: rightW - 0.44
-  });
-  addRiskMeterRow(slide, pptx, {
-    label: 'Redlining Legacy',
-    info: model.risks.holc,
-    x: rightX + 0.22,
-    y: topY + 2.24,
-    w: rightW - 0.44
+  addSectionLabel(slide, 'Property & Housing Conditions', rightX + 0.22, topY + 0.16, rightW - 0.44);
+  // Same shared, already-ordered row list the page and the PDF render, so the deck
+  // carries the conditional flood row exactly when the other two do.
+  const meterRows = Array.isArray(model.riskMeters) ? model.riskMeters : [];
+  const firstMeterY = topY + 0.48;
+  const lastMeterY = topY + riskH - 0.42;
+  const meterPitch = meterRows.length > 1
+    ? Math.min(0.88, (lastMeterY - firstMeterY) / (meterRows.length - 1))
+    : 0;
+  meterRows.forEach((row, i) => {
+    addRiskMeterRow(slide, pptx, {
+      label: row.label,
+      info: row.info,
+      x: rightX + 0.22,
+      y: firstMeterY + i * meterPitch,
+      w: rightW - 0.44,
+      meaning: meterPitch === 0 || meterPitch >= 0.56
+    });
   });
 
   const botY = topY + riskH + 0.2;

@@ -92,45 +92,79 @@ function drawFooter(doc, pageNum) {
   doc.text(`Page ${pageNum} of 2`, PAGE_W - MX, 765, { align: 'right' });
 }
 
-function drawRiskMeter(doc, { label, info, x, y, w }) {
+const METER_LABEL_PT = 9.5;
+const METER_SEG_W = 20;
+const METER_SEG_GAP = 3;
+const METER_BAR_W = 4 * METER_SEG_W + 3 * METER_SEG_GAP; // 89 pt
+const METER_WORD_W = 62;
+
+/**
+ * Width of the label column, measured from the labels that will actually be drawn.
+ *
+ * The old code started the pills at a hard-coded `x + 64` while drawing the label
+ * unwrapped and unmeasured, so "Vacancy & Blight" (~80 pt at 9.5 pt Helvetica-Bold)
+ * ran under the first pill -- and because the pills are filled after the text, they
+ * painted over it. Measuring once for the whole card keeps every pill aligned and
+ * guarantees the label has somewhere to sit.
+ */
+function meterLabelColW(doc, rows) {
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(METER_LABEL_PT);
+  let widest = 0;
+  for (const r of rows) {
+    const wpt = doc.getTextWidth(safe(r.label));
+    if (wpt > widest) {
+      widest = wpt;
+    }
+  }
+  return Math.max(52, Math.min(118, widest + 10));
+}
+
+function drawRiskMeter(doc, { label, info, x, y, w, labelW, meaningLines = 1 }) {
   const level = Number.isFinite(info?.level) ? Math.max(0, Math.min(3, info.level)) : null;
   const filled = level === null ? 0 : level + 1;
   const fillColor = level === null ? BRAND.riskUnknown : BRAND.risk[level];
+  const labelCol = Number.isFinite(labelW) ? labelW : 64;
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
+  doc.setFontSize(METER_LABEL_PT);
   setText(doc, BRAND.ink);
-  doc.text(safe(label), x, y);
+  // Still clipped to the measured column, so a label longer than any this card was
+  // sized for degrades to an ellipsis instead of reaching the pills.
+  const labelLine = doc.splitTextToSize(safe(label), labelCol - 4)[0] || '';
+  doc.text(labelLine, x, y);
 
-  // 4-segment meter bar
-  const segX = x + 64;
-  const segW = 20;
-  const segGap = 3;
+  const segX = x + labelCol;
   for (let i = 0; i < 4; i++) {
     setFill(doc, i < filled ? fillColor : BRAND.sand);
-    doc.roundedRect(segX + i * (segW + segGap), y - 7, segW, 7.5, 1.5, 1.5, 'F');
+    doc.roundedRect(segX + i * (METER_SEG_W + METER_SEG_GAP), y - 7, METER_SEG_W, 7.5, 1.5, 1.5, 'F');
   }
 
+  const wordX = segX + METER_BAR_W + 9;
   const wordCol = level >= 2 ? BRAND.clayDark : level === 1 ? '#8F5C00' : BRAND.muted;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.8);
   setText(doc, wordCol);
-  doc.text(safe(info?.word || 'Not mapped'), segX + 98, y);
+  doc.text(doc.splitTextToSize(safe(info?.word || 'Not mapped'), METER_WORD_W)[0] || '', wordX, y);
 
   const code = info?.code || info?.displayName || info?.short || '';
   if (code) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     setText(doc, BRAND.muted);
-    doc.text(safe(code, 34), x + w, y, { align: 'right' });
+    // Clip the code to whatever is left between the verdict word and the right edge
+    // so it can never reach back across the row.
+    const codeW = Math.max(40, x + w - (wordX + METER_WORD_W + 8));
+    const codeLine = doc.splitTextToSize(safe(code, 40), codeW)[0] || '';
+    doc.text(codeLine, x + w, y, { align: 'right' });
   }
 
-  if (info?.meaning) {
+  if (info?.meaning && meaningLines > 0) {
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
+    doc.setFontSize(7.6);
     setText(doc, BRAND.inkSoft);
-    const lines = doc.splitTextToSize(safe(info.meaning, 175), w).slice(0, 2);
-    doc.text(lines, x, y + 12);
+    const lines = doc.splitTextToSize(safe(info.meaning, 230), w).slice(0, meaningLines);
+    doc.text(lines, x, y + 10);
   }
 }
 
@@ -390,18 +424,41 @@ function renderPage1(doc, model, visuals) {
     visY + visH - 9
   );
 
-  // Environmental Risk Profile box
+  // Property & Housing Conditions box. The row list is whatever the shared model
+  // produced -- four rows most places, five where flood genuinely applies -- so the
+  // card paces itself instead of assuming a fixed triad.
   const riskY = 374;
   const riskH = 180;
+  const meterRows = Array.isArray(model.riskMeters) ? model.riskMeters : [];
   drawCard(doc, MX, riskY, CONTENT_W, riskH);
-  drawSectionKicker(doc, 'Environmental Risk Profile', MX + 14, riskY + 17);
-  drawRiskMeter(doc, { label: 'Flood', info: model.risks.flood, x: MX + 14, y: riskY + 40, w: CONTENT_W - 28 });
-  setDraw(doc, BRAND.sand);
-  doc.setLineWidth(0.5);
-  doc.line(MX + 14, riskY + 72, MX + CONTENT_W - 14, riskY + 72);
-  drawRiskMeter(doc, { label: 'Vacancy & Blight', info: model.risks.vacancy, x: MX + 14, y: riskY + 91, w: CONTENT_W - 28 });
-  doc.line(MX + 14, riskY + 123, MX + CONTENT_W - 14, riskY + 123);
-  drawRiskMeter(doc, { label: 'Redlining Legacy', info: model.risks.holc, x: MX + 14, y: riskY + 142, w: CONTENT_W - 28 });
+  drawSectionKicker(doc, 'Property & Housing Conditions', MX + 14, riskY + 17);
+  const meterX = MX + 14;
+  const meterW = CONTENT_W - 28;
+  const labelW = meterLabelColW(doc, meterRows);
+  const firstY = riskY + 40;
+  const lastY = riskY + riskH - 20;
+  const pitch = meterRows.length > 1
+    ? Math.min(44, (lastY - firstY) / (meterRows.length - 1))
+    : 0;
+  meterRows.forEach((row, i) => {
+    const y = firstY + i * pitch;
+    if (i > 0) {
+      setDraw(doc, BRAND.sand);
+      doc.setLineWidth(0.5);
+      doc.line(meterX, y - 19, MX + CONTENT_W - 14, y - 19);
+    }
+    drawRiskMeter(doc, {
+      label: row.label,
+      info: row.info,
+      x: meterX,
+      y,
+      w: meterW,
+      labelW,
+      // Only give a row a description line if the next row is far enough away
+      // for it not to collide with it.
+      meaningLines: pitch === 0 || pitch >= 28 ? 1 : 0
+    });
+  });
 
   // Bottom Page 1 Box: Zoning (or template-specific summary)
   const botY = 566;
