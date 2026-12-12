@@ -1,8 +1,8 @@
-// Visual and functional verification for 956maps — Cameron County Open Data Browser.
+// Visual and functional verification for 314maps — St. Louis Open Data Browser.
 //
 // Usage:
-//   SB_catalogUrl=http://localhost:8081/catalog.json SITE_BASE_PATH=/ node_modules/.bin/vite --port 8080 --strictPort &
-//   node scripts/verify-956maps.mjs [baseUrl] [catalogUrl]
+//   SB_catalogUrl=http://localhost:8081/catalog.json SITE_BASE_PATH=/314maps/ node_modules/.bin/vite --port 8080 --strictPort &
+//   node scripts/verify-314maps.mjs [baseUrl] [catalogUrl]
 //
 // Screenshots are saved to ./verify-out (override with VERIFY_OUT).
 // Set CHROME to a Chromium binary to skip Playwright's own browser lookup.
@@ -12,7 +12,7 @@ import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 const BASE = (process.argv[2] || 'http://localhost:8080').replace(/\/+$/, '');
-const CATALOG_URL = process.argv[3] || process.env.CATALOG_URL || 'https://data.source.coop/isaaccorley/956maps/catalog.json';
+const CATALOG_URL = process.argv[3] || process.env.CATALOG_URL || 'https://data.source.coop/tge-labs/314maps/catalog.json';
 const OUT = process.env.VERIFY_OUT || './verify-out';
 
 const TOKENS = {
@@ -90,8 +90,8 @@ const brand = await page.evaluate(() => {
     hOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   };
 });
-check('wordmark displays 956maps', brand.wordmarkText === '956maps', brand.wordmarkText);
-check('Point Isabel logo renders', brand.logoLoaded, brand.logoSrc);
+check('wordmark displays 314maps', brand.wordmarkText === '314maps', brand.wordmarkText);
+check('logo renders', brand.logoLoaded, brand.logoSrc);
 check('page background matches $sa-canvas', brand.bodyBg === TOKENS.pageBg, brand.bodyBg);
 check('body font uses Plus Jakarta Sans', TOKENS.bodyFont.test(brand.bodyFont || ''), brand.bodyFont);
 check('no horizontal overflow on desktop', brand.hOverflow === 0, `${brand.hOverflow}px`);
@@ -103,20 +103,20 @@ const footer = await page.evaluate(() =>
   [...document.querySelectorAll('footer a')].map(a => ({ text: a.innerText.trim(), href: a.href }))
 );
 const labels = footer.map(l => l.text).join(' | ') || 'no footer links';
-check('footer links to Cameron County', footer.some(l => l.href.includes('cameroncountytx.gov')), labels);
-check('footer links to Isaac Corley', footer.some(l => l.href.includes('isaac.earth')), labels);
+check('footer links to City of St. Louis', footer.some(l => l.href.includes('stlouis-mo.gov')), labels);
+check('footer links to Taylor Geospatial Engine', footer.some(l => l.href.includes('taylorgeospatial.org')), labels);
 check('footer links to llms.txt', footer.some(l => l.href.includes('llms.txt')), labels);
 const privacyAudit = await page.evaluate(() => {
   const text = document.body.innerText || '';
   return {
     githubLinks: [...document.querySelectorAll('a[href*="github.com"]')].map(a => a.href),
     githubText: /github\.com/i.test(text),
-    hasBuilderAttribution: /Built by Isaac Corley/i.test(text),
+    hasBuilderAttribution: /Built by Taylor Geospatial Engine/i.test(text),
   };
 });
 check('zero github.com links rendered', privacyAudit.githubLinks.length === 0, privacyAudit.githubLinks.join(', '));
 check('zero github.com text rendered', !privacyAudit.githubText);
-check('Isaac Corley attribution rendered', privacyAudit.hasBuilderAttribution);
+check('Taylor Geospatial Engine attribution rendered', privacyAudit.hasBuilderAttribution);
 
 // 4. Mobile layout
 await page.setViewportSize(MOBILE);
@@ -141,9 +141,9 @@ else {
   check('category filter renders', catCount > 1, `${catCount} buttons`);
   check('dataset rows render', rowCount > 0, `${rowCount} rows`);
 
-  await page.fill('#sa-search-input', 'flood');
+  await page.fill('#sa-search-input', 'floodplain');
   await page.waitForTimeout(400);
-  check('search query persists in hash URL', page.url().includes('.query=flood'), page.url());
+  check('search query persists in hash URL', page.url().includes('.query=floodplain'), page.url());
   await page.click('.sa-search-icon-btn').catch(() => {});
 
   const devOpenInitially = await page.locator('#sa-dev-body').count();
@@ -175,8 +175,8 @@ else {
     })()`);
     if (mapState) {
       check('basemap tiles requested', tileRequests.length > 0, `${tileRequests.length} requests`);
-      check('Cameron County minZoom is 8', mapState.minZoom === 8, String(mapState.minZoom));
-      check('Cameron County maxBounds applied', mapState.hasBounds, String(mapState.hasBounds));
+      check('St. Louis minZoom is 8', mapState.minZoom === 8, String(mapState.minZoom));
+      check('St. Louis maxBounds applied', mapState.hasBounds, String(mapState.hasBounds));
     }
     await page.screenshot({ path: `${OUT}/03-collection-desktop.png` });
     await page.click('.map-layercontrol button, .map-layercontrol').catch(() => {});
