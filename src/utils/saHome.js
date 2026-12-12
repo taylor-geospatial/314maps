@@ -1,4 +1,4 @@
-// Helpers for the 956maps home view (SaHome.vue).
+// Helpers for the 314maps home view (SaHome.vue).
 //
 // Categories (subcatalogs), datasets (collections), counts, sizes, thumbnails
 // and Parquet sources are all read from the STAC catalog at runtime.
@@ -183,83 +183,76 @@ export function cleanBlurb(description, maxLen = 160) {
   return `${firstSentence.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
-// Curated flagship Cameron County datasets pinned to the top of the default
+// Curated flagship St. Louis datasets pinned to the top of the default
 // "Popular" ranking so decision makers and residents see high-signal civic
 // layers first rather than alphabetical 1-row administrative boundaries.
 const FEATURED_ORDER = [
-  'cameron-cad-parcels-2026',
-  'fema-nfhl-flood-zones',
-  'noaa-slosh-storm-surge',
-  'noaa-slr-inundation',
-  'naip-starbase-boca-chica-2024',
-  'census-starbase-boundary-2026',
-  'usa-structures-buildings',
-  'cob-zoning-districts',
-  'harlingen-zoning',
-  'spi-zoning',
-  'la-feria-zoning',
-  'cameron-elections-2024-precincts',
-  'cameron-municipal-crime-rates-2025',
-  'fbi-nibrs-cameron-incidents',
-  'tx-oag-colonias-2020',
-  'txdot-cameron-evacuation-routes',
-  'naip-cameron-2024',
-  'usgs-cameron-lidar-dem',
-  'usda-cropland-2024',
-  'usda-ssurgo-soils',
-  'cameron-cities-2026',
-  'cameron-commissioner-precincts',
-  'rgvmpo-collisions-severity',
-  'bts-cameron-border-crossings',
-  'fcc-bdc-cameron-h3',
-  'tea-cameron-schools',
-  'tea-cameron-school-districts-2026',
-  'tea-cameron-accountability-2025',
-  'census-acs5-cameron-2024',
-  'cdc-places-cameron-2025',
-  'hud-safmr-cameron-2026',
-  'usace-nld-levees',
-  'cob-resacas',
-  'nhdplus-waterbodies',
-  'usfws-nwi-wetlands',
-  'usfws-critical-habitat',
-  'usfws-wildlife-refuges',
-  'epa-ejscreen-v232',
-  'brownsville-lng-terminals',
-  'bts-ntad-spaceports-starbase',
-  'cameron-address-points',
-  'cameron-streets-911',
-  'cob-building-permits',
-  'tcole-cameron-traffic-stops',
-  'tx-oag-cameron-officer-shootings',
-  'tx-oag-cameron-custodial-deaths',
-  'cameron-fire-ems-stations',
-  'cameron-hospitals',
-  'cameron-police-stations',
-  'tceq-lpst-sites',
-  'rrc-oil-gas-wells',
-  'usgs-wbd-watersheds',
-  'hud-lihtc-cameron',
-  'hud-opportunity-zones-cameron',
-  'census-tiger-cameron-zctas',
-  'txdot-cameron-aadt-traffic',
-  'usda-snap-cameron-retailers',
-  'hhsc-cameron-childcare'
+  'parcels',
+  'crime',
+  'tornado-damage-2025',
+  'lra-property',
+  'vacancy-composite',
+  'market-value-analysis',
+  'floodplain',
+  'neighborhoods',
+  'zip-codes',
+  'acs-tracts',
+  'acs-block-groups',
+  'holc-redlining',
+  'city-trees',
+  'forest-park-trees',
+  'business-licenses',
+  'csb-311-requests',
+  'wards',
+  'parks',
+  'schools',
+  'streets',
+  'siren-locations',
+  'police-districts',
+  'election-results-nov-2024',
+  'election-precincts',
+  'overture-buildings',
+  'overture-addresses',
+  'overture-land-cover',
+  'land-use',
+  'zoning',
+  'city-boundary',
+  'property-sales',
+  'property-taxes',
+  'tax-abated-parcels',
+  'historic-districts',
+  'historic-landmarks',
+  'neighborhood-organizations',
+  'cdc-places',
+  'lodes-jobs',
+  'lodes-commutes',
+  'animal-bites',
+  'opportunity-zones',
+  'tif-districts',
+  'community-improvement-districts',
+  'overture-places',
+  'bike-infrastructure',
+  'lead-service-lines',
+  'parking-meters',
+  'stlouis-county-zoning',
+  'stlouis-county-streets',
+  'stlouis-county-flood-hazard',
+  'municipal-boundaries',
+  'county-boundary',
+  'county-parks'
 ];
 const FEATURED_RANK = new Map(FEATURED_ORDER.map((id, idx) => [id, idx]));
 
 const KEEP_SMALL_IDS = new Set([
-  'cameron-commissioner-precincts',
-  'census-starbase-boundary-2026',
-  'starbase-city-limits',
-  'noaa-slr-inundation',
-  'usace-nld-levees',
-  'usfws-wildlife-refuges',
-  'usfws-critical-habitat',
-  'brownsville-lng-terminals',
-  'bts-ntad-spaceports-starbase',
-  'txdot-border-crossings',
-  'txdot-seaports'
+  'market-value-analysis',
+  'siren-locations',
+  'wards',
+  'zip-codes',
+  'city-boundary',
+  'county-boundary',
+  'election-results-nov-2024',
+  'tax-code-boundaries',
+  'stlouis-county-zip-codes'
 ]);
 
 const DEMOTED_RE = /covid|2012|2017|retired|historical-archive/i;
@@ -669,8 +662,8 @@ export function sortEntries(entries, key) {
   return entries;
 }
 
-export function querySnippets(source, fallbackBaseUrl = 'https://data.source.coop/isaaccorley/956maps') {
-  const url = source?.url || `${fallbackBaseUrl.replace(/\/+$/, '')}/civic-and-boundaries/cameron-commissioner-precincts/cameron-commissioner-precincts.parquet`;
+export function querySnippets(source, fallbackBaseUrl = 'https://data.source.coop/tge-labs/st-louis-open-data-mirror') {
+  const url = source?.url || `${fallbackBaseUrl.replace(/\/+$/, '')}/urban-development-and-planning/parcels/parcels.parquet`;
   const raster = Boolean(source?.raster || /\.tiff?(?:[?#].*)?$/i.test(url));
   const spatial = source ? Boolean(source.spatial || raster) : true;
   const crs = source?.crs || null;

@@ -33,7 +33,7 @@ import {
   setCachedCatalogGroups
 } from '../../src/utils/saCatalogIndex';
 
-const BASE = 'https://data.source.coop/isaaccorley/956maps';
+const BASE = 'https://data.source.coop/tge-labs/314maps';
 
 function makeLink(href, title = '') {
   const link = new Link({ href, rel: 'child', title, type: 'application/json' });
@@ -258,23 +258,23 @@ describe('search', () => {
 
 describe('code snippets', () => {
   it('reads the data asset and reports geometry and CRS', () => {
-    const spatial = makeCollection({ id: 'cameron-county-boundary', title: 'Cameron County Boundary', crs: 'EPSG:2279' });
+    const spatial = makeCollection({ id: 'cameron-county-boundary', title: 'Cameron County Boundary', crs: 'EPSG:26915' });
     expect(parquetSource(spatial)).toEqual({
       url: `${BASE}/x/cameron-county-boundary/cameron-county-boundary.parquet`,
       spatial: true,
       raster: false,
-      crs: 'EPSG:2279'
+      crs: 'EPSG:26915'
     });
-    const table = makeCollection({ id: 'hud-fair-market-rents', title: 'HUD Fair Market Rents', spatial: false, crs: 'EPSG:2279' });
+    const table = makeCollection({ id: 'hud-fair-market-rents', title: 'HUD Fair Market Rents', spatial: false, crs: 'EPSG:26915' });
     expect(isSpatial(table)).toBe(false);
     expect(parquetSource(table)).toMatchObject({ spatial: false, crs: null });
   });
 
   it('names the CRS in spatial snippets and converts to lon/lat in Python', () => {
-    const source = { url: `${BASE}/a.parquet`, spatial: true, crs: 'EPSG:2279' };
+    const source = { url: `${BASE}/a.parquet`, spatial: true, crs: 'EPSG:26915' };
     const snippets = querySnippets(source);
     expect(snippets.duckdb).toContain('INSTALL spatial;');
-    expect(snippets.duckdb).toContain('-- Geometry coordinates are in EPSG:2279.');
+    expect(snippets.duckdb).toContain('-- Geometry coordinates are in EPSG:26915.');
     expect(snippets.duckdb).toContain(source.url);
     expect(snippets.python).toContain('gpd.read_parquet');
     expect(snippets.python).toContain('gdf.to_crs(4326)');
@@ -285,7 +285,7 @@ describe('code snippets', () => {
     const tabular = querySnippets({ url: `${BASE}/t.parquet`, spatial: false, crs: null });
     expect(tabular.duckdb).not.toContain('INSTALL spatial;');
     expect(tabular.python).toContain('pd.read_parquet');
-    expect(querySnippets(null).duckdb).toContain(`${BASE}/civic-and-boundaries/cameron-commissioner-precincts/cameron-commissioner-precincts.parquet`);
+    expect(querySnippets(null).duckdb).toContain('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet');
   });
 });
 
@@ -434,34 +434,34 @@ describe('St. Louis projections, local places, and location relevance', () => {
 });
 
 describe('curated popular ranking and map feature formatting', () => {
-  it('ranks flagship Cameron civic layers above 1-row and archived layers in popular sort', () => {
+  it('ranks flagship St. Louis civic layers above 1-row and archived layers in popular sort', () => {
     const items = [
       { id: 'single-marker', title: 'Single Marker', spatial: true, rowCount: 1, order: 0, updated: '2026-12-01T00:00:00Z' },
       { id: 'covid-19-weekly-data', title: 'COVID-19 Weekly Summary Data', spatial: false, rowCount: 144, order: 1, updated: '2026-12-02T00:00:00Z' },
       { id: 'noaa-slosh-storm-surge', title: 'NOAA Storm Surge', spatial: true, rowCount: 512, order: 2, updated: '2026-12-06T00:00:00Z' },
-      { id: 'cameron-cad-parcels-2026', title: 'Cameron County Parcels', spatial: true, rowCount: 188017, order: 3, updated: '2026-12-05T00:00:00Z' }
+      { id: 'parcels', title: 'Parcels', spatial: true, rowCount: 134298, order: 3, updated: '2026-12-05T00:00:00Z' }
     ];
     expect(civicInterestScore(items[3])).toBeGreaterThan(civicInterestScore(items[0]));
     expect(sortEntries(items, 'popular').map(e => e.id))
-      .toEqual(['cameron-cad-parcels-2026', 'noaa-slosh-storm-surge', 'single-marker', 'covid-19-weekly-data']);
+      .toEqual(['parcels', 'noaa-slosh-storm-surge', 'single-marker', 'covid-19-weekly-data']);
     expect(sortEntries(items, 'updated').map(e => e.id))
-      .toEqual(['noaa-slosh-storm-surge', 'cameron-cad-parcels-2026', 'covid-19-weekly-data', 'single-marker']);
+      .toEqual(['noaa-slosh-storm-surge', 'parcels', 'covid-19-weekly-data', 'single-marker']);
 
     const flagshipLayers = [
-      'cameron-cad-parcels-2026',
-      'fema-nfhl-flood-zones',
-      'noaa-slosh-storm-surge',
-      'cob-zoning-districts',
-      'tx-oag-colonias-2020',
-      'usace-nld-levees',
-      'cob-resacas',
-      'rgvmpo-collisions-severity',
-      'fcc-bdc-cameron-h3',
-      'tea-cameron-schools',
-      'hud-safmr-cameron-2026',
-      'cameron-municipal-crime-rates-2025',
-      'usfws-critical-habitat',
-      'cdc-places-cameron-2025'
+      'parcels',
+      'floodplain',
+      'crime',
+      'neighborhoods',
+      'zip-codes',
+      'business-licenses',
+      'csb-311-requests',
+      'vacancy-composite',
+      'holc-redlining',
+      'cdc-places',
+      'acs-tracts',
+      'city-trees',
+      'overture-buildings',
+      'stlouis-county-zoning'
     ];
     for (const id of flagshipLayers) {
       expect(civicInterestScore({ id, title: id, spatial: true, rowCount: 6 })).toBeGreaterThan(500);
@@ -519,27 +519,27 @@ describe('curated popular ranking and map feature formatting', () => {
     const groups = hydrateFromIndex({
       collections: [
         {
-          id: 'naip-cameron-2024',
-          href: 'imagery-and-elevation/naip-cameron-2024/collection.json',
-          subcatalog: 'imagery-and-elevation',
-          title: 'USDA NAIP 2024 Aerial Imagery Mosaic (Cameron County)',
-          data: 'imagery-and-elevation/naip-cameron-2024/naip-cameron-2024.tif',
+          id: 'overture-land-cover',
+          href: 'environment-and-risk/overture-land-cover/collection.json',
+          subcatalog: 'environment-and-risk',
+          title: 'Overture Land Cover (St. Louis)',
+          data: 'environment-and-risk/overture-land-cover/overture-land-cover.tif',
           bytes: 105153178
         },
         {
-          id: 'usa-structures-buildings',
-          href: 'parcels-and-property/usa-structures-buildings/collection.json',
-          subcatalog: 'parcels-and-property',
-          title: 'FEMA / ORNL USA Structures Building Footprints (Cameron County)',
+          id: 'overture-buildings',
+          href: 'property-and-land/overture-buildings/collection.json',
+          subcatalog: 'property-and-land',
+          title: 'Overture Buildings (St. Louis)',
           spatial: true,
-          rows: 145243,
-          data: 'parcels-and-property/usa-structures-buildings/usa-structures-buildings.parquet'
+          rows: 194132,
+          data: 'property-and-land/overture-buildings/overture-buildings.parquet'
         }
       ]
     }, BASE);
-    const imgGroup = groups.find(g => g.id === 'imagery-and-elevation');
-    expect(imgGroup.title).toBe('Imagery & Elevation');
-    expect(imgGroup.description).toContain('Cloud-Optimized GeoTIFFs');
+    const imgGroup = groups.find(g => g.id === 'environment-and-risk');
+    expect(imgGroup.title).toBe('Environment & Risk');
+    expect(imgGroup.description).toContain('Floodplains and flood control structures');
     expect(imgGroup.entries[0]).toMatchObject({ raster: true, spatial: true });
 
     const all = allEntries(groups);
