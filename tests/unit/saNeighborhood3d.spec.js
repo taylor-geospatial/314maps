@@ -403,14 +403,52 @@ describe('saNeighborhood3d engine', () => {
       wrapper.vm.loading = false;
       await wrapper.vm.$nextTick();
 
+      // Flood is not offered unless the briefing says the address is in or beside a
+      // mapped floodplain, so the default tablist is Neighborhood / Housing / Activity.
       const tabs = wrapper.findAll('[role="tab"]');
       expect(tabs).toHaveLength(3);
+      expect(tabs.map(t => t.text())).toEqual(['Neighborhood', 'Housing', 'Activity']);
       expect(wrapper.find('.sa-nb3d-under .sa-nb3d-legend').exists()).toBe(true);
       expect(wrapper.find('.sa-nb3d-frame .sa-nb3d-legend').exists()).toBe(false);
 
       await tabs[1].trigger('click');
+      expect(wrapper.emitted('lens-change')).toEqual([['housing']]);
+      const housingLegend = wrapper.find('.sa-nb3d-legend').text();
+      expect(housingLegend).toContain('Pre-1900');
+      expect(housingLegend).toContain('1980+');
+      expect(housingLegend).toContain('Vacant lot');
+      expect(housingLegend).toContain('Vacant building');
+
+      wrapper.unmount();
+    });
+
+    it('adds the flood lens as a fourth tab only for a floodplain-adjacent address', async () => {
+      const wrapper = mount(SaNeighborhood3d, {
+        props: {
+          center: { lon: -90.1994, lat: 38.6031 },
+          label: 'Soulard',
+          radiusM: 400,
+          floodRelevant: false
+        }
+      });
+      wrapper.vm.hasLiveScene = true;
+      wrapper.vm.loading = false;
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findAll('[role="tab"]').map(t => t.text())).not.toContain('Flood risk');
+
+      await wrapper.setProps({ floodRelevant: true });
+      const tabs = wrapper.findAll('[role="tab"]');
+      expect(tabs).toHaveLength(4);
+      expect(tabs[3].text()).toBe('Flood risk');
+
+      await tabs[3].trigger('click');
       expect(wrapper.emitted('lens-change')).toEqual([['flood']]);
       expect(wrapper.find('.sa-nb3d-legend').text()).toContain('Floodway');
+
+      // Withdrawing the signal must not leave a selected tab that no longer exists.
+      await wrapper.setProps({ floodRelevant: false });
+      expect(wrapper.vm.activeLens).toBe('neighborhood');
+      expect(wrapper.findAll('[role="tab"]')).toHaveLength(3);
 
       wrapper.unmount();
     });

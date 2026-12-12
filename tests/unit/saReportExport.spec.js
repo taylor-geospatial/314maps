@@ -22,6 +22,7 @@ import {
   buildPptxReport,
   buildReportFilename,
   buildReportModel,
+  buildRiskMeterRows,
   computeScaleBar,
   formatCurrency,
   lonLatToWorldPx,
@@ -306,6 +307,87 @@ function findZipFilenames(bytes) {
 }
 
 describe('saReportExport & saReportEnrich helpers', () => {
+  it('sizes the PDF meter label column so no label can reach the pills', async () => {
+    const { jsPDF } = await import('jspdf');
+    const { meterLabelColW, METER_LABEL_PT } = await import('../../src/utils/saReportPdf');
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
+
+    // Every label the shared builder can emit, including the conditional flood row.
+    const rows = buildRiskMeterRows({
+      lead: { level: 0 },
+      vacancy: { level: 0 },
+      holc: { level: 0 },
+      market: { level: 0 },
+      flood: { level: 0 },
+      floodRelevant: true
+    });
+    const labelW = meterLabelColW(doc, rows);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(METER_LABEL_PT);
+    // The regression: the pills used to start at a hard-coded x + 64 while
+    // "Vacancy & Blight" measures ~80 pt, so the pill rectangles painted over the
+    // label glyphs. The column is now measured, so every label ends before them.
+    for (const r of rows) {
+      const w = doc.getTextWidth(r.label);
+      expect(w, `"${r.label}" must fit inside the measured label column`).toBeLessThan(labelW);
+      expect(w).toBeGreaterThan(0);
+    }
+    expect(labelW).toBeGreaterThan(64);
+    expect(labelW).toBeLessThanOrEqual(118);
+  });
+
+  it('orders the shared meter rows and drops flood unless the address is near a floodplain', () => {
+    const info = level => ({ level, word: 'w', meaning: 'm' });
+    const all = {
+      lead: info(2),
+      vacancy: info(1),
+      holc: info(3),
+      market: info(0),
+      flood: info(3)
+    };
+
+    // Inland: four rows, no flood filler.
+    expect(buildRiskMeterRows({ ...all, floodRelevant: false }).map(r => r.key))
+      .toEqual(['lead', 'vacancy', 'holc', 'market']);
+
+    // Riverside: flood earns the fifth slot, last.
+    const riverside = buildRiskMeterRows({ ...all, floodRelevant: true });
+    expect(riverside.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc', 'market', 'flood']);
+    expect(riverside.map(r => r.label)).toEqual([
+      'Lead pipes',
+      'Vacancy & blight',
+      'Redlining legacy',
+      'Market strength',
+      'Flood'
+    ]);
+
+    // Outside the city the MVA has no cluster at all, so the row is absent rather
+    // than rendered empty.
+    expect(buildRiskMeterRows({ ...all, market: null, floodRelevant: false }).map(r => r.key))
+      .toEqual(['lead', 'vacancy', 'holc']);
+    expect(buildRiskMeterRows()).toEqual([]);
+  });
+
+  it('builds the lead and market meters from a live briefing shape', () => {
+    const model = buildReportModel({
+      location: { label: 'Soulard', lat: 38.6031, lon: -90.1994 },
+      briefing: {
+        coverage: 'city',
+        // Measured at Soulard: 38 service points, 1 flagged; MVA cluster B; inside
+        // a mapped floodplain polygon.
+        leadService: { total: 38, flagged: 1, lead: 0, unknown: 1, radiusM: 400 },
+        marketValue: { cluster: 'B', geoid: '295101276003', snappedM: 0 },
+        floodNearby: { within: true, inside: true, distM: 0, radiusM: 250 },
+        floodZone: { zone: 'AE', subtype: '100 Year', highRisk: true }
+      }
+    });
+    expect(model.risks.lead.level).toBe(0);
+    expect(model.risks.lead.short).toBe('2.6% unknown or lead');
+    expect(model.risks.market.word).toBe('Strong market');
+    expect(model.riskMeters.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc', 'market', 'flood']);
+  });
+
   it('slugifies place names and builds 314maps filenames with optional template slugs', () => {
     expect(slugifyPlace('1200 Market St, St. Louis!')).toBe('1200-market-st-st-louis');
     expect(slugifyPlace('')).toBe('st-louis');
@@ -388,6 +470,9 @@ describe('saReportExport & saReportEnrich helpers', () => {
     expect(model.risks.vacancy.level).toBe(3);
     expect(model.risks.holc.level).toBe(3);
     expect(model.risks.holc.grade).toBe('D');
+    // The fixture briefing carries no floodNearby signal, so the exported meter set
+    // is the unconditional rows only -- flood does not ride along on floodZone alone.
+    expect(model.riskMeters.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc']);
     expect(model.zoning.code).toBe('I');
     expect(model.zoning.name).toBe('Central business');
     // The Port Authority overlay is suppressed as a chip; TIF and CID are not.

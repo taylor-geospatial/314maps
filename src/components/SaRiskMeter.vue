@@ -165,7 +165,11 @@ export default defineComponent({
 
 .sa-meter-row {
   display: grid;
-  grid-template-columns: 5.5rem auto minmax(4.75rem, auto) minmax(0, 1fr) 24px;
+  // The label column must be able to shrink AND the label itself must be able to
+  // wrap: a fixed column plus `white-space: nowrap` made long labels ("Vacancy &
+  // blight", "Lead service lines") overflow their grid track and paint on top of
+  // the meter pills. minmax(0, …) lets the track shrink; wrapping does the rest.
+  grid-template-columns: minmax(0, 7.25rem) auto minmax(4.75rem, auto) minmax(0, 1fr) 24px;
   align-items: center;
   gap: 0.6rem;
   min-height: 42px;
@@ -184,10 +188,12 @@ export default defineComponent({
 }
 
 .sa-meter-label {
+  min-width: 0;
   color: $sa-ink;
   font-size: 0.86rem;
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: break-word;
 }
 
 .sa-meter-track {
@@ -312,9 +318,44 @@ export default defineComponent({
   }
 }
 
+// Below `sm` (the 390 px phone case) there is not enough width to keep the label,
+// the four pills and the verdict word on one line without them colliding, so the
+// row becomes two stacked lines -- label above, meter + verdict below -- with the
+// info button spanning both. Explicit areas mean nothing can overlap regardless of
+// how long a label gets.
 @include media-breakpoint-down(sm) {
   .sa-meter-row {
-    grid-template-columns: 4.9rem auto minmax(4.2rem, 1fr) 24px;
+    grid-template-columns: auto minmax(0, 1fr) 24px;
+    grid-template-areas:
+      "label label info"
+      "track word  info";
+    row-gap: 0.3rem;
+    column-gap: 0.5rem;
+    padding: 0.5rem 0.2rem;
+  }
+
+  .sa-meter-label {
+    grid-area: label;
+  }
+
+  .sa-meter-track {
+    grid-area: track;
+  }
+
+  .sa-meter-word {
+    grid-area: word;
+    min-width: 0;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  .sa-meter-info {
+    grid-area: info;
+    align-self: center;
+  }
+
+  .sa-meter-seg {
+    width: 18px;
   }
 
   .sa-meter-code {
