@@ -1,10 +1,10 @@
-// Shared single-fetch cache for the 956maps catalog index.json.
+// Shared single-fetch cache for the 314maps catalog index.json.
 // Lets SaHome and Sidebar share one HTTP request so opening the sidebar and
 // expanding categories is instantaneous (0 ms, zero network requests).
 
 import { hydrateFromIndex, sortEntries } from './saHome';
 
-const DEFAULT_BASE = 'https://data.source.coop/isaaccorley/956maps';
+const DEFAULT_BASE = 'https://data.source.coop/tge-labs/314maps';
 
 const cachedByBase = new Map();
 const inflightByBase = new Map();

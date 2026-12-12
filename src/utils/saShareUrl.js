@@ -1,10 +1,10 @@
 // Shareable address URL parsing, formatting, and bare ?place= resolution.
 //
-// Canonical hash URL format (supports both subpath /956maps/ and apex /):
-//   https://956maps.com/#/?at=25.9972,-97.1544&place=Starbase
-//   https://956maps.com/#/?at=26.0779,-97.2072&place=Point+Isabel+Lighthouse&lens=flood
+// Canonical hash URL format (subpath /314maps/):
+//   https://research.taylorgeospatial.org/314maps/#/?at=38.6247,-90.1847&place=Gateway+Arch
+//   https://research.taylorgeospatial.org/314maps/#/?at=38.6031,-90.1994&place=Soulard&lens=flood
 //
-// Also accepts legacy `label=` and bare `?place=Starbase` (geocoded on load).
+// Also accepts legacy `label=` and bare `?place=Soulard` (geocoded on load).
 
 import homeConfig from '../../config/home.config.js';
 import { DEFAULT_LENS, SHARE_QUERY_KEYS, VALID_LENSES, isInStLouisRegion } from './saConstants';
@@ -148,7 +148,7 @@ function encodePlusQueryValue(value) {
 }
 
 export function buildShareUrl(baseHref, place, lens = DEFAULT_LENS) {
-  const fallbackBase = `${String(homeConfig.siteUrl || 'https://956maps.com').replace(/\/+$/, '')}/`;
+  const fallbackBase = `${String(homeConfig.siteUrl || 'https://research.taylorgeospatial.org/314maps').replace(/\/+$/, '')}/`;
   let base;
   try {
     const url = new URL(baseHref || fallbackBase, fallbackBase);

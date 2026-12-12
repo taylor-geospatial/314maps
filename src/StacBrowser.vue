@@ -618,7 +618,7 @@ export default defineComponent({
             params.state.query = value;
           }
         }
-        // Ignore 956maps shareable address parameters so they are never appended to STAC requests
+        // Ignore 314maps shareable address parameters so they are never appended to STAC requests
         else if (SHARE_QUERY_KEYS.has(key)) {
           continue;
         }

@@ -160,8 +160,8 @@ describe('catalog accessors', () => {
   });
 
   it('reduces a description to its first sentence without markdown', () => {
-    expect(cleanBlurb('Municipal limits for Cameron County. Browse [956maps](https://example.org) for more.'))
-      .toBe('Municipal limits for Cameron County.');
+    expect(cleanBlurb('Municipal limits for Soulard. Browse [314maps](https://example.org) for more.'))
+      .toBe('Municipal limits for Soulard.');
     expect(cleanBlurb('a'.repeat(200), 20)).toBe(`${'a'.repeat(19)}…`);
     expect(cleanBlurb('')).toBe('');
   });
@@ -403,28 +403,28 @@ describe('St. Louis projections, local places, and location relevance', () => {
     expect(locationRelevance({ id: 'bts-cameron-border-crossings', spatial: false }, loc, briefing).relevant).toBe(false);
   });
 
-  it('normalizes mirror host providers to Isaac Corley and strips github/legacy links', () => {
+  it('normalizes mirror host providers to Taylor Geospatial Engine and strips github/legacy links', () => {
     const cleaned = cleanStacEntity({
-      description: 'Mirror hosted on [Source Cooperative](https://source.coop/example/956maps). Browse in the [956maps data browser](https://example.org/956maps/).',
+      description: 'Mirror hosted on [Source Cooperative](https://source.coop/example/314maps). Browse in the [314maps data browser](https://example.org/314maps/).',
       providers: [
-        { name: 'GIS Data', roles: ['producer'], url: 'https://www.cameroncountytx.gov/' },
-        { name: 'Community Mirror', roles: ['host'], url: 'https://github.com/example/956maps-catalog' }
+        { name: 'City of St. Louis', roles: ['producer'], url: 'https://www.stlouis-mo.gov/' },
+        { name: 'Community Mirror', roles: ['host'], url: 'https://github.com/example/314maps-catalog' }
       ],
       links: [
-        { rel: 'self', href: 'https://data.source.coop/example/956maps/catalog.json' },
-        { rel: 'via', href: 'https://www.cameroncountytx.gov/' },
-        { rel: 'vcs', href: 'https://github.com/example/956maps-catalog' },
-        { rel: 'issues', href: 'https://github.com/example/956maps-catalog/issues' },
-        { rel: 'about', href: 'https://source.coop/example/956maps' },
-        { rel: 'alternate', href: 'https://example.org/956maps/' }
+        { rel: 'self', href: 'https://data.source.coop/example/314maps/catalog.json' },
+        { rel: 'via', href: 'https://www.stlouis-mo.gov/' },
+        { rel: 'vcs', href: 'https://github.com/example/314maps-catalog' },
+        { rel: 'issues', href: 'https://github.com/example/314maps-catalog/issues' },
+        { rel: 'about', href: 'https://source.coop/example/314maps' },
+        { rel: 'alternate', href: 'https://example.org/314maps/' }
       ]
     });
 
     const expectedSite = `${String(homeConfig.siteUrl).replace(/\/+$/, '')}/`;
     expect(cleaned.providers[1]).toEqual({
-      name: 'Isaac Corley',
+      name: 'Taylor Geospatial Engine',
       roles: ['host'],
-      url: 'https://isaac.earth'
+      url: 'https://taylorgeospatial.org'
     });
     expect(cleaned.links.map(l => l.rel)).toEqual(['self', 'via']);
     expect(cleaned.description).toContain(expectedSite);

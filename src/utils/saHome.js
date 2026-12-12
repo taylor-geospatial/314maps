@@ -168,7 +168,7 @@ export function cleanBlurb(description, maxLen = 160) {
   }
   const base = removeMarkdown(description)
     .replace(/\s+/g, ' ')
-    .replace(/\b(Cameron County|Brownsville|Harlingen)\s+\1\b/gi, '$1')
+    .replace(/\b(St\.\s*Louis|City of St\.\s*Louis)\s+\1\b/gi, '$1')
     .trim();
   const stripped = base
     .replace(/^(?:Overview of [^.]*?\s+)?(?:This\s+(?:is\s+a\s+)?(?:graphical\s+)?(?:polygon|point|line|tabular|spatial)?\s*dataset\s+(?:depicting|containing|showing|representing)\s+)/i, '')
@@ -355,7 +355,7 @@ export function homeGroups(children, getStac) {
 
 // Builds home groups and entries directly from the catalog's root index.json
 // in a single HTTP request (falling back to STAC crawling if unavailable).
-export function hydrateFromIndex(indexJson, catalogBaseUrl = 'https://data.source.coop/isaaccorley/956maps') {
+export function hydrateFromIndex(indexJson, catalogBaseUrl = 'https://data.source.coop/tge-labs/314maps') {
   if (!indexJson || !Array.isArray(indexJson.collections)) {
     return [];
   }
