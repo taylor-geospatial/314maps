@@ -141,6 +141,7 @@
           :radiusM="400"
           :bytesByKey="bytesByKey"
           :briefingCoverage="briefing?.coverage || ''"
+          :floodRelevant="showFloodRow"
           @lens-change="onLensChange"
           @ready="onModelReady"
         />
@@ -150,24 +151,22 @@
         <h3 class="sa-band-title">{{ $t('sa.home.location.bands.land') }}</h3>
 
         <div v-if="showLandSkeleton" class="sa-land-skel" aria-busy="true">
-          <span v-for="n in 3" :key="n" class="sa-skel sa-skel-meter" />
+          <span v-for="n in 4" :key="n" class="sa-skel sa-skel-meter" />
           <span class="sa-skel sa-skel-zoning" />
         </div>
 
         <template v-else>
           <div class="sa-meters-group">
             <SaRiskMeter
-              label="Flood"
-              :level="floodInfo.level"
-              :word="floodInfo.word"
-              :code="floodInfo.code"
-              :meaning="floodInfo.meaning"
-              :extraNote="floodInfo.insurance"
-              :linkData="entryMap.get('floodplain')?.link || null"
-              :linkTitle="entryMap.get('floodplain')?.title || 'City floodplain'"
+              label="Lead pipes"
+              :level="leadInfo.level"
+              :word="leadInfo.word"
+              :code="leadInfo.short"
+              :meaning="leadInfo.meaning"
+              :extraNote="leadNote"
+              :linkData="entryMap.get('lead-service-lines')?.link || null"
+              :linkTitle="entryMap.get('lead-service-lines')?.title || 'Lead service line inventory'"
               :mapState="mapState"
-              :clickableLens="true"
-              @select-lens="activateFloodLens"
             />
             <SaRiskMeter
               label="Vacancy & blight"
@@ -190,6 +189,35 @@
               :linkData="entryMap.get('holc-redlining')?.link || null"
               :linkTitle="entryMap.get('holc-redlining')?.title || '1930s HOLC redlining grades'"
               :mapState="mapState"
+            />
+            <SaRiskMeter
+              v-if="marketInfo"
+              label="Market strength"
+              :level="marketInfo.level"
+              :word="marketInfo.word"
+              :code="marketInfo.short"
+              :meaning="marketInfo.meaning"
+              :extraNote="marketNote"
+              :linkData="entryMap.get('market-value-analysis')?.link || null"
+              :linkTitle="entryMap.get('market-value-analysis')?.title || '2024 Market Value Analysis'"
+              :mapState="mapState"
+            />
+            <!-- Flood only earns a row where there is a floodplain to be in: the city
+                 layer is 329 polygons on the rivers, so elsewhere "Not mapped" was
+                 filler, not a finding. Same signal gates the 3D flood lens tab. -->
+            <SaRiskMeter
+              v-if="showFloodRow"
+              label="Flood"
+              :level="floodInfo.level"
+              :word="floodInfo.word"
+              :code="floodInfo.code"
+              :meaning="floodInfo.meaning"
+              :extraNote="floodProximityNote || floodInfo.insurance"
+              :linkData="entryMap.get('floodplain')?.link || null"
+              :linkTitle="entryMap.get('floodplain')?.title || 'City floodplain'"
+              :mapState="mapState"
+              :clickableLens="true"
+              @select-lens="activateFloodLens"
             />
           </div>
 
@@ -289,6 +317,8 @@ import {
   floodPlain,
   holcPlain,
   humanCase,
+  leadPlain,
+  marketPlain,
   schoolPlain,
   vacancyPlain,
   zoningPlain
@@ -473,6 +503,43 @@ export default defineComponent({
     floodInfo() {
       const f = this.briefing?.floodZone;
       return f ? floodPlain(f.zone, f.subtype, f.highRisk ? 'T' : '') : floodPlain('');
+    },
+    // True only where the city floodplain layer actually has something to say about
+    // this address: inside a polygon, or within FLOOD_NEAR_RADIUS_M of one.
+    showFloodRow() {
+      return Boolean(this.briefing?.floodNearby?.within);
+    },
+    floodProximityNote() {
+      const n = this.briefing?.floodNearby;
+      if (!n?.within || n.inside || !Number.isFinite(n.distM)) {
+        return '';
+      }
+      return `Nearest mapped floodplain ${n.distM} m away`;
+    },
+    leadInfo() {
+      return leadPlain(this.briefing?.leadService || null);
+    },
+    leadNote() {
+      const l = this.briefing?.leadService;
+      if (!l?.total) {
+        return '';
+      }
+      return `${l.total} surveyed service ${l.total === 1 ? 'address' : 'addresses'} within ${l.radiusM} m`;
+    },
+    marketInfo() {
+      const m = this.briefing?.marketValue;
+      return m?.cluster ? marketPlain(m.cluster) : null;
+    },
+    marketNote() {
+      const m = this.briefing?.marketValue;
+      if (!m) {
+        return '';
+      }
+      // Disclose a snap rather than implying the pin sits inside the block group.
+      if (Number.isFinite(m.snappedM) && m.snappedM > 0) {
+        return `Nearest block group, ${m.snappedM} m away`;
+      }
+      return m.geoid ? `Block group ${m.geoid}` : '';
     },
     vacancyInfo() {
       const v = this.briefing?.vacancy;

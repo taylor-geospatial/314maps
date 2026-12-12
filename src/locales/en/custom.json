@@ -137,7 +137,7 @@
         "filterNotice": "Showing datasets relevant to {place}",
         "error": "Could not load live neighborhood details right now. Datasets covering this area are still filtered below.",
         "bands": {
-          "land": "Land & vacancy risk",
+          "land": "Property & housing conditions",
           "civic": "Community & civic",
           "activity": "Activity within a 5-minute walk (¼ mile)"
         },

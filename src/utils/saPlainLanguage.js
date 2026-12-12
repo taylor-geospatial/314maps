@@ -345,6 +345,159 @@ export function holcPlain(input) {
   };
 }
 
+// --------------------------------------------- Lead service lines (EPA inventory)
+
+// The breakpoints below are empirical, not borrowed. Measured over the whole
+// published inventory (112,950 service addresses, health/lead-service-lines,
+// synced 2026-12-09) binned into 400 m grid cells -- the same radius the briefing
+// reads -- keeping the 781 cells that hold at least 20 addresses:
+//
+//   p05 4.3% | p10 11.5% | p25 32.5% | p50 60.0% | p75 76.0% | p90 83.8%
+//
+// Citywide, 57.2% of all service addresses have at least one side recorded as
+// Unknown, Lead, or Galvanized Requiring Replacement, and 9.9% have a side
+// actually confirmed as lead or galvanized. A scale that called 40% "high" would
+// therefore paint roughly three-quarters of St. Louis the same colour and say
+// nothing. These cuts are the quartiles of the real distribution, so each level
+// describes about a quarter of the city's blocks.
+export const LEAD_BREAKS = [25, 50, 75];
+
+const LEAD_LEVEL_WORDS = [
+  'Mostly resolved',
+  'Mixed',
+  'Mostly unverified',
+  'Nearly all unverified'
+];
+
+/**
+ * Plain-English reading of how much of a block's water-service inventory is still
+ * unresolved. The honest headline here is uncertainty, not confirmed lead: the city
+ * has surveyed only part of its network, so "unknown or lead" is the signal a
+ * resident can act on (it is what triggers EPA replacement obligations), while
+ * confirmed lead is reported separately rather than folded in.
+ */
+export function leadPlain(input) {
+  const o = input || {};
+  const total = Number(o.total);
+  const radiusM = Number(o.radiusM) || 400;
+
+  if (!Number.isFinite(total) || total <= 0) {
+    return {
+      level: null,
+      word: 'No service points',
+      short: '',
+      pct: null,
+      total: 0,
+      meaning: `The city's lead service line inventory has no surveyed water-service addresses within ${radiusM} m of this spot. The inventory covers City of St. Louis Water Division customers only.`,
+      color: RISK_COLORS.unknown
+    };
+  }
+
+  const flagged = Number(o.flagged) || 0;
+  const lead = Number(o.lead) || 0;
+  const unknown = Number(o.unknown) || 0;
+  const pct = Math.round((flagged / total) * 1000) / 10;
+
+  let level = 0;
+  if (pct >= LEAD_BREAKS[2]) level = 3;
+  else if (pct >= LEAD_BREAKS[1]) level = 2;
+  else if (pct >= LEAD_BREAKS[0]) level = 1;
+
+  const parts = [
+    `${flagged} of ${total} surveyed water-service addresses within ${radiusM} m have at least one side recorded as unknown, lead, or galvanized requiring replacement (${pct}%)`
+  ];
+  if (lead > 0) {
+    parts.push(`${lead} ${lead === 1 ? 'is' : 'are'} confirmed lead on at least one side`);
+  }
+  if (unknown > 0) {
+    parts.push(`${unknown} ${unknown === 1 ? 'is' : 'are'} simply unsurveyed`);
+  }
+
+  return {
+    level,
+    word: LEAD_LEVEL_WORDS[level],
+    short: `${pct}% unknown or lead`,
+    pct,
+    total,
+    lead,
+    meaning: `${parts.join('; ')}. Scaled against every 400 m block in the city: under ${LEAD_BREAKS[0]}% is the quietest quarter, ${LEAD_BREAKS[0]}-${LEAD_BREAKS[1]}% the second, ${LEAD_BREAKS[1]}-${LEAD_BREAKS[2]}% the third, and ${LEAD_BREAKS[2]}%+ the most unresolved quarter (citywide 57.2% of addresses are unknown or lead, 9.9% confirmed). Unknown means not yet surveyed, not proven safe.`,
+    color: RISK_COLORS[level]
+  };
+}
+
+// ------------------------------------- Market Value Analysis cluster (2024, MVA)
+
+export const MVA_VINTAGE = 2024;
+
+// Reinvestment Fund's 2024 MVA sorts the city's 314 census block groups into
+// nine market clusters, A (strongest) through I (weakest). Published counts:
+// A 13, B 56, C 47, D 40, E 12, F 47, G 23, H 40, I 29, plus 7 block groups
+// held back as "Insufficient Data".
+const MVA_BANDS = {
+  A: { level: 0, word: 'Strong market' },
+  B: { level: 0, word: 'Strong market' },
+  C: { level: 0, word: 'Strong market' },
+  D: { level: 1, word: 'Middle market' },
+  E: { level: 1, word: 'Middle market' },
+  F: { level: 1, word: 'Middle market' },
+  G: { level: 2, word: 'Weak market' },
+  H: { level: 2, word: 'Weak market' },
+  I: { level: 3, word: 'Weak market' }
+};
+
+const MVA_BAND_MEANING = {
+  0: 'sale prices, sale volumes and owner-occupancy here sit in the strongest third of the city’s block groups — the markets that attract private capital without subsidy.',
+  1: 'a middle market: enough sales activity to appraise against, but values thin enough that renovation costs can exceed what a finished house will sell for.',
+  2: 'a weak market on the 2024 analysis — low sale volumes, high vacancy and rental share, the conditions where public subsidy is usually needed before private lending follows.',
+  3: 'the weakest band on the 2024 analysis — very few arms-length sales, and the clearest case for public intervention rather than market-rate lending.'
+};
+
+/**
+ * Plain-English reading of a Reinvestment Fund Market Value Analysis cluster.
+ * The meter runs "strong market" (low) to "weak market" (full), so a filled bar
+ * always means the same thing it means on the other rows: more cause for concern.
+ */
+export function marketPlain(input) {
+  const o = typeof input === 'string' ? { cluster: input } : (input || {});
+  const raw = String(o.cluster || '').trim();
+  // Match the WHOLE value, not its first character: the MVA's own "Insufficient
+  // Data" value starts with an I and would otherwise be scored as cluster I --
+  // the weakest band - which is the opposite of "we could not classify this".
+  const upper = raw.toUpperCase();
+  const band = /^[A-I]$/.test(upper) ? MVA_BANDS[upper] : null;
+  const letter = band ? upper : '';
+
+  if (!band) {
+    if (/insufficient/i.test(raw)) {
+      return {
+        level: null,
+        word: 'Too few sales',
+        short: `MVA ${MVA_VINTAGE}`,
+        cluster: '',
+        meaning: `The ${MVA_VINTAGE} Market Value Analysis held this block group back as "Insufficient Data" — too few arms-length sales to classify the market, which is itself a sign of a very thin market.`,
+        color: RISK_COLORS.unknown
+      };
+    }
+    return {
+      level: null,
+      word: 'Not analysed',
+      short: '',
+      cluster: '',
+      meaning: `The ${MVA_VINTAGE} Market Value Analysis covers the 314 census block groups inside the City of St. Louis only.`,
+      color: RISK_COLORS.unknown
+    };
+  }
+
+  return {
+    level: band.level,
+    word: band.word,
+    short: `Cluster ${letter} · MVA ${MVA_VINTAGE}`,
+    cluster: letter,
+    meaning: `Market cluster ${letter} on Reinvestment Fund's ${MVA_VINTAGE} Market Value Analysis (A strongest to I weakest) — ${MVA_BAND_MEANING[band.level]} The MVA is measured per census block group, so it describes the surrounding market, not this one address.`,
+    color: RISK_COLORS[band.level]
+  };
+}
+
 // ------------------------------------------------- St. Louis zoning districts
 
 // District letter -> name, straight from the City of St. Louis zoning renderer

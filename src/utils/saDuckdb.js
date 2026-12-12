@@ -3,7 +3,7 @@
 
 import { queryParquetBBox, readParquetTable } from './saNeighborhood3d';
 import { floodPlain } from './saPlainLanguage';
-import { queryPmtilesPoint } from './saPmtilesLookup';
+import { queryPmtilesNear, queryPmtilesPoint } from './saPmtilesLookup';
 import { projectPoint } from './saProjections';
 
 const DEFAULT_BASE = 'https://data.source.coop/tge-labs/st-louis-open-data-mirror';
@@ -185,6 +185,70 @@ function bboxForRadius(crs, coords, radiusMiles) {
 export const NEARBY_RADIUS_M = 150;
 const NEARBY_RADIUS_MILES = NEARBY_RADIUS_M / 1609.344;
 const ACTIVITY_WINDOW_MONTHS = 12;
+
+// The lead service line inventory is an address-point layer, not a parcel layer, and
+// one city block rarely holds enough surveyed points to read as a share. 400 m -- the
+// same window the 3D diorama frames -- puts a few dozen to a few hundred addresses
+// behind every percentage, which is what makes the meter stable between neighbours.
+export const LEAD_RADIUS_M = 400;
+const LEAD_RADIUS_MILES = LEAD_RADIUS_M / 1609.344;
+
+// A point this close to a mapped floodplain polygon gets the flood row and the flood
+// lens; everything further away gets neither, because the city floodplain layer is
+// 329 polygons hugging the rivers and "not mapped" is not a finding.
+export const FLOOD_NEAR_RADIUS_M = 250;
+
+// The MVA is published per census block group, and an address pin can land in a
+// street right-of-way or a sliver just outside the published geometry. Snapping to a
+// block group whose edge is this close keeps the row honest (the snap distance is
+// disclosed) without inventing a market where there is none.
+export const MVA_SNAP_RADIUS_M = 150;
+
+// Statuses that mean "this side of the service line is not known to be safe".
+// Unknown dominates: the city has surveyed part of its network, and EPA replacement
+// obligations attach to unknown material just as they do to confirmed lead.
+const LEAD_FLAG_STATUSES = new Set(['unknown', 'lead', 'galvanized requiring replacement']);
+
+function leadStatusOf(row, side) {
+  // NOTE: material/status are numeric ArcGIS domain codes; the published parquet
+  // carries decoded `*_desc` siblings and those are the only ones read here.
+  // (collection.json's table:columns is stale and omits them -- a catalog-side fix.)
+  const raw = pickField(row, [`${side}status_desc`]);
+  return String(raw || '').trim().toLowerCase();
+}
+
+export function summarizeLeadServiceLines(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  let flagged = 0;
+  let lead = 0;
+  let unknown = 0;
+  for (const r of list) {
+    const util = leadStatusOf(r, 'util');
+    const cust = leadStatusOf(r, 'cust');
+    if (!util && !cust) {
+      continue;
+    }
+    const isLead = util === 'lead' || cust === 'lead'
+      || util === 'galvanized requiring replacement' || cust === 'galvanized requiring replacement';
+    const isUnknown = util === 'unknown' || cust === 'unknown';
+    if (LEAD_FLAG_STATUSES.has(util) || LEAD_FLAG_STATUSES.has(cust)) {
+      flagged++;
+    }
+    if (isLead) {
+      lead++;
+    }
+    else if (isUnknown) {
+      unknown++;
+    }
+  }
+  return {
+    total: list.length,
+    flagged,
+    lead,
+    unknown,
+    radiusM: LEAD_RADIUS_M
+  };
+}
 
 // Top-N category breakdown for the activity bar charts.
 export function topCategories(labels, limit = 5) {
@@ -414,8 +478,10 @@ export async function lookupLocation(
   const historicPm = resolvePmtilesUrl(layerById, base, 'historic-districts', 'urban-development-and-planning/historic-districts/historic-districts.pmtiles', true);
   const tifPm = resolvePmtilesUrl(layerById, base, 'tif-districts', 'business-and-industry/tif-districts/tif-districts.pmtiles', true);
   const cidPm = resolvePmtilesUrl(layerById, base, 'community-improvement-districts', 'business-and-industry/community-improvement-districts/community-improvement-districts.pmtiles', true);
+  const mvaPm = resolvePmtilesUrl(layerById, base, 'market-value-analysis', 'housing/market-value-analysis/market-value-analysis.pmtiles', true);
 
   const schoolLayer = resolveOptionalLayer(layerById, base, 'schools', 'education-and-training/schools/schools.parquet', 'EPSG:4326');
+  const leadLayer = resolveOptionalLayer(layerById, base, 'lead-service-lines', 'health/lead-service-lines/lead-service-lines.parquet', 'EPSG:4326');
   const lraLayer = resolveOptionalLayer(layerById, base, 'lra-property', 'housing/lra-property/lra-property.parquet', 'EPSG:4326');
   const vacancyLayer = resolveOptionalLayer(layerById, base, 'vacancy-composite', 'urban-development-and-planning/vacancy-composite/vacancy-composite.parquet', 'EPSG:4326');
   const csb311Layer = resolveOptionalLayer(layerById, base, 'csb-311-requests', 'government/csb-311-requests/csb-311-requests.parquet', 'EPSG:4326');
@@ -442,6 +508,9 @@ export async function lookupLocation(
     election2024: null,
     zoning: null,
     floodZone: null,
+    floodNearby: null,
+    marketValue: null,
+    leadService: null,
     landBank: null,
     vacancy: null,
     nearby311: null,
@@ -472,7 +541,16 @@ export async function lookupLocation(
     precinctPm ? queryPmtilesPoint(precinctPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
     healthPm ? queryPmtilesPoint(healthPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
     tifPm ? queryPmtilesPoint(tifPm, lon, lat, { limit: 2, signal }) : Promise.resolve([]),
-    cidPm ? queryPmtilesPoint(cidPm, lon, lat, { limit: 2, signal }) : Promise.resolve([])
+    cidPm ? queryPmtilesPoint(cidPm, lon, lat, { limit: 2, signal }) : Promise.resolve([]),
+    // 13: is this address close enough to a mapped floodplain for flood to be a
+    // finding rather than filler? Drives both the briefing row and the 3D flood lens.
+    floodPm
+      ? queryPmtilesNear(floodPm, lon, lat, { radiusM: FLOOD_NEAR_RADIUS_M, signal })
+      : Promise.resolve({ hit: null, distM: null, inside: false }),
+    // 14: MVA market cluster for the surrounding census block group.
+    mvaPm
+      ? queryPmtilesNear(mvaPm, lon, lat, { radiusM: MVA_SNAP_RADIUS_M, signal })
+      : Promise.resolve({ hit: null, distM: null, inside: false })
   ];
 
   const [s1, resolvedZoning] = await Promise.all([
@@ -634,6 +712,49 @@ export async function lookupLocation(
     briefing.zoning = resolvedZoning;
   }
 
+  // The city floodplain layer is 329 polygons along the Mississippi, the Des Peres
+  // and the creeks, so most addresses are nowhere near one. Record the proximity
+  // verdict rather than a "not mapped" reading: the briefing and the 3D view both
+  // drop their flood affordance entirely when this is false.
+  const floodNear = s1[13]?.status === 'fulfilled'
+    ? s1[13].value
+    : { hit: null, distM: null, inside: false };
+  briefing.floodNearby = {
+    within: Boolean(floodNear?.hit),
+    inside: Boolean(floodNear?.inside),
+    distM: Number.isFinite(floodNear?.distM) ? floodNear.distM : null,
+    radiusM: FLOOD_NEAR_RADIUS_M
+  };
+  // A point inside a floodplain polygon that the z14 point query missed (tile edge,
+  // sliver geometry) still deserves its zone reading.
+  if (!briefing.floodZone && floodNear?.inside && floodNear.hit) {
+    const nearZone = pickField(floodNear.hit, ['FLD_ZONE', 'ZONE', 'FLOOD_ZONE']);
+    if (nearZone) {
+      briefing.floodZone = {
+        zone: String(nearZone),
+        subtype: String(pickField(floodNear.hit, ['FLOOD_TYPE', 'ZONE_SUBTY', 'SUBTYPE']) || ''),
+        highRisk: /^(A|AE|AH|AO|AR|V|VE)\b/i.test(String(nearZone)),
+        bfe: null
+      };
+    }
+  }
+
+  const mvaNear = s1[14]?.status === 'fulfilled'
+    ? s1[14].value
+    : { hit: null, distM: null, inside: false };
+  if (mvaNear?.hit) {
+    const cluster = pickField(mvaNear.hit, ['MVACluster', 'mvacluster', 'cluster']);
+    if (cluster) {
+      briefing.marketValue = {
+        cluster: String(cluster),
+        geoid: String(pickField(mvaNear.hit, ['geoid', 'GEOID']) || ''),
+        // 0 when the point is inside the block group; otherwise how far the nearest
+        // one is, which the UI discloses rather than hiding.
+        snappedM: mvaNear.inside ? 0 : (mvaNear.distM ?? null)
+      };
+    }
+  }
+
   emit(1);
 
   // Stage 2: nearest school, land-bank & vacancy parcels and open 311 requests within
@@ -781,6 +902,22 @@ export async function lookupLocation(
           };
         })
       : Promise.resolve(null),
+    leadLayer
+      ? queryParquetBBox(
+          leadLayer.url,
+          leadLayer.entry?.bytes,
+          bboxForRadius(leadLayer.crs, coords, LEAD_RADIUS_MILES),
+          // Decoded domain siblings only -- utilstatus/custstatus themselves are
+          // numeric ArcGIS domain codes (0 Unknown, 1 Lead, 2 Non-Lead, 3 Galvanized).
+          ['utilstatus_desc', 'custstatus_desc', 'bbox'],
+          { signal }
+        ).then(res => {
+          const hits = (res.rows || []).filter(
+            r => pointDistanceMiles(r.bbox, leadLayer.crs, coords) <= LEAD_RADIUS_MILES
+          );
+          return summarizeLeadServiceLines(hits);
+        })
+      : Promise.resolve(null),
     electionLayer && briefing.electionPrecinct?.resultsKey
       ? readParquetTable(
           electionLayer.url,
@@ -813,7 +950,10 @@ export async function lookupLocation(
     s2Patch.recentCrime = s2[4].value;
   }
   if (s2[5]?.status === 'fulfilled' && s2[5].value) {
-    s2Patch.election2024 = s2[5].value;
+    s2Patch.leadService = s2[5].value;
+  }
+  if (s2[6]?.status === 'fulfilled' && s2[6].value) {
+    s2Patch.election2024 = s2[6].value;
   }
   Object.assign(briefing, s2Patch);
 
@@ -908,6 +1048,23 @@ const ROW_ANSWERS = {
     return c.total > 0
       ? `${c.total.toLocaleString()} ${c.total === 1 ? 'incident' : 'incidents'} within ${c.radiusM} m in ${c.windowMonths} months${c.items?.[0] ? ` · top: ${c.items[0].label}` : ''}`
       : `No incidents within ${c.radiusM} m in ${c.windowMonths} months`;
+  },
+  'lead-service-lines': b => {
+    const l = b?.leadService;
+    if (!l || !l.total) {
+      return null;
+    }
+    const pct = Math.round((l.flagged / l.total) * 1000) / 10;
+    return `${pct}% of ${l.total} service lines within ${l.radiusM} m unknown or lead`;
+  },
+  'market-value-analysis': b => {
+    const m = b?.marketValue;
+    if (!m?.cluster) {
+      return null;
+    }
+    return /^[A-I]$/i.test(m.cluster)
+      ? `2024 MVA market cluster ${m.cluster.toUpperCase()}`
+      : '2024 MVA: insufficient sales data';
   },
   'tif-districts': b => {
     const tif = (b?.incentiveDistricts || []).find(d => d.kind === 'TIF');

@@ -8,6 +8,10 @@ import {
   holcPlain,
   humanCase,
   isIdField,
+  LEAD_BREAKS,
+  leadPlain,
+  marketPlain,
+  MVA_VINTAGE,
   schoolPlain,
   takeaway,
   vacancyPlain,
@@ -308,6 +312,79 @@ describe('saPlainLanguage', () => {
         { coverage: 'suburban', floodHighBuildings: 0 }
       );
       expect(text).not.toContain('311');
+    });
+  });
+
+  describe('leadPlain', () => {
+    // Breakpoints are the quartiles of the measured citywide 400 m distribution
+    // (p25 32.5%, p50 60.0%, p75 76.0%); a 40%-is-high scale would have painted
+    // roughly three-quarters of the city the same colour.
+    it('uses quartile breakpoints of the measured citywide distribution', () => {
+      expect(LEAD_BREAKS).toEqual([25, 50, 75]);
+    });
+
+    it('reads a mostly-resolved block as level 0', () => {
+      // Soulard measured 38 service points, 1 flagged (2.6%).
+      const l = leadPlain({ total: 38, flagged: 1, lead: 0, unknown: 1, radiusM: 400 });
+      expect(l.level).toBe(0);
+      expect(l.short).toBe('2.6% unknown or lead');
+      expect(l.word).toBe('Mostly resolved');
+    });
+
+    it('reads a mostly-unverified block as level 2', () => {
+      // Delmar Loop measured 88 points, 69.3% flagged.
+      const l = leadPlain({ total: 88, flagged: 61, lead: 18, unknown: 47, radiusM: 400 });
+      expect(l.level).toBe(2);
+      expect(l.short).toBe('69.3% unknown or lead');
+      expect(l.meaning).toContain('confirmed lead');
+    });
+
+    it('promotes the most unresolved quarter of blocks to level 3', () => {
+      const l = leadPlain({ total: 100, flagged: 80, lead: 10, unknown: 70, radiusM: 400 });
+      expect(l.level).toBe(3);
+      expect(l.word).toBe('Nearly all unverified');
+    });
+
+    it('does not invent a reading where the inventory has no coverage', () => {
+      const l = leadPlain({ total: 0, flagged: 0, radiusM: 400 });
+      expect(l.level).toBeNull();
+      expect(l.word).toBe('No service points');
+      expect(l.color).toBe(RISK_COLORS.unknown);
+    });
+  });
+
+  describe('marketPlain', () => {
+    it('maps A-C to a strong market at the low end of the meter', () => {
+      // Soulard sits in MVA cluster B.
+      const m = marketPlain('B');
+      expect(m.level).toBe(0);
+      expect(m.word).toBe('Strong market');
+      expect(m.short).toBe(`Cluster B · MVA ${MVA_VINTAGE}`);
+    });
+
+    it('maps D-F to the middle band', () => {
+      expect(marketPlain('D').level).toBe(1);
+      expect(marketPlain('F').word).toBe('Middle market');
+    });
+
+    it('maps G-I to a weak market, with I filling the meter', () => {
+      expect(marketPlain('G').word).toBe('Weak market');
+      expect(marketPlain('G').level).toBe(2);
+      // North City measured cluster I, the weakest band.
+      expect(marketPlain('I').level).toBe(3);
+      expect(marketPlain('I').word).toBe('Weak market');
+    });
+
+    it('keeps "Insufficient Data" honest rather than scoring it', () => {
+      const m = marketPlain('Insufficient Data');
+      expect(m.level).toBeNull();
+      expect(m.word).toBe('Too few sales');
+      expect(m.meaning).toContain('thin market');
+    });
+
+    it('returns an unscored reading outside the city', () => {
+      expect(marketPlain('').level).toBeNull();
+      expect(marketPlain('').word).toBe('Not analysed');
     });
   });
 });
