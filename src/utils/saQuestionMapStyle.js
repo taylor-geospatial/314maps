@@ -1,11 +1,10 @@
 // Pure MapLibre GL style builder, tooltip formatter, and cached answer loader
-// for precomputed Cameron County cross-dataset question answers.
+// for precomputed St. Louis cross-dataset question answers.
 
 export const DEFAULT_QUESTION_BASEMAP_URL =
   'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
 
-export const CAMERON_DEFAULT_BBOX = [-97.92, 25.82, -97.10, 26.44];
-export const BEXAR_DEFAULT_BBOX = CAMERON_DEFAULT_BBOX;
+export const ST_LOUIS_DEFAULT_BBOX = [-90.36, 38.49, -90.13, 38.81];
 
 const DEFAULT_FILL_COLOR = '#1b5e63';
 const DEFAULT_LINE_COLOR = '#a84220';
@@ -39,8 +38,8 @@ export function normalizeBbox(bbox) {
     ];
   }
   return [
-    [CAMERON_DEFAULT_BBOX[0], CAMERON_DEFAULT_BBOX[1]],
-    [CAMERON_DEFAULT_BBOX[2], CAMERON_DEFAULT_BBOX[3]]
+    [ST_LOUIS_DEFAULT_BBOX[0], ST_LOUIS_DEFAULT_BBOX[1]],
+    [ST_LOUIS_DEFAULT_BBOX[2], ST_LOUIS_DEFAULT_BBOX[3]]
   ];
 }
 

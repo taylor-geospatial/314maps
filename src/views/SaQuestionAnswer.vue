@@ -6,7 +6,7 @@
         <div class="sa-q-topbar-left">
           <a href="#/" class="sa-q-back-link" @click="onNavClick($event, '/')">
             <BIconArrowLeft aria-hidden="true" />
-            <span>Back to 956maps</span>
+            <span>Back to 314maps</span>
           </a>
         </div>
         <div class="sa-q-topbar-actions">
@@ -17,9 +17,9 @@
       </nav>
 
       <header class="sa-q-index-head">
-        <h1>{{ totalCount }} Cameron County questions, mapped</h1>
+        <h1>{{ totalCount }} St. Louis questions, mapped</h1>
         <p class="sa-q-summary">
-          Each map combines multiple Cameron County public datasets. Open any map and data table, or copy the prompt to explore further.
+          Each map combines multiple St. Louis public datasets. Open any map and data table, or copy the prompt to explore further.
         </p>
       </header>
 
@@ -31,7 +31,7 @@
             v-model="indexQuery"
             type="search"
             class="sa-q-search-input"
-            placeholder="Filter by city, topic, or dataset (e.g. Starbase, South Padre storm surge, colonias, border crossings)..."
+            placeholder="Filter by neighborhood, topic, or dataset (e.g. tornado, LRA, redlining, floodplain)..."
             autocomplete="off"
           >
           <button
@@ -86,7 +86,7 @@
       </p>
 
       <div v-if="indexLoading" class="sa-q-state-card" role="status">
-        Loading Cameron County questions&hellip;
+        Loading St. Louis questions&hellip;
       </div>
 
       <div v-else-if="indexFiltered.length === 0" class="sa-q-state-card">
@@ -154,7 +154,7 @@
         <div class="sa-q-topbar-left">
           <a href="#/" class="sa-q-back-link" @click="onNavClick($event, '/')">
             <BIconArrowLeft aria-hidden="true" />
-            <span>Back to 956maps</span>
+            <span>Back to 314maps</span>
           </a>
           <span class="sa-q-topbar-sep" aria-hidden="true">/</span>
           <a href="#/questions" class="sa-q-crumb-link" @click="onNavClick($event, '/questions')">
@@ -301,7 +301,7 @@
               ref="mapEl"
               class="sa-q-map-canvas"
               role="region"
-              :aria-label="answer.map.title || 'Interactive Cameron County map'"
+              :aria-label="answer.map.title || 'Interactive St. Louis map'"
             />
 
             <div v-if="mapError" class="sa-q-map-notice" role="status">
@@ -425,7 +425,7 @@
           </p>
 
           <div v-if="sourceDatasets.length > 0" class="sa-q-sources">
-            <span class="sa-q-sources-label">Source datasets on 956maps</span>
+            <span class="sa-q-sources-label">Source datasets on 314maps</span>
             <div class="sa-q-sources-pills">
               <a
                 v-for="ds in sourceDatasets"
@@ -465,7 +465,7 @@
         <!-- Related Questions -->
         <section v-if="relatedQuestions.length > 0" class="sa-q-related" aria-labelledby="sa-q-related-heading">
           <div class="sa-q-section-head">
-            <h2 id="sa-q-related-heading">More in {{ questionMeta?.themeLabel || 'Cameron County' }}</h2>
+            <h2 id="sa-q-related-heading">More in {{ questionMeta?.themeLabel || 'St. Louis' }}</h2>
             <a href="#/questions" class="sa-q-all-link" @click="onNavClick($event, '/questions')">
               All {{ totalCount }} questions &rarr;
             </a>
@@ -667,7 +667,7 @@ export default defineComponent({
         this.loadError = '';
         this.notFound = false;
         this.loading = false;
-        this.updateDocumentTitle(`${this.totalCount} Cameron County Questions, Mapped | 956maps`);
+        this.updateDocumentTitle(`${this.totalCount} St. Louis Questions, Mapped | 314maps`);
         this.ensureAllQuestions();
       }
     },
@@ -720,7 +720,7 @@ export default defineComponent({
         return this.allQuestions;
       }
       catch (err) {
-        console.warn('Could not load all Cameron County questions:', err);
+        console.warn('Could not load all St. Louis questions:', err);
         return FEATURED_AGENT_QUESTIONS;
       }
       finally {
@@ -759,7 +759,7 @@ export default defineComponent({
         this.layerVisibility = visibility;
 
         const heading = answerData.headline || meta?.hook || id;
-        this.updateDocumentTitle(`${heading} | 956maps`);
+        this.updateDocumentTitle(`${heading} | 314maps`);
 
         // Load related questions lazily in the background
         this.ensureAllQuestions();
@@ -777,10 +777,10 @@ export default defineComponent({
         this.questionMeta = await findAgentQuestionById(id).catch(() => null);
         this.notFound = err?.status === 404 || !this.questionMeta;
         this.loadError = this.notFound
-          ? 'The precomputed answer and map for this question could not be found yet. You can still copy the self-contained agent prompt to run it directly against 956maps.'
+          ? 'The precomputed answer and map for this question could not be found yet. You can still copy the self-contained agent prompt to run it directly against 314maps.'
           : (err?.message || 'Unable to load this answer right now.');
         this.loading = false;
-        this.updateDocumentTitle(`${this.questionMeta?.hook || 'Question'} | 956maps`);
+        this.updateDocumentTitle(`${this.questionMeta?.hook || 'Question'} | 314maps`);
       }
     },
     isLayerVisible(layerId) {

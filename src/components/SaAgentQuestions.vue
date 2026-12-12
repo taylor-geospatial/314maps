@@ -2,7 +2,7 @@
   <section class="sa-ask" aria-labelledby="sa-ask-heading">
     <div class="sa-ask-head">
       <div class="sa-ask-title-inline">
-        <h2 id="sa-ask-heading">{{ totalCount }} Cameron County questions, mapped</h2>
+        <h2 id="sa-ask-heading">{{ totalCount }} St. Louis questions, mapped</h2>
         <span class="sa-ask-head-hint">Mapped reports &amp; reusable prompts</span>
       </div>
 
@@ -43,7 +43,7 @@
         ref="galleryRail"
         class="sa-ask-rail"
         role="region"
-        aria-label="Featured Cameron County questions gallery"
+        aria-label="Featured St. Louis questions gallery"
         tabindex="0"
       >
         <article
@@ -119,7 +119,7 @@
       >
         <div class="sa-ask-drawer-head">
           <div class="sa-ask-drawer-titles">
-            <h2 id="sa-ask-drawer-title">All {{ totalCount }} Cameron County questions</h2>
+            <h2 id="sa-ask-drawer-title">All {{ totalCount }} St. Louis questions</h2>
             <p class="sa-ask-drawer-meta">
               <span role="status">Showing {{ drawerFiltered.length }} of {{ totalCount }}</span>
               <span aria-hidden="true">&middot;</span>
@@ -150,7 +150,7 @@
               v-model="drawerQuery"
               type="search"
               class="sa-ask-search-input"
-              placeholder="Filter by city, topic, or dataset (e.g. Starbase, South Padre storm surge, colonias, border crossings)..."
+              placeholder="Filter by neighborhood, topic, or dataset (e.g. tornado, LRA, redlining, floodplain)..."
               autocomplete="off"
             >
             <button
@@ -202,7 +202,7 @@
 
         <div class="sa-ask-drawer-body">
           <div v-if="loadingAll && !allQuestions" class="sa-ask-loading" role="status">
-            Loading all {{ totalCount }} Cameron County questions&hellip;
+            Loading all {{ totalCount }} St. Louis questions&hellip;
           </div>
 
           <div v-else-if="drawerFiltered.length === 0" class="sa-ask-empty">
@@ -463,7 +463,7 @@ export default defineComponent({
         this.allQuestions = await loadAllAgentQuestions();
       }
       catch (err) {
-        console.warn('Could not load full Cameron County questions list:', err);
+        console.warn('Could not load full St. Louis questions list:', err);
       }
       finally {
         this.loadingAll = false;

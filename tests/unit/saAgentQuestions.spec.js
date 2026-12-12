@@ -27,11 +27,35 @@ const INDEX_FALLBACK = JSON.parse(
 const COLLECTIONS_BY_ID = new Map(INDEX_FALLBACK.collections.map(c => [c.id, c]));
 const FIRST_Q = FEATURED_AGENT_QUESTIONS[0];
 
+// Ids intentionally not yet mirrored in catalog/index.json (pending ingestion) or
+// that resolve to a different Portolan catalog entirely (national/other query-in-place
+// stubs). Kept in sync with drafts/validate.mjs's PENDING_INGESTION_IDS/NATIONAL_STUB_IDS,
+// which is how these drafts were last reconciled against the shipped taxonomy.
+const PENDING_OR_STUB_IDS = new Set([
+  'demolition-permits',
+  'building-permits',
+  'building-inspections',
+  'housing-conservation-inspections',
+  'transit-routes',
+  'transit-stops',
+  'msd-cso-areas',
+  'stlouis-gazetteer',
+  'census-acs-national',
+  'cdc-places-national',
+  'fema-nfhl-mo',
+  'fema-nri',
+  'usa-structures-mo',
+  'fema-disaster-declarations',
+  'us-census-tracts',
+  'us-census-tract-trends',
+  'qcew-county'
+]);
+
 describe('saAgentQuestions data integrity', () => {
-  it('contains 50 unique Cameron County cross-dataset questions with valid 13 featured / 37 remaining split', async () => {
+  it('contains 50 unique St. Louis cross-dataset questions with valid 10 featured / 40 remaining split', async () => {
     expect(TOTAL_AGENT_QUESTIONS).toBe(50);
-    expect(FEATURED_AGENT_QUESTIONS).toHaveLength(13);
-    expect(REMAINING_AGENT_QUESTIONS).toHaveLength(37);
+    expect(FEATURED_AGENT_QUESTIONS).toHaveLength(10);
+    expect(REMAINING_AGENT_QUESTIONS).toHaveLength(40);
     expect(TOTAL_AGENT_QUESTIONS).toBe(FEATURED_AGENT_QUESTIONS.length + REMAINING_AGENT_QUESTIONS.length);
 
     const all = await loadAllAgentQuestions();
@@ -50,7 +74,7 @@ describe('saAgentQuestions data integrity', () => {
     }
   });
 
-  it('references only datasets that exist in scripts/index-fallback.json with accurate subcatalog routes', async () => {
+  it('references only real/pending/stub datasets with accurate subcatalog routes', async () => {
     const all = await loadAllAgentQuestions();
     const expectedSite = String(homeConfig.siteUrl).replace(/\/+$/, '');
 
@@ -64,16 +88,16 @@ describe('saAgentQuestions data integrity', () => {
       expect(questionBrowserPath(q.id)).toBe(`/questions/${q.id}`);
       expect(questionBrowserHref(q.id)).toBe(`#/questions/${q.id}`);
       expect(questionPageHref(q.id, '/')).toBe(`/questions/${q.id}/`);
-      expect(questionPageHref(q.id, '/956maps/')).toBe(`/956maps/questions/${q.id}/`);
+      expect(questionPageHref(q.id, '/314maps/')).toBe(`/314maps/questions/${q.id}/`);
       expect(questionShareUrl(q.id)).toBe(`${expectedSite}/questions/${q.id}/`);
-      expect(questionShareUrl(q.id, 'https://956maps.com')).toBe(`https://956maps.com/questions/${q.id}/`);
+      expect(questionShareUrl(q.id, 'https://research.taylorgeospatial.org/314maps')).toBe(`https://research.taylorgeospatial.org/314maps/questions/${q.id}/`);
 
       for (const dsId of q.datasets) {
         const sub = DATASET_SUBCATALOGS[dsId];
         expect(sub, `Missing subcatalog mapping for "${dsId}" referenced by question "${q.id}"`).toBeTruthy();
         expect(datasetBrowserPath(dsId)).toBe(`/${sub}/${dsId}/collection.json`);
         expect(datasetBrowserHref(dsId)).toBe(`#/${sub}/${dsId}/collection.json`);
-        if (TOTAL_AGENT_QUESTIONS > 10) {
+        if (!PENDING_OR_STUB_IDS.has(dsId)) {
           const col = COLLECTIONS_BY_ID.get(dsId);
           expect(col, `Missing dataset "${dsId}" referenced by question "${q.id}"`).toBeDefined();
           expect(sub).toBe(col.subcatalog);
@@ -81,7 +105,7 @@ describe('saAgentQuestions data integrity', () => {
       }
     }
     expect(questionPageHref('', '/')).toBe('/questions/');
-    expect(questionPageHref('', '/956maps/')).toBe('/956maps/questions/');
+    expect(questionPageHref('', '/314maps/')).toBe('/314maps/questions/');
     expect(questionShareUrl('')).toBe(`${expectedSite}/questions/`);
   });
 
@@ -99,21 +123,22 @@ describe('saAgentQuestions data integrity', () => {
     const serialized = JSON.stringify(all);
     expect(serialized).not.toMatch(/github\.com/i);
     expect(serialized).not.toMatch(/210maps/i);
+    expect(serialized).not.toMatch(/isaac\.earth/i);
   });
 
   it('filters questions by theme and multi-token search queries', async () => {
     const all = await loadAllAgentQuestions();
 
     expect(filterAgentQuestions(all, { theme: 'all' })).toHaveLength(TOTAL_AGENT_QUESTIONS);
-    expect(filterAgentQuestions(all, { theme: 'featured' })).toHaveLength(13);
-    expect(filterAgentQuestions(all, { theme: 'coastal-surge-flood' })).toHaveLength(
-      QUESTION_THEMES.find(t => t.id === 'coastal-surge-flood').count
+    expect(filterAgentQuestions(all, { theme: 'featured' })).toHaveLength(10);
+    expect(filterAgentQuestions(all, { theme: 'water-trees-and-risk' })).toHaveLength(
+      QUESTION_THEMES.find(t => t.id === 'water-trees-and-risk').count
     );
 
-    const surge = filterAgentQuestions(all, { query: 'South Padre surge' });
-    expect(surge.some(q => q.id === 'cat1-cat3-cat5-surge-coastal-cities-billions')).toBe(true);
+    const tornado = filterAgentQuestions(all, { query: 'tornado recovery' });
+    expect(tornado.some(q => q.id === 'tornado-2025-lra-footprint-permit-recovery')).toBe(true);
 
-    const byDataset = filterAgentQuestions(all, { query: 'tx-oag-colonias-2020' });
+    const byDataset = filterAgentQuestions(all, { query: 'floodplain' });
     expect(byDataset.length).toBeGreaterThanOrEqual(1);
 
     expect(filterAgentQuestions(all, { query: 'nonexistent-xyz-term-999' })).toHaveLength(0);
@@ -138,15 +163,15 @@ describe('SaAgentQuestions.vue (compact horizontal gallery + question drawer)', 
     document.body.style.overflow = '';
   });
 
-  it('renders all 13 featured showstoppers in a single compact horizontal rail with scroll controls and no homepage theme tabs', async () => {
+  it('renders all 10 featured showstoppers in a single compact horizontal rail with scroll controls and no homepage theme tabs', async () => {
     const wrapper = mount(SaAgentQuestions);
 
-    expect(wrapper.find('#sa-ask-heading').text()).toContain('Cameron County questions, mapped');
+    expect(wrapper.find('#sa-ask-heading').text()).toContain('St. Louis questions, mapped');
     expect(wrapper.find('.sa-ask-themes').exists()).toBe(false);
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
 
     const cards = wrapper.findAll('.sa-ask-rail .sa-ask-card');
-    expect(cards).toHaveLength(13);
+    expect(cards).toHaveLength(10);
     expect(cards[0].attributes('data-question-id')).toBe(FIRST_Q.id);
     expect(cards[0].findAll('.sa-ask-ds-pill')).toHaveLength(0);
 
@@ -166,7 +191,7 @@ describe('SaAgentQuestions.vue (compact horizontal gallery + question drawer)', 
 
   it('renders verified shortAnswer teaser when present and links primary View map directly to questions/<slug>/', async () => {
     SA_ANSWER_TEASERS[FIRST_Q.id] =
-      'South Padre Island and Port Isabel parcels concentrate coastal Zone VE exposure across Laguna Madre.';
+      'North City parcels in the tornado path concentrate LRA ownership and 1930s HOLC "D" grades.';
 
     const pushMock = vi.fn().mockResolvedValue(undefined);
     const wrapper = mount(SaAgentQuestions, {
@@ -178,7 +203,7 @@ describe('SaAgentQuestions.vue (compact horizontal gallery + question drawer)', 
     });
 
     const firstCard = wrapper.find('.sa-ask-rail .sa-ask-card');
-    expect(firstCard.find('.sa-ask-teaser').text()).toContain('South Padre Island');
+    expect(firstCard.find('.sa-ask-teaser').text()).toContain('North City');
 
     const hookLink = firstCard.find('.sa-ask-hook-link');
     expect(hookLink.attributes('href')).toBe(questionPageHref(FIRST_Q.id));
@@ -211,9 +236,9 @@ describe('SaAgentQuestions.vue (compact horizontal gallery + question drawer)', 
 
   it('opens the question drawer with live search, 8 theme tabs, dataset pills, and Explore answer & map links', async () => {
     const mockEntry = {
-      id: 'cameron-cad-parcels-2026',
-      groupId: 'parcels-and-property',
-      link: { href: 'https://data.source.coop/isaaccorley/956maps/parcels-and-property/cameron-cad-parcels-2026/collection.json' }
+      id: 'parcels',
+      groupId: 'property-and-land',
+      link: { href: 'https://data.source.coop/tge-labs/314maps/property-and-land/parcels/collection.json' }
     };
     const pushMock = vi.fn().mockResolvedValue(undefined);
     const wrapper = mount(SaAgentQuestions, {
@@ -233,9 +258,9 @@ describe('SaAgentQuestions.vue (compact horizontal gallery + question drawer)', 
 
     const pill = wrapper
       .findAll('.sa-ask-drawer .sa-ask-ds-pill')
-      .find(a => a.attributes('href')?.includes('cameron-cad-parcels-2026'));
+      .find(a => a.attributes('href')?.includes('/parcels/collection.json'));
     expect(pill).toBeDefined();
-    expect(pill.attributes('href')).toBe('#/parcels-and-property/cameron-cad-parcels-2026/collection.json');
+    expect(pill.attributes('href')).toBe('#/property-and-land/parcels/collection.json');
     await pill.trigger('click');
     expect(wrapper.emitted('open-dataset')).toHaveLength(1);
     expect(wrapper.emitted('open-dataset')[0][0]).toEqual(mockEntry);
@@ -245,7 +270,7 @@ describe('SaAgentQuestions.vue (compact horizontal gallery + question drawer)', 
     await flushPromises();
 
     const searchInput = wrapper.find('#sa-ask-drawer-search');
-    await searchInput.setValue('Starbase');
+    await searchInput.setValue('tornado');
     const filtered = wrapper.findAll('.sa-ask-drawer-item');
     expect(filtered.length).toBeGreaterThanOrEqual(1);
     expect(filtered.length).toBeLessThan(TOTAL_AGENT_QUESTIONS);
@@ -253,12 +278,12 @@ describe('SaAgentQuestions.vue (compact horizontal gallery + question drawer)', 
     await wrapper.find('.sa-ask-search-clear').trigger('click');
     expect(wrapper.findAll('.sa-ask-drawer-item')).toHaveLength(TOTAL_AGENT_QUESTIONS);
 
-    const surgeTab = wrapper
+    const waterTab = wrapper
       .findAll('.sa-ask-drawer-themes [role="tab"]')
-      .find(t => t.text().includes('Surge & Flood'));
-    await surgeTab.trigger('click');
+      .find(t => t.text().includes('Water, Trees & Risk'));
+    await waterTab.trigger('click');
     expect(wrapper.findAll('.sa-ask-drawer-item')).toHaveLength(
-      QUESTION_THEMES.find(t => t.id === 'coastal-surge-flood').count
+      QUESTION_THEMES.find(t => t.id === 'water-trees-and-risk').count
     );
 
     const allQuestionsLink = wrapper.find('.sa-ask-drawer-meta a');

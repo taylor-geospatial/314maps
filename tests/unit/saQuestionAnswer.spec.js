@@ -14,10 +14,9 @@ import {
   wireCopyButtons
 } from '../../src/question-map-entry';
 import {
-  CAMERON_DEFAULT_BBOX,
+  ST_LOUIS_DEFAULT_BBOX,
   buildColorExpression,
   buildMapLibreLayerSpecs,
-  buildQuestionMapLayers,
   buildRadiusExpression,
   clearQuestionAnswerCache,
   escapeHtml,
@@ -26,45 +25,47 @@ import {
   normalizeBbox
 } from '../../src/utils/saQuestionMapStyle';
 
+// 'tornado-2025-lra-footprint-permit-recovery' is FEATURED_AGENT_QUESTIONS[0];
+// datasets: ['tornado-damage-2025', 'parcels', 'lra-property', 'electrical-permits', 'holc-redlining'].
 const MOCK_ANSWER = {
-  id: 'cat1-cat3-cat5-surge-coastal-cities-billions',
+  id: 'tornado-2025-lra-footprint-permit-recovery',
   generatedAt: '2026-12-07',
-  shortAnswer: 'South Padre Island and Port Isabel concentrate coastal Zone VE wave-action parcels inside Category 1–2 storm surge envelopes.',
-  headline: 'South Padre Island and Port Isabel Hold the Bulk of Cameron County Zone VE & Cat 1–2 Surge Exposure',
+  shortAnswer: 'The May 2025 tornado corridor overlaps hundreds of LRA-owned parcels concentrated in 1930s HOLC "D"-grade neighborhoods.',
+  headline: 'The May 2025 Tornado Path Cuts Through Decades of LRA Land-Bank Ownership',
   summary:
-    'Joining CCAD parcels and FEMA building footprints with NFHL Zone VE polygons and NOAA SLOSH surge envelopes highlights barrier-island and bayfront structures along Laguna Madre.',
+    'Joining the NWS damage path and assessor parcels with the LRA inventory and 1930s HOLC grades shows how much of the storm corridor was already city-owned, vacant land before the tornado hit.',
   kpis: [
-    { label: 'Zone VE structures', value: '1,420', detail: 'South Padre Island & Port Isabel' },
-    { label: 'Cat 1–2 surge parcels', value: '8,940', detail: 'Coastal Laguna Madre rim' },
-    { label: 'Municipalities analyzed', value: '4', detail: 'SPI, Port Isabel, Laguna Vista, Bayview' }
+    { label: 'Parcels in damage path', value: '1,640', detail: 'Within 50 m of the NWS corridor' },
+    { label: 'LRA-owned parcels', value: '210', detail: 'Already city land bank' },
+    { label: 'HOLC "D"-grade parcels', value: '38%', detail: 'Share of corridor parcels' }
   ],
   table: {
-    title: 'Coastal Zone VE & Storm Surge Exposure by Community',
+    title: 'Tornado Corridor Parcels by 1930s HOLC Grade',
     columns: [
-      { key: 'city', label: 'Municipality', align: 'left' },
-      { key: 've_buildings', label: 'Zone VE Buildings', align: 'right' },
-      { key: 'cat1_share', label: 'Cat 1–2 Surge Share', align: 'right' }
+      { key: 'grade', label: 'HOLC Grade', align: 'left' },
+      { key: 'parcels', label: 'Corridor Parcels', align: 'right' },
+      { key: 'lra_share', label: 'LRA-Owned Share', align: 'right' }
     ],
     rows: [
-      { city: 'South Padre Island', ve_buildings: '1,180', cat1_share: '94.2%' },
-      { city: 'Port Isabel', ve_buildings: '210', cat1_share: '68.5%' },
-      { city: 'Laguna Vista', ve_buildings: '30', cat1_share: '41.0%' }
+      { grade: 'D', parcels: '624', lra_share: '22.0%' },
+      { grade: 'C', parcels: '540', lra_share: '14.5%' },
+      { grade: 'B', parcels: '310', lra_share: '6.2%' }
     ]
   },
-  caveats: 'NOAA SLOSH MOM surfaces represent worst-case composite envelopes by hurricane category, not a single storm track.',
-  sql: "SELECT city, COUNT(*) AS ve_buildings\nFROM read_parquet('https://data.source.coop/isaaccorley/956maps/environment-agriculture/fema-floodplains/fema-floodplains.parquet');",
+  caveats: 'tornado-damage-2025 has 287 rows (one path polygon plus 286 NWS survey points); never count the points as buildings.',
+  sql: "SELECT holc.grade, COUNT(*) AS parcels\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet') AS parcels;",
   map: {
-    title: 'Zone VE & Cat 1–2 Storm Surge Exposure Across Coastal Cameron County',
-    subtitle: 'Click any coastal municipality polygon or marker to inspect exposure metrics.',
-    bbox: [-97.35, 25.95, -97.12, 26.22],
+    title: 'May 2025 Tornado Corridor & LRA Ownership',
+    subtitle: 'Click any parcel polygon or marker to inspect ownership and HOLC grade.',
+    bbox: [-90.25, 38.65, -90.18, 38.72],
     layers: [
       {
-        id: 'coastal-munis',
-        name: 'Coastal municipalities',
+        id: 'corridor-parcels',
+        name: 'Corridor parcels',
         type: 'fill',
         paint: {
           mode: 'step',
-          property: 've_buildings',
+          property: 'parcels',
           stops: [[0, '#e6dfd3'], [100, '#d98a5f'], [500, '#a84220']],
           defaultColor: '#9ca3af',
           fillOpacity: 0.72,
@@ -72,38 +73,38 @@ const MOCK_ANSWER = {
           strokeWidth: 1.2
         },
         legend: [
-          { color: '#e6dfd3', label: 'Under 100 Zone VE buildings' },
+          { color: '#e6dfd3', label: 'Under 100 parcels' },
           { color: '#d98a5f', label: '100 to 500' },
           { color: '#a84220', label: 'Over 500' }
         ],
-        tooltipTitle: 'city',
+        tooltipTitle: 'grade',
         tooltipFields: [
-          { key: 've_buildings', label: 'Zone VE buildings' },
-          { key: 'cat1_share', label: 'Cat 1–2 surge share' }
+          { key: 'parcels', label: 'Corridor parcels' },
+          { key: 'lra_share', label: 'LRA-owned share' }
         ],
         geojson: { type: 'FeatureCollection', features: [] }
       },
       {
-        id: 'coastal-points',
-        name: 'Key coastal landmarks',
+        id: 'lra-points',
+        name: 'LRA-owned sites',
         type: 'circle',
         paint: {
           mode: 'solid',
           circleColor: '#1b5e63',
-          radiusProperty: 've_buildings',
+          radiusProperty: 'parcels',
           radiusRange: [5, 14],
           circleOpacity: 0.9
         },
-        legend: [{ color: '#1b5e63', label: 'Coastal community hub' }],
-        tooltipTitle: 'city',
-        tooltipFields: [{ key: 've_buildings', label: 'Zone VE structures' }],
+        legend: [{ color: '#1b5e63', label: 'LRA-owned cluster' }],
+        tooltipTitle: 'grade',
+        tooltipFields: [{ key: 'parcels', label: 'Corridor parcels' }],
         geojson: {
           type: 'FeatureCollection',
           features: [
             {
               type: 'Feature',
-              geometry: { type: 'Point', coordinates: [-97.1681, 26.1118] },
-              properties: { city: 'South Padre Island', ve_buildings: 1180 }
+              geometry: { type: 'Point', coordinates: [-90.2203, 38.6757] },
+              properties: { grade: 'D', parcels: 624 }
             }
           ]
         }
@@ -270,18 +271,18 @@ describe('saQuestionMapStyle.js', () => {
     expect(escapeHtml("O'Hara")).toBe('O&#39;Hara');
   });
 
-  it('normalizes valid Cameron bboxes and falls back cleanly on invalid ones', () => {
-    expect(normalizeBbox([-97.8, 25.85, -97.15, 26.35])).toEqual([
-      [-97.8, 25.85],
-      [-97.15, 26.35]
+  it('normalizes valid St. Louis bboxes and falls back cleanly on invalid ones', () => {
+    expect(normalizeBbox([-90.3, 38.55, -90.15, 38.7])).toEqual([
+      [-90.3, 38.55],
+      [-90.15, 38.7]
     ]);
-    expect(normalizeBbox([-97.15, 26.35, -97.8, 25.85])).toEqual([
-      [CAMERON_DEFAULT_BBOX[0], CAMERON_DEFAULT_BBOX[1]],
-      [CAMERON_DEFAULT_BBOX[2], CAMERON_DEFAULT_BBOX[3]]
+    expect(normalizeBbox([-90.15, 38.7, -90.3, 38.55])).toEqual([
+      [ST_LOUIS_DEFAULT_BBOX[0], ST_LOUIS_DEFAULT_BBOX[1]],
+      [ST_LOUIS_DEFAULT_BBOX[2], ST_LOUIS_DEFAULT_BBOX[3]]
     ]);
     expect(normalizeBbox(null)).toEqual([
-      [CAMERON_DEFAULT_BBOX[0], CAMERON_DEFAULT_BBOX[1]],
-      [CAMERON_DEFAULT_BBOX[2], CAMERON_DEFAULT_BBOX[3]]
+      [ST_LOUIS_DEFAULT_BBOX[0], ST_LOUIS_DEFAULT_BBOX[1]],
+      [ST_LOUIS_DEFAULT_BBOX[2], ST_LOUIS_DEFAULT_BBOX[3]]
     ]);
   });
 
@@ -294,18 +295,18 @@ describe('saQuestionMapStyle.js', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(fetchQuestionAnswer('cat1-cat3-cat5-surge-coastal-cities-billions', { baseUrl: '/956maps/' }))
+    await expect(fetchQuestionAnswer('tornado-2025-lra-footprint-permit-recovery', { baseUrl: '/314maps/' }))
       .rejects.toThrow(/500/);
 
-    const firstSuccess = await fetchQuestionAnswer('cat1-cat3-cat5-surge-coastal-cities-billions', { baseUrl: '/956maps/' });
+    const firstSuccess = await fetchQuestionAnswer('tornado-2025-lra-footprint-permit-recovery', { baseUrl: '/314maps/' });
     expect(firstSuccess.id).toBe(MOCK_ANSWER.id);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock).toHaveBeenLastCalledWith(
-      '/956maps/answers/cat1-cat3-cat5-surge-coastal-cities-billions.json',
+      '/314maps/answers/tornado-2025-lra-footprint-permit-recovery.json',
       expect.objectContaining({ headers: { Accept: 'application/json' } })
     );
 
-    const cached = await fetchQuestionAnswer('cat1-cat3-cat5-surge-coastal-cities-billions', { baseUrl: '/956maps/' });
+    const cached = await fetchQuestionAnswer('tornado-2025-lra-footprint-permit-recovery', { baseUrl: '/314maps/' });
     expect(cached).toBe(firstSuccess);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -314,7 +315,7 @@ describe('saQuestionMapStyle.js', () => {
     const controller = new AbortController();
     controller.abort();
     await expect(
-      fetchQuestionAnswer('cat1-cat3-cat5-surge-coastal-cities-billions', { signal: controller.signal, baseUrl: '/' })
+      fetchQuestionAnswer('tornado-2025-lra-footprint-permit-recovery', { signal: controller.signal, baseUrl: '/' })
     ).rejects.toThrow();
   });
 });
@@ -344,10 +345,10 @@ describe('SaQuestionAnswer.vue', () => {
 
     const pushMock = vi.fn().mockResolvedValue(undefined);
     const wrapper = mount(SaQuestionAnswer, {
-      props: { id: 'cat1-cat3-cat5-surge-coastal-cities-billions' },
+      props: { id: 'tornado-2025-lra-footprint-permit-recovery' },
       global: {
         mocks: {
-          $route: { params: { id: 'cat1-cat3-cat5-surge-coastal-cities-billions' } },
+          $route: { params: { id: 'tornado-2025-lra-footprint-permit-recovery' } },
           $router: { push: pushMock }
         }
       }
@@ -356,11 +357,11 @@ describe('SaQuestionAnswer.vue', () => {
     await flushPromises();
 
     expect(wrapper.find('.sa-q-headline').text()).toBe(MOCK_ANSWER.headline);
-    expect(wrapper.find('.sa-q-summary').text()).toContain('Laguna Madre');
+    expect(wrapper.find('.sa-q-summary').text()).toContain('LRA inventory');
 
     const kpiCards = wrapper.findAll('.sa-q-kpi-card');
     expect(kpiCards).toHaveLength(3);
-    expect(kpiCards[0].text()).toContain('1,420');
+    expect(kpiCards[0].text()).toContain('1,640');
 
     const layerBtns = wrapper.findAll('.sa-q-layer-toggle');
     expect(layerBtns).toHaveLength(2);
@@ -371,16 +372,16 @@ describe('SaQuestionAnswer.vue', () => {
     expect(wrapper.findAll('.sa-q-legend-item')).toHaveLength(1);
 
     const headers = wrapper.findAll('.sa-q-table thead th');
-    expect(headers.map(h => h.text())).toEqual(['Municipality', 'Zone VE Buildings', 'Cat 1–2 Surge Share']);
+    expect(headers.map(h => h.text())).toEqual(['HOLC Grade', 'Corridor Parcels', 'LRA-Owned Share']);
     expect(headers[1].classes()).toContain('is-right');
     const bodyRows = wrapper.findAll('.sa-q-table tbody tr');
     expect(bodyRows).toHaveLength(3);
-    expect(bodyRows[0].text()).toContain('South Padre Island');
+    expect(bodyRows[0].text()).toContain('D');
 
-    expect(wrapper.find('.sa-q-caveats').text()).toContain('NOAA SLOSH');
+    expect(wrapper.find('.sa-q-caveats').text()).toContain('tornado-damage-2025 has 287 rows');
     const dsPills = wrapper.findAll('.sa-q-ds-pill');
-    expect(dsPills).toHaveLength(4);
-    expect(dsPills[0].attributes('href')).toBe('#/imagery-and-elevation/noaa-slosh-storm-surge/collection.json');
+    expect(dsPills).toHaveLength(5);
+    expect(dsPills[0].attributes('href')).toBe('#/safety-and-emergency/tornado-damage-2025/collection.json');
 
     const sqlDetails = wrapper.find('.sa-q-sql-details');
     expect(sqlDetails.exists()).toBe(true);
@@ -393,13 +394,13 @@ describe('SaQuestionAnswer.vue', () => {
     const shareBtn = wrapper.find('.sa-q-topbar-actions .sa-q-btn-primary');
     await shareBtn.trigger('click');
     await flushPromises();
-    expect(writeTextMock).toHaveBeenCalledWith(questionShareUrl('cat1-cat3-cat5-surge-coastal-cities-billions'));
+    expect(writeTextMock).toHaveBeenCalledWith(questionShareUrl('tornado-2025-lra-footprint-permit-recovery'));
     expect(shareBtn.text()).toContain('Copied');
 
     const relatedCards = wrapper.findAll('.sa-q-related-card');
     expect(relatedCards.length).toBeGreaterThanOrEqual(1);
     for (const card of relatedCards) {
-      expect(card.attributes('href')).not.toContain('cat1-cat3-cat5-surge-coastal-cities-billions');
+      expect(card.attributes('href')).not.toContain('tornado-2025-lra-footprint-permit-recovery');
     }
 
     wrapper.unmount();
@@ -444,7 +445,7 @@ describe('SaQuestionAnswer.vue', () => {
 
     expect(wrapper.findAll('.sa-q-index-card')).toHaveLength(TOTAL_AGENT_QUESTIONS);
 
-    await wrapper.find('#sa-q-index-search').setValue('Starbase');
+    await wrapper.find('#sa-q-index-search').setValue('tornado');
     const filtered = wrapper.findAll('.sa-q-index-card');
     expect(filtered.length).toBeGreaterThanOrEqual(1);
     expect(filtered.length).toBeLessThan(TOTAL_AGENT_QUESTIONS);
@@ -454,18 +455,18 @@ describe('SaQuestionAnswer.vue', () => {
 
     const surgeTab = wrapper
       .findAll('.sa-q-theme-tab')
-      .find(t => t.text().includes('Surge & Flood'));
+      .find(t => t.text().includes('Water, Trees & Risk'));
     await surgeTab.trigger('click');
     expect(wrapper.findAll('.sa-q-index-card')).toHaveLength(
-      QUESTION_THEMES.find(t => t.id === 'coastal-surge-flood').count
+      QUESTION_THEMES.find(t => t.id === 'water-trees-and-risk').count
     );
 
     wrapper.unmount();
   });
 });
 
-describe('public/answers/*.json integrity (50-question 1:1 parity)', () => {
-  it('validates all 50 published answer JSON files with strict 1:1 question and teaser parity', () => {
+describe('public/answers/*.json integrity (empty pending the St. Louis data-generation pass)', () => {
+  it('has no published answer JSON yet, an empty teaser stub, and graceful fallbacks for all 50 questions', () => {
     const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
     const answersDir = resolve(rootDir, 'public/answers');
     const allQuestions = [...FEATURED_AGENT_QUESTIONS, ...REMAINING_AGENT_QUESTIONS];
@@ -473,30 +474,18 @@ describe('public/answers/*.json integrity (50-question 1:1 parity)', () => {
     expect(existsSync(answersDir)).toBe(true);
     expect(allQuestions).toHaveLength(50);
 
-    const files = readdirSync(answersDir).filter(f => f.endsWith('.json')).sort();
-    expect(files).toHaveLength(50);
-    expect(Object.keys(SA_ANSWER_TEASERS)).toHaveLength(50);
+    // No St. Louis answers have been generated yet -- the directory and the
+    // teaser stub are both intentionally empty (see src/data/saAnswerTeasers.js).
+    const files = readdirSync(answersDir).filter(f => f.endsWith('.json'));
+    expect(files).toHaveLength(0);
+    expect(Object.keys(SA_ANSWER_TEASERS)).toHaveLength(0);
 
-    // Validate every published answer JSON file on disk
-    for (const fname of files) {
-      const raw = readFileSync(resolve(answersDir, fname), 'utf8');
-      expect(raw).not.toMatch(/github\.com|\bMKTVALUE\b|210maps/i);
-      const data = JSON.parse(raw);
-      expect(data.id).toBe(fname.replace(/\.json$/, ''));
-      expect(data.shortAnswer).toBeTruthy();
-      expect(data.headline).toBeTruthy();
-      expect(Array.isArray(data.kpis) && data.kpis.length).toBeGreaterThanOrEqual(2);
-      expect(Array.isArray(data.map?.bbox) && data.map.bbox).toHaveLength(4);
-      expect(Array.isArray(data.map?.layers) && data.map.layers.length).toBeGreaterThanOrEqual(1);
-      expect(buildQuestionMapLayers(data.map.layers)).toHaveLength(data.map.layers.length);
-    }
-
-    // Strict 1:1 slug, teaser, and headline parity across all 50 questions
+    // getAnswerTeaser/getAnswerHeadline must degrade to '' for every question,
+    // never throw, with no answer JSON on disk.
     for (const q of allQuestions) {
-      const raw = readFileSync(resolve(answersDir, `${q.id}.json`), 'utf8');
-      const data = JSON.parse(raw);
-      expect(getAnswerTeaser(q.id)).toBe(data.shortAnswer.trim());
-      expect(getAnswerHeadline(q.id)).toBe(data.headline.trim());
+      expect(existsSync(resolve(answersDir, `${q.id}.json`))).toBe(false);
+      expect(getAnswerTeaser(q.id)).toBe('');
+      expect(getAnswerHeadline(q.id)).toBe('');
     }
   });
 });
@@ -526,11 +515,11 @@ describe('question-map-entry.js standalone hydrator', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const shareUrl = `${String(homeConfig.siteUrl).replace(/\/+$/, '')}/questions/cat1-cat3-cat5-surge-coastal-cities-billions/`;
+    const shareUrl = `${String(homeConfig.siteUrl).replace(/\/+$/, '')}/questions/tornado-2025-lra-footprint-permit-recovery/`;
     document.body.innerHTML = `
       <button type="button" class="copy-btn" data-copy-text="${shareUrl}" data-copy-label="Share map link">Share map link</button>
       <button type="button" class="copy-btn" data-copy-text="SELECT 1;" data-copy-label="Copy SQL">Copy SQL</button>
-      <div id="sa-q-map-root" data-question-id="cat1-cat3-cat5-surge-coastal-cities-billions" data-base-url="/956maps/"></div>
+      <div id="sa-q-map-root" data-question-id="tornado-2025-lra-footprint-permit-recovery" data-base-url="/314maps/"></div>
     `;
 
     const sources = new Map();
@@ -567,8 +556,8 @@ describe('question-map-entry.js standalone hydrator', () => {
       }
       queryRenderedFeatures() {
         return [{
-          layer: { id: 'sa-q-lyr-coastal-munis' },
-          properties: { city: 'South Padre Island', ve_buildings: 1180, cat1_share: '94.2%' }
+          layer: { id: 'sa-q-lyr-corridor-parcels' },
+          properties: { grade: 'D', parcels: 624 }
         }];
       }
     }
@@ -583,13 +572,13 @@ describe('question-map-entry.js standalone hydrator', () => {
     const result = await initQuestionMapPage(document, { maplibregl: mockMl });
     expect(result?.answer?.id).toBe(MOCK_ANSWER.id);
     expect(fetchMock).toHaveBeenCalledWith(
-      '/956maps/answers/cat1-cat3-cat5-surge-coastal-cities-billions.json',
+      '/314maps/answers/tornado-2025-lra-footprint-permit-recovery.json',
       expect.anything()
     );
     expect(sources.size).toBe(2);
     expect(layers.size).toBe(3);
     expect(fitBoundsMock).toHaveBeenCalledWith(
-      [[-97.35, 25.95], [-97.12, 26.22]],
+      [[-90.25, 38.65], [-90.18, 38.72]],
       { padding: 36, maxZoom: 14, duration: 0 }
     );
 
@@ -600,22 +589,22 @@ describe('question-map-entry.js standalone hydrator', () => {
     checkboxes[0].checked = false;
     checkboxes[0].dispatchEvent(new Event('change'));
     expect(checkboxes[0].closest('.sa-q-layer-toggle').classList.contains('is-off')).toBe(true);
-    expect(visibilityState.get('sa-q-lyr-coastal-munis')).toBe('none');
-    expect(visibilityState.get('sa-q-lyr-coastal-munis-outline')).toBe('none');
+    expect(visibilityState.get('sa-q-lyr-corridor-parcels')).toBe('none');
+    expect(visibilityState.get('sa-q-lyr-corridor-parcels-outline')).toBe('none');
     expect(document.querySelectorAll('.sa-q-legend-item')).toHaveLength(1);
 
     checkboxes[0].checked = true;
     checkboxes[0].dispatchEvent(new Event('change'));
-    handlers.get('mouseenter:sa-q-lyr-coastal-munis')();
+    handlers.get('mouseenter:sa-q-lyr-corridor-parcels')();
     expect(canvasStyle.cursor).toBe('pointer');
-    handlers.get('mouseleave:sa-q-lyr-coastal-munis')();
+    handlers.get('mouseleave:sa-q-lyr-corridor-parcels')();
     expect(canvasStyle.cursor).toBe('');
 
     handlers.get('click')({ point: [100, 100], lngLat: { lng: -97.1681, lat: 26.1118 } });
     const inspector = document.querySelector('.sa-q-inspector');
     expect(inspector.hidden).toBe(false);
-    expect(inspector.textContent).toContain('South Padre Island');
-    expect(inspector.textContent).toContain('1,180');
+    expect(inspector.textContent).toContain('D');
+    expect(inspector.textContent).toContain('624');
     expect(popupSetHtmlMock).toHaveBeenCalledTimes(1);
 
     inspector.querySelector('.sa-q-inspector-close').click();
@@ -637,7 +626,7 @@ describe('question-map-entry.js standalone hydrator', () => {
 
   it('shows a graceful error notice when answer fetch fails in hydrateQuestionMap', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
-    document.body.innerHTML = '<div id="sa-q-map-root" data-question-id="missing-slug" data-base-url="/956maps/"></div>';
+    document.body.innerHTML = '<div id="sa-q-map-root" data-question-id="missing-slug" data-base-url="/314maps/"></div>';
     const root = document.getElementById('sa-q-map-root');
     const result = await hydrateQuestionMap(root);
     expect(result).toBeNull();
