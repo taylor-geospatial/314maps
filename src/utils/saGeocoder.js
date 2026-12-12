@@ -1,8 +1,8 @@
-// Pure zero-API cloud-native geocoding & local Cameron County civic place autocomplete.
+// Pure zero-API cloud-native geocoding & local St. Louis civic place autocomplete.
 //
-// Tier 0: Local public/data/cameron_places.json (municipalities, CDPs, colonias, ZIPs, ISDs, landmarks, parks) — <1ms.
-// Tier 1: Cloud-native STAC Gazetteer v1.0.0 Parquet on Source Cooperative via hyparquet
-//         HTTP Range requests (234k Cameron County 9-1-1 addresses, streets, subdivisions & civic POIs).
+// Tier 0: Local public/data/stl_places.json (neighborhoods, landmarks, ZIP codes) — <1ms.
+// Tier 1: Cloud-native STAC Gazetteer Parquet on Source Cooperative via hyparquet
+//         HTTP Range requests (St. Louis region addresses, streets & civic POIs), once published.
 
 import homeConfig from '../../config/home.config';
 import { isInStLouisRegion } from './saConstants';
@@ -16,24 +16,20 @@ import { fold } from './saHome';
 
 const GAZETTEER_COLLECTION_URL =
   homeConfig.gazetteerCollectionUrl
-  || `${String(homeConfig.catalogBaseUrl || 'https://data.source.coop/isaaccorley/956maps').replace(/\/+$/, '')}/civic-and-boundaries/cameron-gazetteer/collection.json`;
+  || 'https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/stlouis-gazetteer/collection.json';
 
 const KIND_LABELS = {
-  city: 'Municipality',
+  city: 'City',
   municipality: 'Municipality',
-  cdp: 'Community (CDP)',
-  colonia: 'Colonia',
-  commissioner: 'Commissioner Precinct',
-  district: 'Commissioner Precinct',
+  county: 'County',
+  ward: 'Ward',
   neighborhood: 'Neighborhood',
-  subdivision: 'Subdivision',
   school_district: 'School District',
   school: 'School',
   zip: 'ZIP Code',
   landmark: 'Landmark',
-  refuge: 'Wildlife Refuge',
   historic: 'Historic Site',
-  park: 'Park & Resaca',
+  park: 'Park',
   hospital: 'Hospital',
   airport: 'Airport',
   civic: 'Civic Facility',
@@ -59,7 +55,7 @@ export function loadLocalPlaces(baseUrl = import.meta.env.BASE_URL || '/') {
   if (placesPromise) {
     return placesPromise;
   }
-  const url = `${baseUrl.replace(/\/+$/, '')}/data/cameron_places.json`;
+  const url = `${baseUrl.replace(/\/+$/, '')}/data/stl_places.json`;
   placesPromise = fetch(url)
     .then(res => (res.ok ? res.json() : []))
     .then(list => (Array.isArray(list) ? list : []))
@@ -148,7 +144,7 @@ export function looksLikeAddressQuery(query) {
   if (/^\d{1,5}\s+[a-z]/i.test(q)) {
     return true;
   }
-  if (/\b785\d{2}\b/.test(q)) {
+  if (/\b63\d{3}\b/.test(q)) {
     return true;
   }
   if (/[&@]/.test(q)) {

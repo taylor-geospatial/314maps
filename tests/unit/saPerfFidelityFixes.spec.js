@@ -21,7 +21,6 @@ import { buildReportModel, renderContextMapPlot } from '../../src/utils/saReport
 import { buildPdfBlob } from '../../src/utils/saReportPdf';
 import { buildPptxBlob } from '../../src/utils/saReportPptx';
 import { parseLocationQuery } from '../../src/utils/saShareUrl';
-import { decodeScene } from '../../src/utils/saVoxelRenderer';
 
 function encodePolygonWKB(rings) {
   let totalPts = 0;
@@ -502,32 +501,23 @@ describe('Data fidelity & performance regression suite', () => {
       expect(stormSurgePlain('+10 ft above MHHW (3.21 m NAVD88)').level).toBe(1);
     });
 
-    it('bundles all 19 cities (incl. Starbase), 35 CDPs, 17 ZCTAs, and real Port Isabel hero voxel scene', () => {
-      const places = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/cameron_places.json'), 'utf8'));
-      const cities = places.filter(p => p.k === 'city');
-      const cdps = places.filter(p => p.k === 'cdp');
+    it('bundles 10 neighborhoods, 10 landmarks, and 17 St. Louis city ZIPs in stl_places.json', () => {
+      const places = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/stl_places.json'), 'utf8'));
+      const neighborhoods = places.filter(p => p.k === 'neighborhood');
+      const landmarks = places.filter(p => p.k === 'landmark');
       const zips = places.filter(p => p.k === 'zip');
-      expect(cities).toHaveLength(19);
-      expect(cities.some(c => c.id === 'starbase')).toBe(true);
-      expect(cities.some(c => c.id === 'rangerville')).toBe(true);
-      expect(cdps).toHaveLength(35);
+      expect(neighborhoods).toHaveLength(10);
+      expect(neighborhoods.some(n => n.id === 'soulard')).toBe(true);
+      expect(landmarks).toHaveLength(10);
+      expect(landmarks.some(l => l.id === 'gateway-arch')).toBe(true);
       expect(zips).toHaveLength(17);
-
-      const summary = JSON.parse(readFileSync(resolve(process.cwd(), 'scripts/cameron_subdivisions_summary.json'), 'utf8'));
-      expect(summary.subdivisions.length).toBeGreaterThanOrEqual(120);
-      const starbase = summary.subdivisions.find(s => s.slug === 'starbase');
-      expect(starbase).toBeDefined();
-      expect(starbase.total_parcels).toBeGreaterThan(500);
-      expect(starbase.flood_sfha_pct).toBeGreaterThan(50);
-
-      const voxel = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/cameron_hero_voxel.json'), 'utf8'));
-      const decoded = decodeScene(voxel);
-      expect(decoded.W).toBe(144);
-      expect(decoded.H).toBe(144);
-      expect(decoded.landmarks.some(l => l.slug === 'point-isabel-lighthouse')).toBe(true);
-      expect(decoded.landmarks.some(l => l.slug === 'laguna-madre')).toBe(true);
-      expect(decoded.ground.includes(4)).toBe(true);
-      expect(decoded.ground.includes(5)).toBe(true);
+      expect(zips.every(z => /^63\d{3}$/.test(z.n))).toBe(true);
     });
+
+    // TODO(design-pass): scripts/stl_neighborhoods_summary.json and
+    // public/data/stl_hero_voxel.json are functional placeholders pending
+    // the dedicated St. Louis data/design pass (see AGENTS.md); their
+    // integrity is covered by scripts/verify-314maps.mjs and the build step,
+    // not by hardcoded Cameron-place assertions here.
   });
 });

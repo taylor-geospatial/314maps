@@ -367,19 +367,19 @@ describe('St. Louis projections, local places, and location relevance', () => {
     expect(pt.x3857).toBeLessThan(-10000000);
   });
 
-  it('ranks local places and detects address-like queries (785xx ZIPs)', () => {
+  it('ranks local places and detects address-like queries (63xxx ZIPs)', () => {
     const places = [
-      { k: 'municipality', n: 'Port Isabel', sub: 'Coastal city · 78578', c: [-97.2086, 26.0734] },
-      { k: 'district', n: 'Commissioner Precinct 1', sub: 'Brownsville & Port Isabel', c: [-97.35, 25.98] },
-      { k: 'zip', n: '78520', sub: 'Downtown Brownsville', c: [-97.4975, 25.9017] }
+      { k: 'municipality', n: 'Clayton', sub: 'St. Louis County city · 63105', c: [-90.3296, 38.6418] },
+      { k: 'ward', n: 'Ward 7', sub: 'South St. Louis', c: [-90.26, 38.59] },
+      { k: 'zip', n: '63104', sub: 'Soulard', c: [-90.1994, 38.6031] }
     ];
-    const hits = searchLocalPlaces(places, 'port isabel');
+    const hits = searchLocalPlaces(places, 'clayton');
     expect(hits.length).toBeGreaterThanOrEqual(1);
-    expect(hits[0]).toMatchObject({ label: 'Port Isabel', kindLabel: 'Municipality', lon: -97.2086, lat: 26.0734 });
+    expect(hits[0]).toMatchObject({ label: 'Clayton', kindLabel: 'Municipality', lon: -90.3296, lat: 38.6418 });
     expect(placeKindLabel('zip')).toBe('ZIP Code');
-    expect(looksLikeAddressQuery('1 Rocket Rd, Starbase')).toBe(true);
-    expect(looksLikeAddressQuery('78520')).toBe(true);
-    expect(looksLikeAddressQuery('78597')).toBe(true);
+    expect(looksLikeAddressQuery('1 Market St, St. Louis')).toBe(true);
+    expect(looksLikeAddressQuery('63104')).toBe(true);
+    expect(looksLikeAddressQuery('63110')).toBe(true);
     expect(looksLikeAddressQuery('parks')).toBe(false);
   });
 
