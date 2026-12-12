@@ -1,16 +1,16 @@
 import { cleanStacEntity } from '../src/utils/saStacClean.js';
 
 export default {
-  // The 956maps Cameron County open-data mirror on Source Cooperative.
+  // The 314maps St. Louis open-data mirror on Source Cooperative.
   // Override with SB_catalogUrl to point at a local catalog while developing.
-  catalogUrl: "https://data.source.coop/isaaccorley/956maps/catalog.json",
-  catalogTitle: "956maps — Cameron County Open Data",
+  catalogUrl: "https://data.source.coop/tge-labs/314maps/catalog.json",
+  catalogTitle: "314maps — St. Louis Open Data",
   catalogTitleAfterImage: null,
   // SaHeader renders the logo and wordmark itself.
   catalogImage: null,
   // Single-catalog civic browser, not a general STAC viewer.
   allowExternalAccess: false,
-  allowedDomains: ["data.source.coop"],
+  allowedDomains: ["data.source.coop", "parquetry.geomermaids.com"],
   // High-contrast light theme only; upstream dark-mode map controls are out of scope.
   enforcedColorMode: "light",
   detectLocaleFromBrowser: true,
@@ -29,8 +29,8 @@ export default {
   buildTileUrlTemplate: null,
   getMapSourceOptions: null,
   getStacLayerOptions: null,
-  // Apex custom domain https://956maps.com/; overridable via SITE_BASE_PATH or SB_pathPrefix.
-  pathPrefix: "/",
+  // Org Pages custom domain https://research.taylorgeospatial.org/314maps/; overridable via SITE_BASE_PATH or SB_pathPrefix.
+  pathPrefix: "/314maps/",
   historyMode: "hash",
   cardViewMode: "cards",
   showFavorites: false,
