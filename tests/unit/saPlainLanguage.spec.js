@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   RISK_COLORS,
-  aquiferPlain,
   buildTakeaway,
   callTypePlain,
   floodPlain,
   formatFieldValue,
+  holcPlain,
   humanCase,
   isIdField,
-  soilPlain,
-  stationPlain,
-  stormSurgePlain,
-  substationPlain,
+  schoolPlain,
   takeaway,
+  vacancyPlain,
   zoningPlain
 } from '../../src/utils/saPlainLanguage';
 
@@ -27,21 +25,23 @@ describe('saPlainLanguage', () => {
       expect(f.meaning).not.toContain('AREA OF MINIMAL');
     });
 
-    it('classifies shaded Zone X / 0.2% / 1% future as moderate risk (level 1) with distinct labels', () => {
-      const f1 = floodPlain('X', '0.2 PCT ANNUAL CHANCE FLOOD HAZARD', 'F');
+    it('classifies the city layer 0.2% / 500-year values as moderate risk (level 1)', () => {
+      // The city floodplain layer carries the hazard label in FLD_ZONE and the
+      // 100/500-year label in FLOOD_TYPE -- both real value combinations here.
+      const f1 = floodPlain('0.2 PCT ANNUAL CHANCE FLOOD HAZARD', '500 Year', 'F');
       expect(f1.level).toBe(1);
       expect(f1.word).toBe('Moderate');
       expect(f1.short).toBe('500-year floodplain');
       expect(f1.color).toBe('#e6c27a');
+      expect(f1.code).not.toContain('ANNUAL CHANCE');
 
-      const f2 = floodPlain('X', '1 PCT FUTURE CONDITIONS', 'F');
+      const f2 = floodPlain('X PROTECTED BY LEVEE', '500 Year', 'F');
       expect(f2.level).toBe(1);
-      expect(f2.short).toBe('Future 100-year floodplain');
-      expect(f2.meaning).toContain('future-conditions 1%');
+      expect(f2.short).toBe('Behind a levee');
+      expect(f2.meaning).toContain('overtopped');
 
-      const f3 = floodPlain('X', '1 PCT DEPTH LESS THAN 1 FOOT', 'F');
-      expect(f3.level).toBe(1);
-      expect(f3.short).toContain('<1 ft');
+      // Shorthand national-style values still read correctly.
+      expect(floodPlain('X', '0.2 PCT ANNUAL CHANCE FLOOD HAZARD', 'F').short).toBe('500-year floodplain');
     });
 
     it('classifies A/AE/AH/AO/AR and SFHA=T as high risk (level 2)', () => {
@@ -52,205 +52,262 @@ describe('saPlainLanguage', () => {
         expect(f.color).toBe('#cf7440');
         expect(f.meaning).toContain('26%');
       }
+      // The city layer's own combination: AE + "100 Year" + SFHA_TF = T
+      expect(floodPlain('AE', '100 Year', 'T').short).toBe('100-year floodplain');
+      // FLOOD_TYPE alone is enough even when SFHA is blank.
+      expect(floodPlain('AE', '100 Year', '').level).toBe(2);
     });
 
-    it('classifies FLOODWAY subtype and coastal V/VE wave zones as very high risk (level 3)', () => {
-      const fw = floodPlain('AE', 'FLOODWAY', 'T');
+    it('classifies the regulatory floodway as very high risk (level 3)', () => {
+      const fw = floodPlain('AE', 'FLOODWAY 100 Year', 'T');
       expect(fw.level).toBe(3);
       expect(fw.word).toBe('Very high');
       expect(fw.short).toBe('Floodway');
       expect(fw.color).toBe('#a84220');
-
-      const ve = floodPlain('VE', '', 'T');
-      expect(ve.level).toBe(3);
-      expect(ve.short).toBe('Coastal wave hazard');
-      expect(ve.meaning).toContain('3+ ft storm waves');
+      expect(fw.meaning).toContain('Mississippi');
     });
 
     it('returns null level for Zone D or missing zone', () => {
       expect(floodPlain('D').level).toBeNull();
       expect(floodPlain('').level).toBeNull();
       expect(floodPlain(null).word).toBe('Not mapped');
+      expect(floodPlain('D').insurance).toContain('Metropolitan Sewer District');
     });
   });
 
-  describe('stormSurgePlain & aquiferPlain compatibility', () => {
-    it('maps NOAA SLOSH hurricane storm-surge categories & evacuation zones to levels 0-3', () => {
-      expect(stormSurgePlain('None')).toMatchObject({ level: 0, word: 'Low' });
-      expect(stormSurgePlain('Category 5')).toMatchObject({ level: 1, word: 'Moderate' });
-      expect(stormSurgePlain('Category 3')).toMatchObject({ level: 2, word: 'High' });
-      expect(stormSurgePlain('Category 1')).toMatchObject({ level: 3, word: 'Very high' });
-      expect(stormSurgePlain('Evacuation Zone A')).toMatchObject({ level: 3, word: 'Very high' });
-      expect(stormSurgePlain('')).toMatchObject({ level: null, word: 'Not mapped' });
-      expect(aquiferPlain('Category 1')).toEqual(stormSurgePlain('Category 1'));
-    });
-  });
-
-  describe('soilPlain', () => {
-    it('applies clay heuristic for Rio Grande delta clays and strips slope suffix', () => {
-      const s = soilPlain({
-        name: 'Harlingen clay, 0 to 1 percent slopes',
-        hydroGroup: 'D',
-        drainage: 'MODERATELY WELL DRAINED'
-      });
-      expect(s.level).toBe(2);
-      expect(s.word).toBe('Likely high');
-      expect(s.likely).toBe(true);
-      expect(s.displayName).toBe('Harlingen clay');
-      expect(s.slope).toBe('0 to 1 percent slopes');
-      expect(s.hydroMeaning).toContain('Dense clay');
-      expect(s.meaning).toContain('foundation');
-    });
-
-    it('handles dual hydrologic groups (C/D) and silty clay loam as moderate', () => {
-      const s = soilPlain({ name: 'Rio Grande silt loam, 0 to 1 percent slopes', hydroGroup: 'C/D' });
-      expect(s.level).toBe(1);
-      expect(s.word).toBe('Likely moderate');
-      expect(s.displayName).toBe('Rio Grande silt loam');
-    });
-
-    it('upgrades to exact ratings when SSURGO lep_r is supplied', () => {
-      expect(soilPlain({ name: 'Galveston fine sand', hydroGroup: 'A', lep: 1.5 })).toMatchObject({
-        level: 0,
-        word: 'Low',
-        likely: false
-      });
-      expect(soilPlain({ name: 'Laredo silty clay loam', hydroGroup: 'C', lep: 4.5 })).toMatchObject({
+  describe('holcPlain', () => {
+    it('maps the four 1930s HOLC residential security grades to levels 0-3', () => {
+      expect(holcPlain({ grade: 'A', category: 'Best' })).toMatchObject({ level: 0, grade: 'A' });
+      expect(holcPlain({ grade: 'B', category: 'Still Desirable', label: 'B13' })).toMatchObject({
         level: 1,
-        word: 'Moderate',
-        likely: false
+        short: 'Grade B — Still Desirable',
+        areaLabel: 'B13'
       });
-      expect(soilPlain({ name: 'Harlingen clay', hydroGroup: 'D', lep: 7.5 })).toMatchObject({
-        level: 2,
-        word: 'High',
-        likely: false
-      });
-      expect(soilPlain({ name: 'Benito clay', hydroGroup: 'D', lep: 10.2 })).toMatchObject({
-        level: 3,
-        word: 'Very high',
-        likely: false
-      });
+      expect(holcPlain({ grade: 'C' }).level).toBe(2);
+
+      const d = holcPlain({ grade: 'D', category: 'Hazardous', label: 'D10' });
+      expect(d).toMatchObject({ level: 3, word: 'Graded D', color: RISK_COLORS[3] });
+      expect(d.meaning).toContain('redlined');
+      expect(d.meaning).toContain('vacancy');
     });
 
-    it('returns null level when empty', () => {
-      expect(soilPlain({}).level).toBeNull();
+    it('handles the one ungraded St. Louis polygon and points outside the HOLC map', () => {
+      const biz = holcPlain({ grade: '', category: 'Business & Industrial Sections', label: 'Business & Industrial Sections' });
+      expect(biz.level).toBeNull();
+      expect(biz.word).toBe('Ungraded');
+      expect(biz.short).toBe('Business & Industrial Sections');
+
+      expect(holcPlain(null)).toMatchObject({ level: null, word: 'Not mapped' });
+      expect(holcPlain('d').grade).toBe('D');
+    });
+  });
+
+  describe('vacancyPlain', () => {
+    it('scales from no flags to concentrated vacancy', () => {
+      expect(vacancyPlain({ count: 0, radiusM: 150 })).toMatchObject({
+        level: 0,
+        word: 'None nearby',
+        short: 'No vacancy flags'
+      });
+      expect(vacancyPlain({ count: 3, radiusM: 150 }).level).toBe(1);
+      expect(vacancyPlain({ count: 9, radiusM: 150 }).level).toBe(2);
+
+      const heavy = vacancyPlain({ count: 19, vacantBuildings: 5, landBankCount: 5, radiusM: 150 });
+      expect(heavy.level).toBe(3);
+      expect(heavy.word).toBe('Concentrated');
+      expect(heavy.meaning).toContain('5 vacant buildings');
+      expect(heavy.meaning).toContain('5 in the LRA land bank');
+      expect(heavy.color).toBe(RISK_COLORS[3]);
+    });
+
+    it('returns a not-checked reading when the composite has not been read', () => {
+      expect(vacancyPlain(null)).toMatchObject({ level: null, word: 'Not checked', count: null });
     });
   });
 
   describe('zoningPlain', () => {
-    it('translates municipal base zoning codes and overlays, suppressing AHOD chip', () => {
-      const z = zoningPlain('C-2 H RIO-3 AHOD');
-      expect(z.base.code).toBe('C-2');
-      expect(z.base.name).toBe('General commercial');
-      expect(z.base.family).toBe('Commercial');
-      expect(z.overlays.map(o => o.code)).toEqual(['H', 'RIO-3', 'AHOD']);
-      expect(z.visibleOverlays.map(o => o.code)).toEqual(['H', 'RIO-3']);
-      expect(z.hiddenOverlays.map(o => o.code)).toEqual(['AHOD']);
+    it('names every City of St. Louis district letter A through L', () => {
+      expect(zoningPlain('A').base).toMatchObject({
+        code: 'A',
+        name: 'Single-family dwelling',
+        family: 'Residential',
+        official: 'Single-Family Dwelling District'
+      });
+      expect(zoningPlain('B').base.name).toBe('Two-family dwelling');
+      expect(zoningPlain('B').base.meaning).toContain('two-family flats');
+      for (const letter of ['C', 'D', 'E']) {
+        expect(zoningPlain(letter).base.name).toBe('Multiple-family dwelling');
+        expect(zoningPlain(letter).base.family).toBe('Residential');
+      }
+      expect(zoningPlain('C').base.meaning).toContain('least dense');
+      expect(zoningPlain('F').base.name).toBe('Neighborhood commercial');
+      expect(zoningPlain('G').base.name).toBe('Local commercial & office');
+      expect(zoningPlain('H').base.name).toBe('Area commercial');
+      expect(zoningPlain('I').base).toMatchObject({ name: 'Central business', family: 'Downtown' });
+      expect(zoningPlain('J').base).toMatchObject({ name: 'Industrial', family: 'Industrial' });
+      expect(zoningPlain('K').base.name).toBe('Unrestricted');
+      expect(zoningPlain('L').base.meaning).toContain('Gateway Arch');
     });
 
-    it('handles Downtown, IDZ, R-6, MF-33, C-3NA, C-3R, O-1.5, I-2, UZROW, and OCL', () => {
-      expect(zoningPlain('D').base).toMatchObject({ code: 'D', name: 'Downtown', family: 'Mixed & downtown' });
-      expect(zoningPlain('IDZ-2').base).toMatchObject({ code: 'IDZ-2', name: 'Infill development' });
-      expect(zoningPlain('R-6 CD').base.meaning).toContain('6,000 sq ft');
-      expect(zoningPlain('R-6 CD').visibleOverlays[0].code).toBe('CD');
-      expect(zoningPlain('MF-33').base.meaning).toContain('33 units per acre');
-      expect(zoningPlain('C-3NA').base.modifier).toBe('No alcohol sales');
-      expect(zoningPlain('C-3R').base.modifier).toBe('Restricted alcohol sales');
-      expect(zoningPlain('O-1.5').base.meaning).toContain('mid-rise');
-      expect(zoningPlain('I-2').base.name).toBe('Heavy industrial');
-      expect(zoningPlain('UZROW').base.name).toBe('Street right-of-way');
-      expect(zoningPlain('OCL').base.name).toBe('Unincorporated county');
+    it('labels undocumented and split parcel zoning codes honestly', () => {
+      // 45 parcel records carry 'EH', which is absent from the city's published legend.
+      const eh = zoningPlain('EH');
+      expect(eh.base.name).toBe('Unknown (EH)');
+      expect(eh.base.meaning).toContain('does not appear in the city');
+      expect(eh.base.meaning).toContain('unverified');
+
+      // Parcel records concatenate letters for split-zoned parcels.
+      const split = zoningPlain('AB');
+      expect(split.base.name).toBe('Split zoning (A + B)');
+      expect(split.base.family).toBe('Split');
+      expect(zoningPlain('JK').base.meaning).toContain('unrestricted');
+
+      // 'X' and '2' appear in the published zoning layer with no legend entry.
+      expect(zoningPlain('X').base.name).toBe('Not classified (X)');
+      expect(zoningPlain('2').base.name).toBe('Not classified (2)');
     });
 
-    it('merges specDistrict overlays without duplicates', () => {
-      const z = zoningPlain('D H', { specDistrict: 'H RIO-2 CD' });
-      expect(z.visibleOverlays.map(o => o.code)).toEqual(['H', 'RIO-2', 'CD']);
+    it('reads designation overlays and county municipal codes', () => {
+      const z = zoningPlain('I TIF CID PA');
+      expect(z.base.code).toBe('I');
+      expect(z.overlays.map(o => o.code)).toEqual(['TIF', 'CID', 'PA']);
+      expect(z.visibleOverlays.map(o => o.code)).toEqual(['TIF', 'CID']);
+      expect(z.hiddenOverlays.map(o => o.code)).toEqual(['PA']);
+
+      const merged = zoningPlain('A HD', { specDistrict: 'HD OZ' });
+      expect(merged.visibleOverlays.map(o => o.code)).toEqual(['HD', 'OZ']);
+
+      const county = zoningPlain('R-3', { municipality: 'CLAYTON', baseDescription: 'Single Family' });
+      expect(county.base.family).toBe('Clayton');
+      expect(county.base.meaning).toContain('Clayton zoning');
+    });
+
+    it('explains an unzoned point', () => {
+      const z = zoningPlain('');
+      expect(z.base.name).toBe('Unzoned');
+      expect(z.base.meaning).toContain('street right-of-way');
     });
   });
 
-  describe('callTypePlain, humanCase, and ID formatting', () => {
-    it('translates civic request and permit types cleanly', () => {
-      expect(callTypePlain('Patrol By')).toBe('Patrol requested');
-      expect(callTypePlain('Dockless Vehicle')).toBe('Scooters & dockless vehicles');
-      expect(callTypePlain('Electrical General Permit')).toBe('Electrical');
-      expect(callTypePlain('Plumbing General Permit')).toBe('Plumbing');
-      expect(callTypePlain('DISTURBANCE')).toBe('Disturbance');
-      expect(stationPlain('FS01')).toBe('Fire Station 1');
-      expect(substationPlain('BROWNSVILLE CENTRAL')).toBe('Brownsville Central substation');
+  describe('callTypePlain, schoolPlain, humanCase, and ID formatting', () => {
+    it('shortens long CSB problem codes, permit types and NIBRS categories', () => {
+      expect(callTypePlain('Derelict, vandalized, inoperable, or abandoned vehicle')).toBe('Abandoned vehicle');
+      expect(callTypePlain('Trash container not emptied on scheduled day')).toBe('Missed trash pickup');
+      expect(callTypePlain('Pothole in a major/arterial street')).toBe('Pothole (arterial)');
+      expect(callTypePlain('Inspect city tree')).toBe('City tree inspection');
+      expect(callTypePlain('Electrical Permit')).toBe('Electrical');
+      expect(callTypePlain('Destruction/Damage/Vandalism of Property')).toBe('Vandalism');
+      expect(callTypePlain('Theft From Motor Vehicle')).toBe('Theft from vehicle');
+      expect(callTypePlain('Public Nuisance')).toBe('Public nuisance');
     });
 
-    it('normalizes ALL-CAPS while preserving RGV/Cameron acronyms and never adding commas to IDs', () => {
-      expect(humanCase('BPD DOWNTOWN')).toBe('BPD Downtown');
-      expect(humanCase('CCSO PORT ISABEL')).toBe('CCSO Port Isabel');
-      expect(humanCase('BROWNSVILLE ISD')).toBe('Brownsville ISD');
-      expect(humanCase('UTRGV BROWNSVILLE')).toBe('UTRGV Brownsville');
-      expect(humanCase('102002412700')).toBe('102002412700');
-      expect(isIdField('Case ID')).toBe(true);
+    it('trims unmapped long CSB sentences to their first clause', () => {
+      expect(callTypePlain('Report of discriminating public accomodations, and other matters'))
+        .toBe('Report of discriminating public accomodations');
+      expect(callTypePlain('Missed pickup').length).toBeLessThanOrEqual(42);
+    });
+
+    it('formats a school with its system', () => {
+      expect(schoolPlain('KIPP Triumph Academy', 'Charter')).toBe('KIPP Triumph Academy (Charter)');
+      expect(schoolPlain('BUDER ELEMENTARY SCHOOL', 'Public')).toBe('Buder Elementary School (Public)');
+      expect(schoolPlain('')).toBe('');
+    });
+
+    it('normalizes ALL-CAPS while preserving St. Louis acronyms and never adding commas to IDs', () => {
+      expect(humanCase('SLMPD NORTH PATROL')).toBe('SLMPD North Patrol');
+      expect(humanCase('LRA OWNED PARCEL')).toBe('LRA Owned Parcel');
+      expect(humanCase('CSB SERVICE REQUEST')).toBe('CSB Service Request');
+      expect(humanCase('HOLC GRADE D')).toBe('HOLC Grade D');
+      expect(humanCase('TIF DISTRICT')).toBe('TIF District');
+      expect(humanCase('10207000011')).toBe('10207000011');
+      expect(isIdField('Case Number')).toBe(true);
       expect(isIdField('CASEID')).toBe(true);
-      expect(isIdField('PROP_ID')).toBe(true);
+      expect(isIdField('HANDLE')).toBe(true);
       expect(isIdField('OBJECTID')).toBe(true);
       expect(isIdField('ZIP')).toBe(true);
       expect(formatFieldValue('Case ID', 102002412700)).toBe('102002412700');
-      expect(formatFieldValue('SQFEET', 12400)).toBe('12,400');
+      expect(formatFieldValue('POPULATION', 20647)).toBe('20,647');
     });
   });
 
   describe('buildTakeaway / takeaway', () => {
-    it('produces a concise editorial summary for Downtown Brownsville', () => {
+    it('produces a concise editorial summary for a downtown address', () => {
       const text = buildTakeaway(
         {
-          historicDistrict: { name: 'MITTE CULTURAL DISTRICT' },
-          zoning: { base: 'D', zoning: 'D H' },
-          floodZone: { zone: 'X', subtype: 'AREA OF MINIMAL FLOOD HAZARD', highRisk: false },
-          stormSurge: { name: 'None' },
-          soilType: { name: 'Harlingen clay, 0 to 1 percent slopes', hydroGroup: 'D' },
-          recentPoliceCalls: { total: 42 }
+          coverage: 'city',
+          neighborhoods: [{ name: 'Downtown West', type: 'Neighborhood' }],
+          zoning: { base: 'I', zoning: 'I' },
+          floodZone: null,
+          holcGrade: { grade: '', category: 'Business & Industrial Sections' },
+          vacancy: { count: 0, vacantBuildings: 0, condemned: 0, radiusM: 150 },
+          landBank: { count: 0 },
+          nearby311: { open: 13, radiusM: 150 }
         },
-        { coverage: 'cosa', floodHighBuildings: 0 }
+        { coverage: 'city', floodHighBuildings: 0 }
       );
-      expect(text).toBe(
-        'In the Mitte Cultural District historic district, zoned for dense downtown mixed use. Low flood risk and outside mapped hurricane storm-surge zones, but expansive clay soil; 42 police calls within a 5-minute walk last week.'
-      );
+      expect(text).toBe('In Downtown West, zoned for dense downtown mixed use. 13 open 311 requests within 150 m.');
       expect(takeaway).toBe(buildTakeaway);
     });
 
-    it('adds block floodplain clause when nearby buildings touch the 100-year floodplain', () => {
+    it('leads with the historic district and calls out redlining plus concentrated vacancy', () => {
       const text = buildTakeaway(
         {
-          historicDistrict: { name: 'ELIZABETH STREET' },
-          zoning: { base: 'IDZ', zoning: 'IDZ H' },
-          floodZone: { zone: 'X', subtype: 'AREA OF MINIMAL FLOOD HAZARD', highRisk: false },
-          stormSurge: { name: 'None' },
-          soilType: { name: 'Harlingen clay', hydroGroup: 'D' },
-          recentPoliceCalls: { total: 18 }
+          coverage: 'city',
+          neighborhoods: [{ name: 'JEFFVANDERLOU', type: 'Neighborhood' }],
+          historicDistrict: { name: 'LAFAYETTE SQUARE', classification: 'National' },
+          zoning: { base: 'B', zoning: 'B' },
+          floodZone: { zone: 'X', subtype: '', highRisk: false },
+          holcGrade: { grade: 'D', category: 'Hazardous' },
+          vacancy: { count: 19, vacantBuildings: 5, condemned: 0, radiusM: 150 },
+          landBank: { count: 5 },
+          nearby311: { open: 11, radiusM: 150 }
         },
-        { coverage: 'cosa', floodHighBuildings: 5 }
+        { coverage: 'city', floodHighBuildings: 0 }
       );
-      expect(text).toContain('In the Elizabeth Street historic district, zoned for infill development.');
-      expect(text).toContain('5 buildings on this block sit in the 100-year floodplain');
-      expect(text).toContain('18 police calls within a 5-minute walk last week.');
+      expect(text).toContain('In the Lafayette Square historic district, zoned for two-family dwelling.');
+      expect(text).toContain('inside a 1930s redlined (HOLC grade D) area');
+      expect(text).toContain('19 nearby parcels are flagged for vacancy or abandonment (5 vacant buildings)');
+      expect(text).toContain('11 open 311 requests within 150 m');
     });
 
-    it('leads with coastal Zone VE / 100-year floodplain and Cat 1-3 storm-surge exceptions first', () => {
-      const text = buildTakeaway({
-        zoning: { base: 'R-6', zoning: 'R-6' },
-        floodZone: { zone: 'VE', subtype: '', highRisk: true },
-        stormSurge: { name: 'Category 1' }
-      });
-      expect(text).toMatch(/^In FEMA's coastal wave-action zone \(Zone VE\).*exposed to cat 1–2 storm surge/);
-    });
-
-    it('omits municipal police call counts for smaller Cameron communities', () => {
+    it('adds the block floodplain clause when nearby buildings touch the 100-year floodplain', () => {
       const text = buildTakeaway(
         {
-          zoning: { base: 'OCL', zoning: 'OCL' },
-          floodZone: { zone: 'X', subtype: 'AREA OF MINIMAL FLOOD HAZARD', highRisk: false },
-          stormSurge: { name: 'None' },
-          recentPoliceCalls: { total: 0 }
+          coverage: 'city',
+          neighborhoods: [{ name: 'Near North Riverfront', type: 'Neighborhood' }],
+          zoning: { base: 'J', zoning: 'J' },
+          floodZone: { zone: 'X', subtype: '', highRisk: false },
+          vacancy: { count: 0, radiusM: 150 },
+          nearby311: { open: 0, radiusM: 150 }
+        },
+        { coverage: 'city', floodHighBuildings: 5 }
+      );
+      expect(text).toContain('In Near North Riverfront, zoned for industrial.');
+      expect(text).toContain('5 buildings on this block sit in the 100-year floodplain');
+    });
+
+    it('leads with the 100-year floodplain exception before anything else', () => {
+      const text = buildTakeaway({
+        coverage: 'city',
+        neighborhoods: [{ name: 'Near North Riverfront', type: 'Neighborhood' }],
+        zoning: { base: 'K', zoning: 'K' },
+        floodZone: { zone: 'AE', subtype: '100 Year', highRisk: true }
+      });
+      expect(text).toMatch(/^Part of the city's 100-year floodplain\./);
+    });
+
+    it('omits city-only 311 counts outside the city limits', () => {
+      const text = buildTakeaway(
+        {
+          coverage: 'municipal',
+          municipality: 'CLAYTON',
+          zoning: { base: 'R-3', zoning: 'R-3', municipality: 'CLAYTON' },
+          floodZone: { zone: 'X', subtype: '', highRisk: false },
+          nearby311: null
         },
         { coverage: 'suburban', floodHighBuildings: 0 }
       );
-      expect(text).not.toContain('police call');
+      expect(text).not.toContain('311');
     });
   });
 });

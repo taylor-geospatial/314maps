@@ -164,31 +164,32 @@
               :code="floodInfo.code"
               :meaning="floodInfo.meaning"
               :extraNote="floodInfo.insurance"
-              :linkData="entryMap.get('fema-nfhl-flood-zones')?.link || null"
-              :linkTitle="entryMap.get('fema-nfhl-flood-zones')?.title || 'FEMA flood hazard zones'"
+              :linkData="entryMap.get('floodplain')?.link || null"
+              :linkTitle="entryMap.get('floodplain')?.title || 'City floodplain'"
               :mapState="mapState"
               :clickableLens="true"
               @select-lens="activateFloodLens"
             />
             <SaRiskMeter
-              label="Storm surge"
-              :level="stormSurgeInfo.level"
-              :word="stormSurgeInfo.word"
-              :code="stormSurgeInfo.short"
-              :meaning="stormSurgeInfo.meaning"
-              :linkData="entryMap.get('noaa-slr-inundation')?.link || entryMap.get('noaa-slosh-storm-surge')?.link || null"
-              :linkTitle="entryMap.get('noaa-slr-inundation')?.title || 'Coastal inundation & storm surge'"
+              label="Vacancy & blight"
+              :level="vacancyInfo.level"
+              :word="vacancyInfo.word"
+              :code="vacancyInfo.short"
+              :meaning="vacancyInfo.meaning"
+              :extraNote="landBankNote"
+              :linkData="entryMap.get('vacancy-composite')?.link || null"
+              :linkTitle="entryMap.get('vacancy-composite')?.title || 'Parcel vacancy composite'"
               :mapState="mapState"
             />
             <SaRiskMeter
-              label="Soil & clay"
-              :level="soilInfo.level"
-              :word="soilInfo.word"
-              :code="soilInfo.displayName || soilInfo.short"
-              :meaning="soilInfo.meaning"
-              :extraNote="soilExtraNote"
-              :linkData="entryMap.get('usda-ssurgo-soils')?.link || null"
-              :linkTitle="entryMap.get('usda-ssurgo-soils')?.title || 'USDA soil survey'"
+              label="Redlining legacy"
+              :level="holcInfo.level"
+              :word="holcInfo.word"
+              :code="holcInfo.short"
+              :meaning="holcInfo.meaning"
+              :extraNote="holcAreaNote"
+              :linkData="entryMap.get('holc-redlining')?.link || null"
+              :linkTitle="entryMap.get('holc-redlining')?.title || '1930s HOLC redlining grades'"
               :mapState="mapState"
             />
           </div>
@@ -238,14 +239,14 @@
       <div v-else class="sa-activity-grid">
         <SaCategoryBars
           v-if="policeBars"
-          title="Police calls"
+          title="Crime incidents"
           :windowLabel="policeBars.windowLabel"
           :total="policeBars.total"
           :items="policeBars.items"
           :other="policeBars.other"
           kind="police"
           :activeCategory="pinnedHighlight?.kind === 'police' ? pinnedHighlight.category : null"
-          :entry="entryMap.get('cameron-fire-ems-stations') || null"
+          :entry="entryMap.get('crime') || null"
           :mapState="mapState"
           @highlight="onBarHover"
           @pin-highlight="onBarPin"
@@ -255,26 +256,12 @@
           title="311 requests"
           :windowLabel="calls311Bars.windowLabel"
           :total="calls311Bars.total"
+          :totalDetail="calls311Bars.openLabel"
           :items="calls311Bars.items"
           :other="calls311Bars.other"
           kind="311"
           :activeCategory="pinnedHighlight?.kind === '311' ? pinnedHighlight.category : null"
-          :entry="entryMap.get('rgvmpo-collisions-severity') || null"
-          :mapState="mapState"
-          @highlight="onBarHover"
-          @pin-highlight="onBarPin"
-        />
-        <SaCategoryBars
-          v-if="permitsBars"
-          title="Building permits"
-          :windowLabel="permitsBars.windowLabel"
-          :total="permitsBars.total"
-          :totalDetail="permitsBars.valuationLabel"
-          :items="permitsBars.items"
-          :other="permitsBars.other"
-          kind="permits"
-          :activeCategory="pinnedHighlight?.kind === 'permits' ? pinnedHighlight.category : null"
-          :entry="entryMap.get('cob-building-permits') || null"
+          :entry="entryMap.get('csb-311-requests') || null"
           :mapState="mapState"
           @highlight="onBarHover"
           @pin-highlight="onBarPin"
@@ -302,10 +289,10 @@ import {
   buildTakeaway,
   callTypePlain,
   floodPlain,
+  holcPlain,
   humanCase,
-  soilPlain,
-  stationPlain,
-  stormSurgePlain,
+  schoolPlain,
+  vacancyPlain,
   zoningPlain
 } from '../utils/saPlainLanguage';
 import { DEFAULT_REPORT_TEMPLATE, REPORT_TEMPLATES } from '../utils/saReportMeta';
@@ -322,22 +309,6 @@ import StacLink from './StacLink.vue';
 // line on the income scale, not a true population-weighted city median.
 const ST_LOUIS_MEDIAN_INCOME = 50703;
 const INCOME_SCALE_MAX = 150000;
-
-function formatMoney(amount) {
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return '';
-  }
-  if (amount >= 1e9) {
-    return `$${(amount / 1e9).toFixed(1)}B valuation`;
-  }
-  if (amount >= 1e6) {
-    return `$${(amount / 1e6).toFixed(1)}M valuation`;
-  }
-  if (amount >= 1e3) {
-    return `$${Math.round(amount / 1e3).toLocaleString()}K valuation`;
-  }
-  return `$${Math.round(amount).toLocaleString()} valuation`;
-}
 
 export default defineComponent({
   name: 'SaLocationBriefing',
@@ -427,17 +398,12 @@ export default defineComponent({
       return buildBytesByKey(this.entries);
     },
     zoningEntry() {
-      const city = String(this.briefing?.zoning?.municipality || '').toLowerCase();
-      if (city.includes('harlingen')) {
-        return this.entryMap.get('harlingen-zoning') || null;
+      // Outside the city limits the only mirrored zoning is St. Louis County's
+      // unincorporated-area layer; inside, it is the city's single citywide layer.
+      if (this.briefing?.coverage === 'municipal' || this.briefing?.zoning?.municipality) {
+        return this.entryMap.get('stlouis-county-zoning') || this.entryMap.get('zoning') || null;
       }
-      if (city.includes('padre')) {
-        return this.entryMap.get('spi-zoning') || null;
-      }
-      if (city.includes('feria')) {
-        return this.entryMap.get('la-feria-zoning') || null;
-      }
-      return this.entryMap.get('cob-zoning-districts') || null;
+      return this.entryMap.get('zoning') || null;
     },
     statusText() {
       return this.loading
@@ -453,8 +419,17 @@ export default defineComponent({
         return [];
       }
       const segs = [];
-      if (b.municipality) {
-        const entry = this.entryMap.get('cameron-cities-2026') || null;
+      if (b.neighborhoods?.[0]?.name) {
+        const entry = this.entryMap.get('neighborhoods') || null;
+        segs.push({
+          key: 'nbhd',
+          text: humanCase(b.neighborhoods[0].name),
+          entry,
+          spatial: Boolean(entry?.spatial)
+        });
+      }
+      else if (b.municipality) {
+        const entry = this.entryMap.get(b.coverage === 'city' ? 'city-boundary' : 'municipal-boundaries') || null;
         segs.push({
           key: 'muni',
           text: humanCase(b.municipality),
@@ -463,7 +438,7 @@ export default defineComponent({
         });
       }
       if (b.zip) {
-        const entry = this.entryMap.get('census-tiger-cameron-zctas') || null;
+        const entry = this.entryMap.get('zip-codes') || null;
         segs.push({
           key: 'zip',
           text: `ZIP ${b.zip}`,
@@ -471,22 +446,21 @@ export default defineComponent({
           spatial: Boolean(entry?.spatial)
         });
       }
-      const pct = b.commissionerPrecinct || b.councilDistrict;
-      if (pct) {
-        const entry = this.entryMap.get('cameron-commissioner-precincts') || null;
-        const rep = pct.name ? ` (${humanCase(pct.name)})` : '';
+      const ward = b.ward || b.councilDistrict;
+      if (ward) {
+        const entry = this.entryMap.get('wards') || null;
         segs.push({
-          key: 'dist',
-          text: `Precinct ${pct.number}${rep}`,
+          key: 'ward',
+          text: `Ward ${ward.number}`,
           entry,
           spatial: Boolean(entry?.spatial)
         });
       }
-      if (b.schoolDistrict?.name) {
-        const entry = this.entryMap.get('tea-cameron-school-districts-2026') || null;
+      if (b.electionPrecinct?.name) {
+        const entry = this.entryMap.get('election-precincts') || null;
         segs.push({
-          key: 'school',
-          text: humanCase(b.schoolDistrict.name),
+          key: 'precinct',
+          text: `Precinct ${b.electionPrecinct.name}`,
           entry,
           spatial: Boolean(entry?.spatial)
         });
@@ -506,18 +480,38 @@ export default defineComponent({
       const f = this.briefing?.floodZone;
       return f ? floodPlain(f.zone, f.subtype, f.highRisk ? 'T' : '') : floodPlain('');
     },
-    stormSurgeInfo() {
-      return stormSurgePlain(this.briefing?.stormSurge || this.briefing?.aquiferZone || '');
+    vacancyInfo() {
+      const v = this.briefing?.vacancy;
+      return vacancyPlain(v
+        ? {
+          count: v.count,
+          vacantBuildings: v.vacantBuildings,
+          condemned: v.condemned,
+          landBankCount: this.briefing?.landBank?.count,
+          radiusM: v.radiusM
+        }
+        : null);
     },
-    soilInfo() {
-      const s = this.briefing?.soilType;
-      return s
-        ? soilPlain({ name: s.name, hydroGroup: s.hydroGroup, drainage: s.drainage, lep: s.lep })
-        : soilPlain(null);
-    },
-    soilExtraNote() {
-      const parts = [this.soilInfo.drainageMeaning, this.soilInfo.hydroMeaning, this.soilInfo.slope].filter(Boolean);
+    landBankNote() {
+      const l = this.briefing?.landBank;
+      if (!l || !l.count) {
+        return '';
+      }
+      const parts = [`${l.count} LRA land-bank ${l.count === 1 ? 'parcel' : 'parcels'} nearby`];
+      if (l.nearestAddress) {
+        parts.push(`nearest ${humanCase(l.nearestAddress)}`);
+      }
+      if (l.sideLotEligible > 0) {
+        parts.push(`${l.sideLotEligible} side-lot eligible`);
+      }
       return parts.join(' · ');
+    },
+    holcInfo() {
+      return holcPlain(this.briefing?.holcGrade || null);
+    },
+    holcAreaNote() {
+      const label = this.holcInfo.areaLabel;
+      return label ? `HOLC area ${label}` : '';
     },
     parsedZoning() {
       const z = this.briefing?.zoning;
@@ -553,22 +547,66 @@ export default defineComponent({
       };
 
       if (b.municipality) {
-        add('muni', 'municipal-boundaries', 'Jurisdiction', humanCase(b.municipality));
+        add(
+          'muni',
+          b.coverage === 'city' ? 'city-boundary' : 'municipal-boundaries',
+          'Jurisdiction',
+          humanCase(b.municipality)
+        );
       }
-      if (b.colonia?.name) {
-        add('colonia', 'tx-oag-colonias-2020', 'Colonia', humanCase(b.colonia.name), b.colonia.classification || '');
+      if (b.historicDistrict?.name) {
+        add(
+          'historic',
+          'historic-districts',
+          'Historic district',
+          humanCase(b.historicDistrict.name),
+          b.historicDistrict.classification ? `${b.historicDistrict.classification} designation` : ''
+        );
       }
-      if (b.nearestFireStation?.name) {
-        add('fire', 'cameron-fire-ems-stations', 'Nearest fire stn.', stationPlain(b.nearestFireStation.name), `${b.nearestFireStation.miles} mi`);
+      for (const district of b.incentiveDistricts || []) {
+        add(
+          `incentive-${district.kind}`,
+          district.kind === 'TIF' ? 'tif-districts' : 'community-improvement-districts',
+          district.kind === 'TIF' ? 'TIF district' : `${district.kind} district`,
+          humanCase(district.name),
+          district.detail || ''
+        );
       }
-      if (b.nearestHospital?.name) {
-        add('hospital', 'cameron-hospitals', 'Nearest hospital', humanCase(b.nearestHospital.name), `${b.nearestHospital.miles} mi`);
+      if (b.election2024?.winner) {
+        const margin = Number.isFinite(b.election2024.marginPct)
+          ? `+${b.election2024.marginPct.toFixed(1)} pts`
+          : '';
+        const turnout = Number.isFinite(b.election2024.turnoutPct)
+          ? `${b.election2024.turnoutPct}% turnout`
+          : '';
+        add(
+          'election',
+          'election-results-nov-2024',
+          'Nov 2024 president',
+          `${humanCase(b.election2024.winner.split('/')[0].trim())} ${margin}`.trim(),
+          turnout
+        );
       }
-      if (b.nearbyCrashes?.total > 0) {
-        add('crashes', 'rgvmpo-collisions-severity', 'Injury/fatal crashes (1 mi)', `${b.nearbyCrashes.total.toLocaleString()} recorded`);
+      if (b.nearestSchool?.name) {
+        add(
+          'school',
+          'schools',
+          'Nearest school',
+          schoolPlain(b.nearestSchool.name, b.nearestSchool.system),
+          `${b.nearestSchool.miles} mi`
+        );
       }
-      if (b.equityTract?.name) {
-        const tractNum = b.equityTract.name.replace(/^census\s+tract\s+/i, '');
+      if (b.recentCrime && b.recentCrime.total > 0) {
+        add(
+          'crime',
+          'crime',
+          `Crime incidents (${b.recentCrime.radiusM} m)`,
+          `${b.recentCrime.total.toLocaleString()} in ${b.recentCrime.windowMonths} months`,
+          b.recentCrime.items?.[0] ? `most common: ${callTypePlain(b.recentCrime.items[0].label)}` : ''
+        );
+      }
+      if (b.equityTract?.geoid) {
+        const tractNum = String(b.equityTract.name || b.equityTract.geoid).slice(-6);
         const inc = Number(b.equityTract.medianIncome);
         const incomeScale = Number.isFinite(inc) && inc > 0
           ? {
@@ -580,7 +618,7 @@ export default defineComponent({
           : null;
         add(
           'tract',
-          'acs-tracts',
+          'acs-block-groups',
           `Census tract ${tractNum}`,
           Number.isFinite(inc) && inc > 0 ? `Median income $${Math.round(inc).toLocaleString()}` : `Tract ${tractNum}`,
           '',
@@ -590,7 +628,10 @@ export default defineComponent({
       return rows;
     },
     isSuburbanCoverage() {
-      return (this.briefing?.coverage || this.nb3dReady?.coverage) === 'suburban';
+      // Outside the city limits only county-wide layers answer, so the activity
+      // band (city crime + CSB 311) has nothing to show.
+      const coverage = this.briefing?.coverage || this.nb3dReady?.coverage;
+      return coverage === 'municipal' || coverage === 'suburban';
     },
     suburbanCityName() {
       if (this.briefing?.municipality) {
@@ -603,13 +644,13 @@ export default defineComponent({
       return this.location?.label || 'this community';
     },
     policeBars() {
-      const p = this.briefing?.recentPoliceCalls;
+      const p = this.briefing?.recentCrime;
       if (!p || !p.total) {
         return null;
       }
       return {
         total: p.total,
-        windowLabel: p.windowLabel || this.$t('sa.home.location.window7d'),
+        windowLabel: `last ${p.windowMonths} months · ${p.radiusM} m`,
         items: (p.items || []).map(it => ({
           label: callTypePlain(it.label),
           rawLabel: it.label,
@@ -625,7 +666,8 @@ export default defineComponent({
       }
       return {
         total: c.total,
-        windowLabel: c.windowLabel || this.$t('sa.home.location.window12m'),
+        windowLabel: `last ${c.windowMonths} months · ${c.radiusM} m`,
+        openLabel: c.open > 0 ? `${c.open.toLocaleString()} still open` : 'none still open',
         items: (c.items || []).map(it => ({
           label: callTypePlain(it.label),
           rawLabel: it.label,
@@ -634,25 +676,8 @@ export default defineComponent({
         other: c.other || 0
       };
     },
-    permitsBars() {
-      const p = this.briefing?.nearbyPermits;
-      if (!p || !p.total) {
-        return null;
-      }
-      return {
-        total: p.total,
-        windowLabel: p.windowLabel || this.$t('sa.home.location.window12m'),
-        valuationLabel: formatMoney(p.valuation),
-        items: (p.items || []).map(it => ({
-          label: callTypePlain(it.label),
-          rawLabel: it.label,
-          n: it.n
-        })),
-        other: p.other || 0
-      };
-    },
     hasAnyActivity() {
-      return Boolean(this.policeBars || this.calls311Bars || this.permitsBars);
+      return Boolean(this.policeBars || this.calls311Bars);
     },
     showActivitySkeleton() {
       return this.loading && !this.hasAnyActivity && !this.isSuburbanCoverage;

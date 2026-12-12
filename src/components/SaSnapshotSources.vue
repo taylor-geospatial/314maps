@@ -6,7 +6,8 @@
         <p class="sa-snap-method">
           Compiled from public records at
           <span class="sa-snap-coord">{{ coordsText }}</span>.
-          Activity counts cover a ¼-mile (400 m, ~5-minute walk) radius around the pin.
+          Nearby counts (311 requests, crime incidents, land-bank and vacancy parcels)
+          cover a 150 m radius around the pin — roughly a block and a half.
           Median household income reference is from U.S. Census ACS 5-year estimates for the City of St. Louis.
         </p>
         <ul v-if="sourceList.length > 0" class="sa-snap-source-list">
@@ -43,26 +44,28 @@ import { defineComponent } from 'vue';
 import StacLink from './StacLink.vue';
 
 const SOURCE_IDS = [
-  'cameron-cad-parcels-2026',
-  'fema-nfhl-flood-zones',
-  'noaa-slr-inundation',
-  'usda-ssurgo-soils',
-  'cob-zoning-districts',
-  'harlingen-zoning',
-  'spi-zoning',
-  'la-feria-zoning',
-  'cameron-cities-2026',
-  'census-starbase-boundary-2026',
-  'cameron-commissioner-precincts',
-  'tea-cameron-school-districts-2026',
-  'census-tiger-cameron-zctas',
-  'tx-oag-colonias-2020',
-  'census-acs5-cameron-2024',
-  'cameron-elections-2024-precincts',
-  'cdc-places-cameron-2025',
-  'cameron-fire-ems-stations',
-  'cameron-hospitals',
-  'rgvmpo-collisions-severity'
+  'parcels',
+  'zoning',
+  'stlouis-county-zoning',
+  'city-boundary',
+  'municipal-boundaries',
+  'neighborhoods',
+  'wards',
+  'election-precincts',
+  'election-results-nov-2024',
+  'zip-codes',
+  'floodplain',
+  'historic-districts',
+  'tif-districts',
+  'community-improvement-districts',
+  'acs-block-groups',
+  'cdc-places',
+  'holc-redlining',
+  'lra-property',
+  'vacancy-composite',
+  'csb-311-requests',
+  'crime',
+  'schools'
 ];
 
 export default defineComponent({

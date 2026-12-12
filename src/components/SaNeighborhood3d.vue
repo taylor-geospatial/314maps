@@ -66,7 +66,7 @@
     </div>
 
     <p v-else class="sa-nb3d-caption">
-      Every block is a real building from FEMA's footprint data. Search an address to build yours.
+      Every block is a real building footprint from Overture Maps. Search an address to build yours.
     </p>
   </div>
 </template>
@@ -93,19 +93,17 @@ const LEGENDS = {
     { label: 'Civic', color: '#1b5e63' },
     { label: 'Industrial', color: '#6b7378' },
     { label: 'Park', color: '#9aa98a' },
-    { label: 'Water / Resaca', color: '#1a6c72' }
+    { label: 'Water', color: '#1a6c72' }
   ],
   flood: [
     { label: 'Minimal', color: '#f0ebe1', bordered: true },
     { label: '500-yr', color: '#e6c27a' },
     { label: '100-yr', color: '#cf7440' },
-    { label: 'Coastal VE / Floodway', color: '#a84220' }
+    { label: 'Floodway', color: '#a84220' }
   ],
   activity: [
-    { label: 'Transit stops', color: '#1b5e63', column: true },
-    { label: 'Severe crashes', color: '#c88a2e', column: true },
-    { label: 'Permits · 12 months', color: '#5a7d68', column: true },
-    { label: 'Fire / EMS', color: '#7e2f15', column: true }
+    { label: '311 requests · 2 years', color: '#c88a2e', column: true },
+    { label: 'Crime incidents · 2 years', color: '#7e2f15', column: true }
   ]
 };
 
@@ -186,21 +184,21 @@ export default defineComponent({
         {
           id: 'neighborhood',
           label: 'Neighborhood',
-          hint: 'Buildings by use, parks, streets, and resacas',
+          hint: 'Buildings by use, parks, streets, and water',
           disabled: false,
           disabledReason: ''
         },
         {
           id: 'flood',
           label: 'Flood risk',
-          hint: 'FEMA 100-year, 500-year, floodway, and coastal Zone VE',
+          hint: 'City floodplain: 100-year, 500-year, floodway, and behind-levee areas',
           disabled: Boolean(this.unavailable.flood),
           disabledReason: 'Flood data unavailable right now'
         },
         {
           id: 'activity',
           label: 'Activity',
-          hint: 'Nearby crashes, permits, transit stops, and emergency services',
+          hint: 'Nearby CSB 311 service requests and SLMPD crime incidents',
           disabled: false,
           disabledReason: ''
         }

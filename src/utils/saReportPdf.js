@@ -1,11 +1,11 @@
-// Lazily imported 2-page print-ready Letter Portrait PDF (.pdf) builder for 956maps briefings.
+// Lazily imported 2-page print-ready Letter Portrait PDF (.pdf) builder for 314maps briefings.
 // Imported ONLY when the user clicks "Download PDF (.pdf)" so jspdf stays out of main bundle.
 
 import { jsPDF } from 'jspdf';
 import { humanCase } from './saPlainLanguage';
 import {
   BRAND,
-  DPS_SEX_OFFENDER_URL,
+  SEX_OFFENDER_REGISTRY_URL,
   formatCurrency,
   IMAGERY_CATALOG_LINKS,
   pdfSafeText
@@ -299,12 +299,12 @@ function renderPage1(doc, model, visuals) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   setText(doc, BRAND.ink);
-  doc.text('956maps', MX + 36, 30);
+  doc.text('314maps', MX + 36, 30);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.2);
   setText(doc, BRAND.muted);
-  doc.text('Cameron County & South Texas Civic Briefing', MX + 36, 43);
+  doc.text('City of St. Louis Civic Briefing', MX + 36, 43);
 
   // Template badge
   const badgeText = safe(model.template.badge);
@@ -399,62 +399,62 @@ function renderPage1(doc, model, visuals) {
   setDraw(doc, BRAND.sand);
   doc.setLineWidth(0.5);
   doc.line(MX + 14, riskY + 72, MX + CONTENT_W - 14, riskY + 72);
-  drawRiskMeter(doc, { label: 'Storm Surge', info: model.risks.stormSurge || model.risks.aquifer, x: MX + 14, y: riskY + 91, w: CONTENT_W - 28 });
+  drawRiskMeter(doc, { label: 'Vacancy & Blight', info: model.risks.vacancy, x: MX + 14, y: riskY + 91, w: CONTENT_W - 28 });
   doc.line(MX + 14, riskY + 123, MX + CONTENT_W - 14, riskY + 123);
-  drawRiskMeter(doc, { label: 'Clay Soil', info: model.risks.soil, x: MX + 14, y: riskY + 142, w: CONTENT_W - 28 });
+  drawRiskMeter(doc, { label: 'Redlining Legacy', info: model.risks.holc, x: MX + 14, y: riskY + 142, w: CONTENT_W - 28 });
 
   // Bottom Page 1 Box: Zoning (or template-specific summary)
   const botY = 566;
   const botH = 170;
   drawCard(doc, MX, botY, CONTENT_W, botH);
 
-  if (model.templateId === 'agriculture') {
-    const sf = model.extras?.soilFull;
-    drawSectionKicker(doc, 'USDA SSURGO Farmland & Soil Suitability', MX + 14, botY + 18);
+  if (model.templateId === 'environment') {
+    const lu = model.extras?.landUse;
+    drawSectionKicker(doc, 'Strategic Land Use Plan & Environmental Context', MX + 14, botY + 18);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     setText(doc, BRAND.clayDark);
-    doc.text(safe(sf?.farmlandClass || 'Farmland classification not mapped'), MX + 14, botY + 38);
+    doc.text(safe(lu?.name || 'No Strategic Land Use designation mapped'), MX + 14, botY + 38);
 
-    const agLines = [
-      sf?.name ? `Soil Map Unit: ${sf.name}` : null,
-      sf?.taxOrder ? `Soil Taxonomy Order: ${sf.taxOrder}${sf.taxClass ? ` (${sf.taxClass})` : ''}` : null,
-      sf?.drainage ? `Drainage: ${sf.drainage} · Hydrologic Group: ${sf.hydroGroup || 'N/A'}` : null,
-      sf?.aws100 !== null && sf?.aws100 !== undefined ? `Available Water Storage (0-100cm): ${sf.aws100.toFixed(1)} cm` : null,
-      model.extras?.watersheds
-        ? `Watershed: ${model.extras.watersheds.saraBasin || 'Lower Rio Grande'}${model.extras.watersheds.huc12Name || model.extras.watersheds.huc12 ? ` · HUC-12 ${[model.extras.watersheds.huc12Name, model.extras.watersheds.huc12 ? `(${model.extras.watersheds.huc12})` : ''].filter(Boolean).join(' ')}` : ''}`
-        : null
+    const eq = model.extras?.tractEquity;
+    const fc = model.extras?.floodControls;
+    const envLines = [
+      lu?.code ? `SLUP Category: ${lu.code}${lu.status ? ` · ${lu.status} plan` : ''}${lu.acres ? ` · ${lu.acres.toFixed(1)} acres` : ''}` : null,
+      `Floodplain: ${model.risks.flood.code} (${model.risks.flood.word})`,
+      fc?.nearest?.length > 0
+        ? `Nearest flood control: ${fc.nearest[0].name}${fc.nearest[0].type ? ` (${fc.nearest[0].type})` : ''} · ${fc.nearest[0].miles} mi`
+        : 'Nearest flood control: none mapped within 6 miles',
+      `1930s HOLC: ${model.risks.holc.short}`,
+      eq ? `Block group: ${eq.category}${eq.povertyRate !== null ? ` · ${eq.povertyRate.toFixed(1)}% below poverty` : ''}` : null
     ].filter(Boolean);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.8);
     setText(doc, BRAND.inkSoft);
     let ly = botY + 58;
-    for (const line of agLines.slice(0, 5)) {
+    for (const line of envLines.slice(0, 5)) {
       doc.text(safe(line, 110), MX + 14, ly);
       ly += 19;
     }
   }
   else if (model.templateId === 'land-survey') {
     const ex = model.extras || {};
-    drawSectionKicker(doc, 'FEMA Flood Revisions (LOMR), Watersheds & Geology Snapshot', MX + 14, botY + 18);
-    const lomrFirst = ex.lomr?.nearest?.[0];
-    const lomrMeta = lomrFirst
-      ? [lomrFirst.effDate || lomrFirst.year, Number.isFinite(lomrFirst.miles) ? `${lomrFirst.miles} mi` : null].filter(Boolean).join(', ')
-      : '';
-    const geoTag = ex.geology?.period || ex.geology?.category;
+    drawSectionKicker(doc, 'City Block, Land Use, Flood Controls & Service Lines', MX + 14, botY + 18);
+    const block = ex.cityBlock;
+    const lead = ex.leadLines;
+    const fc = ex.floodControls;
     const items = [
-      ex.lomr?.countWithin1Mi > 0 && lomrFirst
-        ? `FEMA LOMRs (1 mi): ${ex.lomr.countWithin1Mi} revision(s); nearest Case ${lomrFirst.caseNo}${lomrMeta ? ` (${lomrMeta})` : ''}.`
-        : 'FEMA LOMRs (1 mi): No Letter of Map Revision records within 1 mile.',
-      ex.watersheds
-        ? `Watersheds: Basin ${ex.watersheds.saraBasin || 'Lower Rio Grande'} · WBD HUC-12 ${ex.watersheds.huc12Name || 'N/A'}${ex.watersheds.huc12 ? ` (${ex.watersheds.huc12})` : ''}.`
-        : 'Watersheds: Basin boundaries available on 956maps.',
-      ex.geology?.unitName
-        ? `Levee / Coastal Context: ${ex.geology.unitCode ? `${ex.geology.unitCode} - ` : ''}${ex.geology.unitName}${geoTag ? ` (${geoTag})` : ''}.`
-        : 'Levee / Coastal Context: IBWC levee and coastal survey data.',
-      ex.eaaWells?.length > 0
-        ? `Nearest Water Station: ${ex.eaaWells[0].name} (${ex.eaaWells[0].type}, ${ex.eaaWells[0].miles} mi).`
-        : 'Nearest Water Station: None within 8 miles.',
+      block
+        ? `City Block: ${block.block || 'N/A'}${block.handle ? ` (handle ${block.handle})` : ''}${block.onFloodBlock ? ' · flagged as a flood block' : ''}.`
+        : 'City Block: no city-block polygon covers this coordinate.',
+      ex.landUse
+        ? `Strategic Land Use: ${ex.landUse.code} - ${ex.landUse.name}${ex.landUse.status ? ` (${ex.landUse.status})` : ''}.`
+        : 'Strategic Land Use: no SLUP designation mapped here.',
+      fc?.nearest?.length > 0
+        ? `Flood Controls: ${fc.within1MiCount} structure(s) within 1 mi; nearest ${fc.nearest[0].name} (${fc.nearest[0].miles} mi).`
+        : 'Flood Controls: no floodwall, closure or pump station within 6 miles.',
+      lead
+        ? `Lead Service Lines (1/4 mi): ${lead.total} inventoried · ${lead.lead} lead · ${lead.unknown} unknown material.`
+        : 'Lead Service Lines (1/4 mi): no inventory records within 1/4 mile.',
       `Zoning Context: ${model.zoning.code} - ${model.zoning.name}.`
     ];
     doc.setFont('helvetica', 'normal');
@@ -512,26 +512,23 @@ function renderPage1(doc, model, visuals) {
       setText(doc, BRAND.clayDark);
       doc.text(
         safe(
-          `BCAD Parcel ${p.propId || 'N/A'} · Market Value: ${p.marketValue ? formatCurrency(p.marketValue) : 'N/A'} · ${p.area ? `${p.area.toFixed(2)} ${p.areaUnit}` : ''} · ${p.landUseGroup || ''}`,
+          `Parcel ${p.parcelId || p.handle || 'N/A'} · Assessed: ${p.assessedTotal ? formatCurrency(p.assessedTotal) : 'N/A'} · ${p.landAreaSqft ? `${p.landAreaSqft.toLocaleString('en-US')} sq ft lot` : ''} · ${p.yearBuilt ? `built ${p.yearBuilt}` : (p.vacantLot ? 'vacant lot' : '')}`,
           104
         ),
         MX + 22,
         botY + 144
       );
     }
-    else if (model.templateId === 'crime-safety' && model.extras?.municipalCrime) {
-      const mc = model.extras.municipalCrime;
-      const patrol = mc.isUnincorporated && model.extras?.bcsoPatrol?.isPrimary
-        ? ` · Pct ${model.extras.bcsoPatrol.district}`
+    else if (model.templateId === 'crime-safety' && model.extras?.cityCrime) {
+      const mc = model.extras.cityCrime;
+      const patrol = model.extras?.policeDistrict?.district
+        ? ` · SLMPD District ${model.extras.policeDistrict.district}`
         : '';
-      const partialNote = mc.monthsReported && mc.monthsReported < 12 ? ` (${mc.monthsReported} mo partial)` : '';
       const bannerParts = [
-        `${mc.municipality} (${mc.agencyLabel || mc.agencyName || 'Agency'})${patrol}`,
-        mc.ratePer100k !== null && mc.ratePer100k !== undefined
-          ? `${mc.year || 2025} Rate: ${mc.ratePer100k.toLocaleString('en-US', { maximumFractionDigits: 1 })}/100k${partialNote}`
-          : null,
-        mc.offenses !== null && mc.offenses !== undefined ? `${mc.offenses.toLocaleString('en-US')} offenses` : null,
-        mc.clearancePct !== null && mc.clearancePct !== undefined ? `${mc.clearancePct.toFixed(1)}% cleared` : null
+        `${mc.scope}${patrol}`,
+        `${mc.total.toLocaleString('en-US')} incidents in ${mc.windowMonths} months within 1/2 mi`,
+        mc.violent ? `${mc.violent.toLocaleString('en-US')} against persons` : null,
+        mc.firearmInvolved ? `${mc.firearmInvolved.toLocaleString('en-US')} firearm-involved` : null
       ].filter(Boolean);
       setFill(doc, BRAND.clayTint);
       doc.roundedRect(MX + 14, botY + 126, CONTENT_W - 28, 30, 4, 4, 'F');
@@ -566,239 +563,271 @@ function getPage2DirectoryColumns(model) {
   const ex = model.extras || {};
   if (model.templateId === 'real-estate') {
     const p = ex.parcel;
-    const fmr = ex.hudFmr;
+    const rent = ex.rentMarket;
     const bb = ex.broadband;
+    const mva = ex.mva;
     const leftRows = [
       {
-        label: 'BCAD Parcel & Market Value',
+        label: 'Assessor Parcel & Assessed Value',
         value: p
-          ? `Prop ${p.propId || 'N/A'} · ${p.marketValue ? formatCurrency(p.marketValue) : 'N/A'}${p.taxYear ? ` (${p.taxYear})` : ''}`
+          ? `${p.parcelId || p.handle || 'N/A'} · ${p.assessedTotal ? formatCurrency(p.assessedTotal) : 'N/A'}${p.ownerOccupied ? ' (owner-occupied)' : ''}`
           : 'Not mapped',
         bold: true
       },
       {
-        label: 'Acreage & Land Use',
-        value: p ? `${p.area ? `${p.area.toFixed(2)} ${p.areaUnit}` : 'N/A'} · ${p.landUseGroup || p.landUseCode || 'Unclassified'}` : 'Not mapped'
+        label: 'Lot Size, Year Built & Zoning',
+        value: p
+          ? `${p.landAreaSqft ? `${p.landAreaSqft.toLocaleString('en-US')} sq ft` : 'N/A'} · ${p.yearBuilt ? `built ${p.yearBuilt}` : (p.vacantLot ? 'vacant lot' : 'year built N/A')} · Zoning ${p.zoningCode || model.zoning.code}`
+          : 'Not mapped'
       },
       {
         label: 'Historic District Review',
-        value: model.civicDirectory.find(r => r.label === 'Historic District')?.value || 'None designated'
+        value: ex.historic?.district
+          ? `${ex.historic.district.name} (${ex.historic.district.designation || 'designated'})${ex.historic.landmarksWithinQuarterMi ? ` · ${ex.historic.landmarksWithinQuarterMi} landmarks <1/4 mi` : ''}`
+          : (model.civicDirectory.find(r => r.label === 'Historic District')?.value || 'None designated')
       },
       {
-        label: `HUD Fair Market Rents${fmr?.zip ? ` (ZIP ${fmr.zip})` : ''}`,
-        value: fmr
-          ? `0BR ${formatCurrency(fmr.br0) || 'N/A'} · 1BR ${formatCurrency(fmr.br1) || 'N/A'} · 2BR ${formatCurrency(fmr.br2) || 'N/A'} · 3BR ${formatCurrency(fmr.br3) || 'N/A'} · 4BR ${formatCurrency(fmr.br4) || 'N/A'}`
+        label: 'ACS Rents & Tenure (block group)',
+        value: rent
+          ? `${rent.medianRent ? `${formatCurrency(rent.medianRent)}/mo median rent` : 'rent N/A'} · ${rent.pctRentBurdened !== null ? `${Math.round(rent.pctRentBurdened)}% rent-burdened` : ''} · ${rent.pctOwnerOccupied !== null ? `${Math.round(rent.pctOwnerOccupied)}% owner-occupied` : ''}`
           : 'Unavailable'
       },
       {
-        label: 'FCC Fiber & Broadband',
+        label: 'Household Connectivity (ACS)',
         value: bb
-          ? `${bb.fiberPct !== null ? `${Math.round(bb.fiberPct)}% fiber` : 'N/A'} · ${bb.servedPct !== null ? `${Math.round(bb.servedPct)}% served` : ''} · ${bb.providers || 0} providers`
+          ? `${bb.pctNoInternet !== null ? `${Math.round(bb.pctNoInternet)}% no internet` : 'N/A'} · ${bb.pctNoComputer !== null ? `${Math.round(bb.pctNoComputer)}% no computer` : ''}${bb.tier ? ` · ${bb.tier}` : ''}`
           : 'Unavailable'
       }
     ];
-    const schools = (ex.teaSchools || []).slice(0, 4);
+    const schools = (ex.schools || []).slice(0, 4);
     const rightRows = [
       {
-        label: 'Assigned School District',
-        value: model.civicDirectory.find(r => r.label === 'School District')?.value || 'Not mapped',
+        label: 'Market Value Analysis Cluster',
+        value: mva
+          ? `Cluster ${mva.cluster}${mva.medianSalePrice ? ` · ${formatCurrency(mva.medianSalePrice)} median sale` : ''}${mva.pctVacantBuildings !== null ? ` · ${mva.pctVacantBuildings}% vacant buildings` : ''}`
+          : 'Not mapped',
         bold: true
       },
       ...(schools.length > 0
         ? schools.map(s => ({
-            label: `TEA Rating ${s.rating}${s.score ? ` (${s.score})` : ''} · ${s.miles} mi`,
-            value: `${s.name} — ${s.type || 'Campus'}${s.grades ? ` (${s.grades})` : ''}`
+            label: `${s.system || 'School'} · ${s.miles} mi`,
+            value: `${s.name}${s.address ? ` — ${s.address}` : ''}`
           }))
-        : [{ label: 'Nearby TEA Campuses', value: 'No rated campuses found within 5 miles.' }])
+        : [{ label: 'Nearby Schools', value: 'No schools found within 3 miles.' }])
     ];
     return {
-      leftTitle: 'Parcel Appraisal, Rents & Fiber',
+      leftTitle: 'Parcel, Rents & Connectivity',
       leftRows,
-      rightTitle: 'School District & TEA A-F Ratings',
+      rightTitle: 'Market Value Analysis & Nearby Schools',
       rightRows
     };
   }
 
   if (model.templateId === 'land-survey') {
-    const sf = ex.soilFull;
-    const geo = ex.geology;
-    const hab = ex.habitat;
-    const wet = ex.wetlands;
-    const dams = ex.dams;
+    const block = ex.cityBlock;
+    const lu = ex.landUse;
+    const lead = ex.leadLines;
+    const fc = ex.floodControls;
+    const inc = ex.incentives;
+    const p = ex.parcel;
     return {
-      leftTitle: 'USDA SSURGO Geotechnical Engineering',
+      leftTitle: 'Parcel, Block & Plan Designations',
       leftRows: [
-        { label: 'Soil Map Unit', value: sf?.name || model.risks.soil.displayName || 'Not mapped', bold: true },
-        { label: 'Drainage & Hydrologic Group', value: `${sf?.drainage || 'N/A'} · Group ${sf?.hydroGroup || 'N/A'}` },
-        { label: 'Dwellings Without Basements', value: sf?.dwellingNoBasement || model.risks.soil.word },
-        { label: 'Concrete & Steel Corrosion', value: `Concrete: ${sf?.corrosionConcrete || 'N/A'} · Steel: ${sf?.corrosionSteel || 'N/A'}` },
-        { label: 'Taxonomy & Flooding Freq.', value: `${sf?.taxOrder || 'N/A'} · Surface flood: ${sf?.floodFreq || 'None'}` }
-      ],
-      rightTitle: 'Geology, Karst, Habitat, Wetlands & Dams',
-      rightRows: [
         {
-          label: 'USGS Geologic Formation',
-          value: geo?.unitName
-            ? `${geo.unitCode ? `${geo.unitCode} - ` : ''}${geo.unitName}${geo.period ? ` (${geo.period})` : ''}`
-            : 'Not mapped',
+          label: 'Assessor Parcel',
+          value: p ? `${p.parcelId || p.handle || 'N/A'}${p.siteAddr ? ` · ${p.siteAddr}` : ''}` : 'Not mapped',
           bold: true
         },
         {
-          label: 'Karst & Fault Proximity',
-          value: `${geo?.nearestKarst ? `Karst ${geo.nearestKarst.miles} mi` : 'No karst <5 mi'} · ${geo?.nearestFault ? `Fault ${geo.nearestFault.miles} mi` : 'No fault <5 mi'}`
+          label: 'City Block & Census Tract',
+          value: block
+            ? `Block ${block.block || 'N/A'}${block.censusTract ? ` · Tract ${block.censusTract}` : ''}${block.onFloodBlock ? ' · flood block' : ''}`
+            : 'Not mapped'
+        },
+        { label: 'Zoning District', value: `${model.zoning.code} · ${model.zoning.name}` },
+        {
+          label: 'Strategic Land Use (SLUP)',
+          value: lu ? `${lu.code} - ${lu.name}${lu.status ? ` (${lu.status})` : ''}` : 'No SLUP designation here'
         },
         {
-          label: 'USFWS Critical Habitat',
-          value: hab?.onSite ? `ON SITE: ${hab.onSite}` : (hab?.nearest ? `Nearest: ${hab.nearest.name} (${hab.nearest.miles} mi)` : 'None <10 mi')
+          label: 'Ward & Police District',
+          value: block
+            ? `${block.ward ? `Ward ${block.ward}` : 'Ward N/A'}${block.policeDistrict ? ` · SLMPD District ${block.policeDistrict}` : ''}`
+            : (model.civicDirectory.find(r => r.label === 'Ward (Board of Aldermen)')?.value || 'Not mapped')
+        }
+      ],
+      rightTitle: 'Floodplain, Flood Controls, Lead Lines & Incentives',
+      rightRows: [
+        {
+          label: 'Floodplain Designation',
+          value: `${model.risks.flood.code} (${model.risks.flood.word})`,
+          bold: true
         },
         {
-          label: 'USFWS Wetlands (1/2 mi)',
-          value: wet?.countWithinHalfMi > 0
-            ? `${wet.countWithinHalfMi} wetland(s) within 1/2 mi · Nearest: ${wet.nearest?.type || 'Wetland'} (${wet.nearest?.miles} mi)`
-            : 'No NWI wetlands within 1/2 mile'
+          label: 'Flood Control Structures',
+          value: fc?.nearest?.length > 0
+            ? `${fc.within1MiCount} within 1 mi · nearest ${fc.nearest[0].name} (${fc.nearest[0].miles} mi)`
+            : 'None within 6 miles'
         },
         {
-          label: 'USACE Regulated Dams',
-          value: dams?.nearest?.length > 0
-            ? `${dams.nearest[0].name} (${dams.nearest[0].hazard || 'N/A'} hazard, ${dams.nearest[0].miles} mi)`
-            : 'None mapped nearby'
+          label: 'Lead Service Lines (1/4 mi)',
+          value: lead
+            ? `${lead.total} records · ${lead.lead} lead · ${lead.galvanized} galvanized · ${lead.unknown} unknown`
+            : 'No inventory records within 1/4 mile'
+        },
+        {
+          label: 'On-Site Service Line Material',
+          value: lead?.nearest
+            ? `City side: ${lead.nearest.citySide} · Owner side: ${lead.nearest.ownerSide}`
+            : 'Not inventoried'
+        },
+        {
+          label: 'Incentive & Special Districts',
+          value: inc?.districts?.length > 0
+            ? `${inc.districts.map(d => `${d.kind}: ${d.name}`).join(' · ')}${inc.abatedWithinQuarterMi ? ` · ${inc.abatedWithinQuarterMi} abated parcels <1/4 mi` : ''}`
+            : (inc?.abatedWithinQuarterMi ? `${inc.abatedWithinQuarterMi} tax-abated parcels within 1/4 mi` : 'None at this coordinate')
         }
       ]
     };
   }
 
-  if (model.templateId === 'agriculture') {
-    const nrcsDam = ex.dams?.nearestNrcs?.[0] || ex.dams?.nearest?.[0];
-    const food = ex.foodAccess;
-    const snap = ex.snapMarkets;
+  if (model.templateId === 'environment') {
+    const lu = ex.landUse;
+    const holc = ex.holcArea;
+    const eq = ex.tractEquity;
+    const food = ex.foodRetail;
+    const fc = ex.floodControls;
+    const lead = ex.leadLines;
     return {
-      leftTitle: 'Water Resources, Watersheds & Quality',
+      leftTitle: 'Land Use, Floodplain & Flood Controls',
       leftRows: [
-        { label: 'NOAA Storm Surge Zone', value: `${(model.risks.stormSurge || model.risks.aquifer).short} (${(model.risks.stormSurge || model.risks.aquifer).word})`, bold: true },
         {
-          label: 'Nearest Water Station',
-          value: ex.eaaWells?.length > 0 ? `${ex.eaaWells[0].name} (${ex.eaaWells[0].type}, ${ex.eaaWells[0].miles} mi)` : 'None within 8 mi'
+          label: 'Strategic Land Use (SLUP)',
+          value: lu ? `${lu.code} - ${lu.name}${lu.acres ? ` · ${lu.acres.toFixed(1)} acres` : ''}` : 'No SLUP designation here',
+          bold: true
+        },
+        { label: 'Floodplain Designation', value: `${model.risks.flood.code} (${model.risks.flood.word})` },
+        {
+          label: 'Flood Control Structures',
+          value: fc?.nearest?.length > 0
+            ? `${fc.nearest[0].name}${fc.nearest[0].type ? ` (${fc.nearest[0].type})` : ''} · ${fc.nearest[0].miles} mi`
+            : 'None within 6 miles'
         },
         {
-          label: 'Basin & HUC-12 Watershed',
-          value: ex.watersheds
-            ? `${ex.watersheds.saraBasin || 'Lower Rio Grande'}${ex.watersheds.huc12Name || ex.watersheds.huc12 ? ` · ${[ex.watersheds.huc12Name, ex.watersheds.huc12 ? `(${ex.watersheds.huc12})` : ''].filter(Boolean).join(' ')}` : ''}`
-            : 'Not mapped'
+          label: 'Lead Service Lines (1/4 mi)',
+          value: lead ? `${lead.lead} lead · ${lead.unknown} unknown of ${lead.total} records` : 'No inventory records nearby'
         },
-        {
-          label: 'TCEQ Water Quality Station',
-          value: ex.waterQuality?.length > 0
-            ? `${ex.waterQuality[0].name} (${ex.waterQuality[0].miles} mi)${ex.waterQuality[0].ecoli !== null ? ` · E. coli ${ex.waterQuality[0].ecoli}` : ''}`
-            : 'Not mapped'
-        },
-        { label: 'FEMA Floodplain', value: `${model.risks.flood.code} (${model.risks.flood.word})` }
+        { label: 'Land Cover & Canopy', value: 'Open Overture land cover on 314maps', url: IMAGERY_CATALOG_LINKS.landCover.url }
       ],
-      rightTitle: 'Habitat, Food Access & Imagery Links',
+      rightTitle: 'Redlining Legacy, Equity & Food Access',
       rightRows: [
         {
-          label: 'USACE / IBWC Structure',
-          value: nrcsDam ? `${nrcsDam.name} (${nrcsDam.isNrcs ? 'NRCS' : nrcsDam.purpose || 'USACE'}, ${nrcsDam.miles} mi)` : 'None mapped nearby',
+          label: '1930s HOLC Residential Security Grade',
+          value: holc
+            ? `${holc.grade ? `Grade ${holc.grade}` : 'Ungraded'}${holc.category ? ` · ${holc.category}` : ''}${holc.areaLabel ? ` (area ${holc.areaLabel})` : ''}`
+            : 'Outside the 1930s HOLC map',
           bold: true
         },
         {
-          label: 'USDA Food Access Tract',
-          value: food ? `${food.category || 'Standard'}${food.povertyRate !== null ? ` · ${food.povertyRate.toFixed(1)}% poverty` : ''}` : 'Unavailable'
+          label: 'Block-Group Equity Profile',
+          value: eq
+            ? `${eq.category}${eq.povertyRate !== null ? ` · ${eq.povertyRate.toFixed(1)}% poverty` : ''}${eq.pctSnap !== null ? ` · ${Math.round(eq.pctSnap)}% SNAP` : ''}`
+            : 'Unavailable'
         },
         {
-          label: 'Nearest Farmers Market / SNAP',
-          value: snap?.farmersMarkets?.length > 0
-            ? `${snap.farmersMarkets[0].name} (${snap.farmersMarkets[0].miles} mi) · ${snap.snapWithin2Mi} SNAP sites <2 mi`
-            : `${snap?.snapWithin2Mi ?? 0} SNAP retailers within 2 miles`
+          label: 'Households Without a Vehicle',
+          value: eq?.pctNoVehicle !== null && eq?.pctNoVehicle !== undefined
+            ? `${Math.round(eq.pctNoVehicle)}% of households`
+            : 'Unavailable'
         },
         {
-          label: 'USDA 2024 Cropland (30m)',
-          value: 'Open 30m Cropland Data Layer map on 956maps',
-          url: IMAGERY_CATALOG_LINKS.cropland.url
+          label: 'Nearest Grocery (Overture Places)',
+          value: food?.groceries?.length > 0
+            ? `${food.groceries[0].name} (${food.groceries[0].miles} mi) · ${food.groceryWithinHalfMi} within 1/2 mi`
+            : `${food?.groceryWithinHalfMi ?? 0} grocery stores within 1/2 mile`
         },
         {
-          label: 'TxGIO 2024 NAIP Aerial Imagery',
-          value: 'Open 2024 NAIP aerial imagery on 956maps',
-          url: IMAGERY_CATALOG_LINKS.naip.url
+          label: 'City Tree Planting Sites',
+          value: 'Open the city tree inventory on 314maps',
+          url: IMAGERY_CATALOG_LINKS.cityTrees.url
         }
       ]
     };
   }
 
   if (model.templateId === 'crime-safety') {
-    const cr = ex.severeCrashes;
-    const mc = ex.municipalCrime;
-    const bp = ex.bcsoPatrol;
-    const sapdSub = model.civicDirectory.find(r => r.label === 'Police Substation')?.value || 'County / suburban';
+    const mc = ex.cityCrime;
+    const pd = ex.policeDistrict;
+    const tornado = ex.tornado2025;
+    const siren = ex.nearestSiren;
     const jurisdictionValue = mc
+      ? [mc.scope, mc.agencyLabel, pd?.district ? `District ${pd.district}` : null].filter(Boolean).join(' · ')
+      : (model.civicDirectory.find(r => r.label === 'Law Enforcement Agency')?.value || 'SLMPD');
+    const crimeRateValue = mc
       ? [
-          mc.municipality,
-          mc.agencyLabel || mc.agencyName,
-          mc.isUnincorporated && bp?.isPrimary
-            ? `Precinct ${bp.district}`
-            : (mc.isSanAntonio && !/suburban/i.test(sapdSub) ? sapdSub : null)
-        ].filter(Boolean).join(' · ')
-      : sapdSub;
-    const partialNote = mc?.monthsReported && mc.monthsReported < 12 ? ` (${mc.monthsReported} mo partial)` : '';
-    const muniRateValue = mc
-      ? [
-          mc.ratePer100k !== null && mc.ratePer100k !== undefined
-            ? `${mc.ratePer100k.toLocaleString('en-US', { maximumFractionDigits: 1 })} per 100k${partialNote}`
-            : null,
-          mc.offenses !== null && mc.offenses !== undefined ? `${mc.offenses.toLocaleString('en-US')} offenses` : null,
-          mc.clearancePct !== null && mc.clearancePct !== undefined ? `${mc.clearancePct.toFixed(1)}% cleared` : null,
-          mc.tcoleStops !== null && mc.tcoleStops !== undefined ? `${mc.tcoleStops.toLocaleString('en-US')} TCOLE stops` : null
+          `${mc.total.toLocaleString('en-US')} incidents · last ${mc.windowMonths} months within 1/2 mi`,
+          mc.violent ? `${mc.violent.toLocaleString('en-US')} against persons` : null,
+          mc.property ? `${mc.property.toLocaleString('en-US')} against property` : null,
+          mc.firearmInvolved ? `${mc.firearmInvolved.toLocaleString('en-US')} firearm-involved` : null
         ].filter(Boolean).join(' · ')
       : null;
 
     return {
-      leftTitle: 'Emergency Response & Policing',
+      leftTitle: 'Policing, Warning Sirens & Registry',
       leftRows: [
-        { label: mc ? 'Policing Jurisdiction & Agency' : 'Law Enforcement Agency', value: jurisdictionValue, bold: true },
-        { label: 'Nearest Fire Station', value: model.civicDirectory.find(r => r.label === 'Nearest Fire Station')?.value || 'Not mapped' },
+        { label: mc ? 'Policing Jurisdiction & District' : 'Law Enforcement Agency', value: jurisdictionValue, bold: true },
         {
-          label: 'Nearest Hospital / EMS',
-          value: model.civicDirectory.find(r => r.label === 'Nearest Hospital / EMS')?.value || 'Not mapped'
+          label: 'Nearest Outdoor Warning Siren',
+          value: siren
+            ? `${siren.address || siren.name} · ${siren.miles} mi${siren.working ? ' (reported working)' : ''}`
+            : 'None within 5 miles'
         },
         {
-          label: 'Hurricane Evacuation Corridor',
-          value: model.civicDirectory.find(r => r.label === 'Hurricane Evacuation')?.value || 'US 77 / I-69E, I-2, SH 100'
+          label: '2025 Tornado Damage (1/2 mi)',
+          value: tornado
+            ? `${tornado.total} survey point(s) · worst ${tornado.worstEfScale || 'N/A'}${tornado.maxWindMph ? ` · ${tornado.maxWindMph} mph` : ''}`
+            : 'No 2025 tornado damage survey points within 1/2 mile'
         },
         {
-          label: 'Texas DPS Sex Offender Registry',
-          value: 'Open official Texas DPS Public Registry',
-          url: DPS_SEX_OFFENDER_URL
+          label: 'Vacancy & Land Bank (1/4 mi)',
+          value: ex.vacancyArea
+            ? `${ex.vacancyArea.total} flagged parcels · ${ex.vacancyArea.vacantBuildings} vacant buildings · ${ex.landBank?.total ?? 0} LRA`
+            : 'No vacancy records within 1/4 mile'
+        },
+        {
+          label: 'Missouri Sex Offender Registry',
+          value: 'Open the official Missouri State Highway Patrol registry',
+          url: SEX_OFFENDER_REGISTRY_URL
         }
       ],
-      rightTitle: 'Municipal Crime Rates, Stops & Crashes',
+      rightTitle: 'SLMPD Incidents, 311 Response & Civic',
       rightRows: [
-        ...(muniRateValue
-          ? [{
-              label: `${mc.year || 2025} Crime Rate (${mc.municipality} · TX DPS)`,
-              value: muniRateValue,
-              bold: true
-            }]
+        ...(crimeRateValue
+          ? [{ label: 'SLMPD NIBRS Incidents (1/2 mi)', value: crimeRateValue, bold: true }]
           : []),
         {
-          label: 'TCOLE Traffic Stops',
-          value: ex.bcso30d ? `${ex.bcso30d.total1Mi.toLocaleString('en-US')} county records` : 'See agency statistics',
-          bold: !muniRateValue
+          label: 'CSB 311 Requests (1/4 mi)',
+          value: ex.csb311
+            ? `${ex.csb311.total.toLocaleString('en-US')} in ${ex.csb311.windowMonths} months · ${ex.csb311.open} still open${ex.csb311.medianDaysToClose !== null ? ` · ${ex.csb311.medianDaysToClose} days avg to close` : ''}`
+            : 'No 311 requests within 1/4 mile',
+          bold: !crimeRateValue
         },
         {
-          label: 'TxDOT Severe Crashes (1/2 mi)',
-          value: cr ? `${cr.totalHalfMi} crashes · ${cr.fatal} fatal · ${cr.serious} serious · ${cr.pedOrBike} ped/bike` : 'Unavailable'
+          label: 'Ward (Board of Aldermen)',
+          value: model.civicDirectory.find(r => r.label === 'Ward (Board of Aldermen)')?.value || 'Not mapped'
         },
-        { label: 'Municipality / Jurisdiction', value: model.civicDirectory[0]?.value || 'Cameron County' },
-        { label: 'ZIP Code', value: model.civicDirectory[4]?.value || 'Not mapped' }
+        { label: 'Neighborhood', value: model.civicDirectory.find(r => r.label === 'Neighborhood')?.value || 'Not mapped' },
+        { label: 'ZIP Code', value: model.civicDirectory.find(r => r.label === 'ZIP Code')?.value || 'Not mapped' }
       ].slice(0, 5)
     };
   }
 
-  // Overview: all 10 Civic Directory & Nearby Services rows
+  // Overview: the full Civic Directory, split across two columns
   return {
     leftTitle: 'Civic Directory & Governance',
-    leftRows: model.civicDirectory.slice(0, 5),
-    rightTitle: 'Equity, Safety & Nearby Services',
-    rightRows: model.civicDirectory.slice(5, 10)
+    leftRows: model.civicDirectory.slice(0, 6),
+    rightTitle: 'Equity, History & Nearby Services',
+    rightRows: model.civicDirectory.slice(6, 11)
   };
 }
 
@@ -812,7 +841,7 @@ function renderPage2(doc, model) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   setText(doc, BRAND.clay);
-  doc.text(safe(`956MAPS · ${model.template.badge}`), MX, 25);
+  doc.text(safe(`314MAPS · ${model.template.badge}`), MX, 25);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
@@ -852,129 +881,82 @@ function renderPage2(doc, model) {
 
   if (model.templateId === 'crime-safety') {
     const ex = model.extras || {};
-    const mc = ex.municipalCrime;
+    const mc = ex.cityCrime;
     const gap = 10;
     const cw = (CONTENT_W - gap * 2) / 3;
-    const useMunicipalBars = Boolean(mc && !mc.isSanAntonio);
-    if (useMunicipalBars) {
-      const partialNote = mc.monthsReported && mc.monthsReported < 12 ? ` · ${mc.monthsReported} mo partial` : '';
-      drawBarColumn(doc, {
-        title: `${mc.year || 2025} DPS Offenses (${mc.municipality})`,
-        windowLabel: `${mc.agencyLabel || mc.agencyName || 'Texas DPS UCR'}${partialNote}`,
-        total: mc.offenses || 0,
-        totalDetail: mc.ratePer100k !== null && mc.ratePer100k !== undefined
-          ? `${Math.round(mc.ratePer100k).toLocaleString('en-US')}/100k`
-          : '',
-        items: mc.offenseItems || [],
-        other: mc.offenseOther || 0,
-        x: MX,
-        y: actY,
-        w: cw,
-        h: actH,
-        accent: BRAND.clay,
-        emptyNote: 'No 2025 index offense breakdown reported.'
-      });
-      drawBarColumn(doc, {
-        title: 'TxDOT Severe Crashes (1/2 mi)',
-        windowLabel: ex.severeCrashes?.windowLabel || 'TxDOT CRIS · fatal/serious',
-        total: ex.severeCrashes?.totalHalfMi || 0,
-        totalDetail: ex.severeCrashes ? `${ex.severeCrashes.fatal} fatal · ${ex.severeCrashes.serious} ser.` : '',
-        items: ex.severeCrashes?.topRoads || [],
-        other: ex.severeCrashes?.otherRoads || 0,
-        x: MX + cw + gap,
-        y: actY,
-        w: cw,
-        h: actH,
-        accent: BRAND.teal,
-        emptyNote: 'No fatal or serious crashes within 1/2 mile.'
-      });
-      drawBarColumn(doc, {
-        title: 'Countywide Safety Activity',
-        windowLabel: ex.bcso30d?.windowLabel || 'Cameron County records',
-        total: ex.bcso30d?.total1Mi || 0,
-        totalDetail: '',
-        items: ex.bcso30d?.items || [],
-        other: ex.bcso30d?.other || 0,
-        x: MX + (cw + gap) * 2,
-        y: actY,
-        w: cw,
-        h: actH,
-        accent: '#5A7D68',
-        emptyNote: 'No nearby county incident points mapped.'
-      });
-    }
-    else {
-      drawBarColumn(doc, {
-        title: 'Local Calls (1/4 mi)',
-        windowLabel: model.activity.police?.windowLabel || 'Municipal feed',
-        total: model.activity.police?.total || 0,
-        items: model.activity.police?.items || [],
-        other: model.activity.police?.other || 0,
-        x: MX,
-        y: actY,
-        w: cw,
-        h: actH,
-        accent: BRAND.clay,
-        emptyNote: `Local call feeds vary by city across Cameron County (${model.activity.suburbanCity}).`
-      });
-      drawBarColumn(doc, {
-        title: `FBI NIBRS Offenses${ex.sapdOffenses?.zip ? ` (${ex.sapdOffenses.zip})` : ''}`,
-        windowLabel: ex.sapdOffenses?.windowLabel || 'Agency NIBRS history',
-        total: ex.sapdOffenses?.total || 0,
-        items: ex.sapdOffenses?.items || [],
-        other: ex.sapdOffenses?.other || 0,
-        x: MX + cw + gap,
-        y: actY,
-        w: cw,
-        h: actH,
-        accent: BRAND.teal,
-        emptyNote: 'No NIBRS offense breakdown mapped for this area.'
-      });
-      drawBarColumn(doc, {
-        title: 'TxDOT Crashes (1/2 mi)',
-        windowLabel: ex.severeCrashes?.windowLabel || 'TxDOT CRIS · fatal/serious',
-        total: ex.severeCrashes?.totalHalfMi || 0,
-        totalDetail: ex.severeCrashes ? `${ex.severeCrashes.fatal} fatal · ${ex.severeCrashes.serious} ser.` : '',
-        items: ex.severeCrashes?.topRoads || [],
-        other: ex.severeCrashes?.otherRoads || 0,
-        x: MX + (cw + gap) * 2,
-        y: actY,
-        w: cw,
-        h: actH,
-        accent: '#5A7D68',
-        emptyNote: 'No fatal or serious crashes within 1/2 mile.'
-      });
-    }
+    drawBarColumn(doc, {
+      title: 'SLMPD Incidents (1/2 mi)',
+      windowLabel: mc ? `last ${mc.windowMonths} months · NIBRS category` : 'SLMPD NIBRS incidents',
+      total: mc?.total || 0,
+      totalDetail: mc?.firearmInvolved ? `${mc.firearmInvolved} firearm` : '',
+      items: mc?.offenseItems || [],
+      other: mc?.offenseOther || 0,
+      x: MX,
+      y: actY,
+      w: cw,
+      h: actH,
+      accent: BRAND.clay,
+      emptyNote: 'No SLMPD incidents recorded within 1/2 mile in the last 12 months.'
+    });
+    drawBarColumn(doc, {
+      title: 'Offenses by Type (3 yr)',
+      windowLabel: ex.crimeOffenses?.windowLabel || 'SLMPD offense history · 1/2 mi',
+      total: ex.crimeOffenses?.total || 0,
+      items: ex.crimeOffenses?.items || [],
+      other: ex.crimeOffenses?.other || 0,
+      x: MX + cw + gap,
+      y: actY,
+      w: cw,
+      h: actH,
+      accent: BRAND.teal,
+      emptyNote: 'No offence breakdown mapped within 1/2 mile.'
+    });
+    drawBarColumn(doc, {
+      title: 'CSB 311 Requests (1/4 mi)',
+      windowLabel: ex.csb311?.windowLabel || 'last 12 months · 1/4 mi',
+      total: ex.csb311?.total || 0,
+      totalDetail: ex.csb311?.open ? `${ex.csb311.open} still open` : '',
+      items: ex.csb311?.items || [],
+      other: ex.csb311?.other || 0,
+      x: MX + (cw + gap) * 2,
+      y: actY,
+      w: cw,
+      h: actH,
+      accent: '#5A7D68',
+      emptyNote: 'No CSB 311 service requests within 1/4 mile.'
+    });
   }
   else if (model.templateId === 'land-survey') {
     const ex = model.extras || {};
-    const lomrRows = (ex.lomr?.nearest || []).map(l => ({
-      label: `FEMA LOMR ${l.caseNo} · ${l.miles} mi`,
-      value: `${l.source || 'Revision'} (Effective ${l.effDate || l.year || 'N/A'})`
+    const controlRows = (ex.floodControls?.nearest || []).map(c => ({
+      label: `Flood control · ${c.miles} mi`,
+      value: `${c.name}${c.reach ? ` (reach ${c.reach})` : ''}${c.floodStageFt ? ` · closes at ${c.floodStageFt} ft` : ''}`
     }));
-    const wellRows = (ex.eaaWells || []).slice(0, 2).map(w => ({
-      label: `Water Station · ${w.miles} mi`,
-      value: `${w.name}${w.zone ? ` (${w.zone})` : ''}`
-    }));
-    const damRows = (ex.dams?.nearest || []).map(d => ({
-      label: `USACE / IBWC · ${d.miles} mi`,
-      value: `${d.name}${d.stream ? ` on ${d.stream}` : ''} · ${d.hazard || 'N/A'} hazard`
+    const leadRows = ex.leadLines?.nearest
+      ? [{
+        label: `Service line · ${ex.leadLines.nearest.miles} mi`,
+        value: `${ex.leadLines.nearest.address || 'Nearest record'} — city side ${ex.leadLines.nearest.citySide}, owner side ${ex.leadLines.nearest.ownerSide}`
+      }]
+      : [];
+    const incentiveRows = (ex.incentives?.districts || []).map(d => ({
+      label: `${d.kind} district`,
+      value: `${d.name}${d.detail ? ` (${d.detail})` : ''}`
     }));
     drawDirectoryColumn(doc, {
-      title: 'Nearby Flood Revisions & Water Stations',
-      rows: [...lomrRows, ...wellRows].slice(0, 5).length > 0
-        ? [...lomrRows, ...wellRows].slice(0, 5)
-        : [{ label: 'Hydrology', value: 'No LOMR revisions within 1 mi or water stations within 8 mi.' }],
+      title: 'Nearby Flood Controls & Service Lines',
+      rows: [...controlRows, ...leadRows].slice(0, 5).length > 0
+        ? [...controlRows, ...leadRows].slice(0, 5)
+        : [{ label: 'Hydrology & utilities', value: 'No flood-control structures within 6 mi and no lead-line records within 1/4 mi.' }],
       x: MX,
       y: actY,
       w: colW,
       h: actH
     });
     drawDirectoryColumn(doc, {
-      title: 'Nearby Levees, Dams & Reference',
+      title: 'Incentive Districts & Reference',
       rows: [
-        ...damRows,
-        { label: 'Municipality / Jurisdiction', value: model.civicDirectory[0]?.value || 'Cameron County' },
+        ...incentiveRows,
+        { label: 'Municipality / Jurisdiction', value: model.civicDirectory[0]?.value || 'City of St. Louis' },
         { label: 'Zoning District', value: `${model.zoning.code} · ${model.zoning.name}` }
       ].slice(0, 5),
       x: MX + colW + colGap,
@@ -983,34 +965,36 @@ function renderPage2(doc, model) {
       h: actH
     });
   }
-  else if (model.templateId === 'agriculture') {
-    const snap = model.extras?.snapMarkets;
+  else if (model.templateId === 'environment') {
+    const food = model.extras?.foodRetail;
     const mRows = [
-      ...(snap?.farmersMarkets || []).map(m => ({
-        label: `Farmers Market · ${m.miles} mi`,
-        value: `${m.name}${m.address ? ` - ${m.address}` : ''}`
+      ...(food?.groceries || []).map(m => ({
+        label: `Grocery · ${m.miles} mi`,
+        value: `${m.name}${m.type ? ` — ${m.type}` : ''}`
       })),
-      ...(snap?.nearestRetailers || []).slice(0, Math.max(0, 5 - (snap?.farmersMarkets?.length || 0))).map(r => ({
-        label: `${r.type || 'SNAP Retailer'} · ${r.miles} mi`,
-        value: `${r.name}${r.address ? ` - ${r.address}` : ''}`
-      }))
+      ...(food?.nearestRetailers || [])
+        .slice(0, Math.max(0, 5 - (food?.groceries?.length || 0)))
+        .map(r => ({
+          label: `${r.type || 'Food retail'} · ${r.miles} mi`,
+          value: r.name
+        }))
     ];
     drawDirectoryColumn(doc, {
-      title: 'Nearby Farmers Markets & SNAP Access',
-      rows: mRows.length > 0 ? mRows.slice(0, 5) : [{ label: 'Markets', value: 'No farmers markets or SNAP retailers within 8 miles.' }],
+      title: 'Nearby Food Retail & Grocery Access',
+      rows: mRows.length > 0 ? mRows.slice(0, 5) : [{ label: 'Food access', value: 'No grocery or food retail recorded within 2 miles.' }],
       x: MX,
       y: actY,
       w: colW,
       h: actH
     });
     drawDirectoryColumn(doc, {
-      title: 'Local Civic & Parcel Context',
+      title: 'Local Civic & Land Context',
       rows: [
         model.civicDirectory[0],
         model.civicDirectory[1],
-        model.civicDirectory[4],
+        model.civicDirectory[2],
         { label: 'Zoning', value: `${model.zoning.code} · ${model.zoning.name}` },
-        { label: 'Nearest Water Quality Station', value: model.extras?.waterQuality?.[0]?.name || 'Not mapped' }
+        { label: 'Strategic Land Use', value: model.extras?.landUse ? `${model.extras.landUse.code} - ${model.extras.landUse.name}` : 'Not mapped' }
       ],
       x: MX + colW + colGap,
       y: actY,
@@ -1025,7 +1009,7 @@ function renderPage2(doc, model) {
     doc.setFontSize(11.5);
     setText(doc, BRAND.ink);
     const subLines = doc.splitTextToSize(
-      safe(`Municipal permits and local service feeds vary by city across Cameron County (${model.activity.suburbanCity}).`),
+      safe(`City service-request and crime records stop at the city line (${model.activity.suburbanCity} runs its own).`),
       CONTENT_W - 32
     );
     doc.text(subLines, MX + 16, actY + 48);
@@ -1034,7 +1018,7 @@ function renderPage2(doc, model) {
     doc.setFontSize(9.2);
     setText(doc, BRAND.inkSoft);
     const noteLines = doc.splitTextToSize(
-      safe('Countywide, state, and federal datasets — FEMA coastal & inland floodplains, NOAA hurricane storm surge, USDA SSURGO soils, CCAD parcels, colonias, and TxDOT severe crashes — cover all of Cameron County on 956maps.'),
+      safe('St. Louis County and federal datasets — municipal boundaries, county zoning for unincorporated areas, county flood hazard, 911 service zones, fire districts, county police patrol areas, and ACS demographics — cover the rest of the region on 314maps.'),
       CONTENT_W - 32
     );
     doc.text(noteLines, MX + 16, actY + 96);
@@ -1085,7 +1069,7 @@ function renderPage2(doc, model) {
   doc.setFontSize(7.6);
   setText(doc, BRAND.inkSoft);
   const srcLines = doc.splitTextToSize(
-    safe(srcSummary || 'Cameron County, TxGIO, FEMA, NOAA, USDA NRCS, USGS, and U.S. Census open data.'),
+    safe(srcSummary || 'City of St. Louis, St. Louis County, FEMA, CDC, Overture Maps, and U.S. Census open data.'),
     CONTENT_W - 28
   ).slice(0, 4);
   doc.text(srcLines, MX + 14, srcY + 31);
@@ -1094,7 +1078,7 @@ function renderPage2(doc, model) {
   doc.setFontSize(7.4);
   setText(doc, BRAND.muted);
   doc.text(
-    safe(`Queried client-side from open GeoParquet & PMTiles at ${model.coordsText}. Activity covers 1/4 mile (400 m).`),
+    safe(`Queried client-side from open GeoParquet & PMTiles at ${model.coordsText}. Nearby counts cover 150 m; template layers use 1/4 to 1/2 mile.`),
     MX + 14,
     srcY + 86
   );
@@ -1119,10 +1103,10 @@ export async function buildPdfBlob(model, visuals) {
   });
 
   doc.setProperties({
-    title: safe(`956maps ${model.template.title}: ${model.placeLabel}`),
+    title: safe(`314maps ${model.template.title}: ${model.placeLabel}`),
     subject: safe(`${model.template.title} - ${model.placeLabel}`),
-    author: 'Isaac Corley',
-    creator: '956maps'
+    author: 'Taylor Geospatial Engine',
+    creator: '314maps'
   });
 
   renderPage1(doc, model, visuals);
