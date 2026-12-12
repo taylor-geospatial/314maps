@@ -16,12 +16,13 @@ jobs:
     permissions:
       contents: write
     env:
-      # Production custom domain https://956maps.com/ (overridable via repo vars).
-      SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://956maps.com' }}
-      SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH || '/' }}
-      SB_pathPrefix: ${{ vars.SITE_BASE_PATH || '/' }}
+      # Org Pages custom domain https://research.taylorgeospatial.org/314maps/
+      # (github.io redirects there; overridable via repo vars).
+      SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://research.taylorgeospatial.org' }}
+      SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH || '/314maps/' }}
+      SB_pathPrefix: ${{ vars.SITE_BASE_PATH || '/314maps/' }}
       SB_historyMode: "hash"
-      CATALOG_BASE_URL: "https://data.source.coop/isaaccorley/956maps"
+      CATALOG_BASE_URL: ${{ vars.CATALOG_BASE_URL || 'https://data.source.coop/tge-labs/314maps' }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -31,8 +32,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: dist
-          cname: ${{ vars.CUSTOM_DOMAIN || '956maps.com' }}
           force_orphan: true
-          user_name: Isaac Corley
-          user_email: isaac.a.corley@gmail.com
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
           exclude_assets: 'report.html'
