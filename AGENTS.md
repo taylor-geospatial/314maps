@@ -41,10 +41,11 @@ Keep site-local changes isolated to these files so upstream `portolan-browser` c
 | `src/components/SaHome.vue`, `SaVoxelHero.vue`, `SaSearchBox.vue`, `SaLocationBriefing.vue`, `SaCategoryFilter.vue`, `SaDatasetRow.vue`, `SaCodeAccess.vue`, `maps/SaFeatureInspector.vue` | Home page (voxel hero, unified dataset + address search, live DuckDB-WASM briefing, Popular ranking, map/table filters, collapsed dev disclosure) and MapLibre click-to-inspect feature card |
 | `src/components/SaFooter.vue`, `SaSnapshotSources.vue` | Quiet attribution, last-updated date, official portal links/link columns, and the live-catalog snapshot source list |
 | `src/components/SaAgentQuestions.vue`, `SaNeighborhood3d.vue` | Cross-dataset question cards on the home page, and the 3D neighborhood diorama used from location briefings |
+| `src/components/SaRiskMeter.vue`, `SaCategoryBars.vue`, `SaCivicList.vue`, `SaZoningSummary.vue` | Briefing risk meters (Flood / Vacancy & blight / Redlining legacy), activity bar charts (311 requests, crime incidents), civic row list, and the zoning summary card |
 | `src/views/SaQuestionAnswer.vue` | Per-question static/agent answer page; must render question + agent prompt gracefully even with no answer JSON on disk |
 | `src/data/saAgentQuestions.js`, `saAgentQuestionsAll.js`, `saAnswerTeasers.js` | Featured + full St. Louis cross-dataset question set and home-page answer teaser stubs |
 | `public/answers/*.json` | Per-question generated answer payloads (optional; UI degrades gracefully when absent) |
-| `src/utils/saHome.js`, `saProjections.js`, `saConstants.js`, `saGeocoder.js`, `saDuckdb.js`, `saFeatureFormat.js`, `saStacClean.js`, `saVoxelRenderer.js`, `saNeighborhood3d.js`, `saShareUrl.js`, `saReportEnrich.js`, `saReportExport.js`, `saReportMeta.js`, `saReportPdf.js`, `saReportPptx.js`, `saQuestionMapStyle.js` | `index.json` hydration, Popular ranking, EPSG:26915/3857 projections, St. Louis city/region bounds checks, tiered geocoding, lazy DuckDB-WASM lookups, map attribute formatting, STAC sanitization, Canvas2D isometric voxel renderer, 3D neighborhood engine, share-URL state, and PDF/PPTX report export |
+| `src/utils/saHome.js`, `saProjections.js`, `saConstants.js`, `saGeocoder.js`, `saDuckdb.js`, `saPlainLanguage.js`, `saFeatureFormat.js`, `saStacClean.js`, `saVoxelRenderer.js`, `saNeighborhood3d.js`, `saShareUrl.js`, `saReportEnrich.js`, `saReportExport.js`, `saReportMeta.js`, `saReportPdf.js`, `saReportPptx.js`, `saQuestionMapStyle.js` | `index.json` hydration, Popular ranking, EPSG:26915/3857 projections, St. Louis city/region bounds checks, tiered geocoding, the live location-briefing layer registry, plain-language dictionaries (floodplain, vacancy, HOLC, A–L zoning, CSB/NIBRS labels), map attribute formatting, STAC sanitization, Canvas2D isometric voxel renderer, 3D neighborhood engine, share-URL state, and PDF/PPTX report export |
 | `tests/unit/sa*.spec.js` | Unit tests for hydration, search ranking, projections, geocoding helpers, location relevance, and report generation — assertions must match St. Louis strings/bounds, kept in the same commit as the code change they cover |
 | `scripts/verify-314maps.mjs` | Playwright smoke check of a running build (branding, search, address briefing, map constraints, console errors) |
 | `scripts/generate-seo.mjs` | Build-time generator emitting `llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml`, and static `schema.org/Dataset` + `Place` HTML pages under `dist/` |
@@ -55,12 +56,50 @@ Small upstream integration edits exist only in `src/StacBrowser.vue` (mounts `Sa
 `.page` on root), `src/views/Catalog.vue` (mounts `SaHome` on root; no map for datasets without
 geometry), `src/components/MapView.vue` (centers and drops a pin when `.lat`/`.lon` query params are present), and `src/components/maps/MapMixin.js` (spreads `MAP_CONSTRAINTS`).
 
+### Data wiring (St. Louis layers behind the briefing, reports, and 3D view)
+
+The deferred "deep data-wiring" bucket is **cleared**: `saDuckdb.js`, `saPlainLanguage.js`,
+`saFeatureFormat.js`, `saNeighborhood3d.js` and the four `saReport*` modules all query real
+City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes worth keeping:
+
+- **Covering column.** Most published city GeoParquets name the GeoParquet covering column
+  `bbox`, but `government/csb-311-requests` and `law-safety-and-justice/crime` name it
+  `geometry_bbox` — and the collection metadata is not a reliable guide either way.
+  `saNeighborhood3d.js` sniffs the real schema per file (`detectBboxColumn`) and aliases it to
+  `row.bbox`, so callers never branch on it. Do the same for any new layer.
+- **Nearby radius.** The briefing's "right here" counts (311 requests, crime incidents,
+  land-bank and vacancy parcels) use a 150 m radius with GeoParquet row-group bbox pruning.
+  311 is 1.5M rows in 76 Hilbert-ordered row groups, so a 150 m box reads ~2 groups.
+- **Layers with no St. Louis equivalent were dropped, not faked.** No fire stations, hospitals,
+  soil survey, storm surge, transit stops, colonias or crash data are mirrored. The briefing's
+  three risk meters are therefore Flood (city `floodplain`), Vacancy & blight
+  (`vacancy-composite` + `lra-property`) and Redlining legacy (`holc-redlining`).
+- **Permits have no geometry.** `occupancy-permits`, `electrical-permits`, `plumbing-permits`,
+  `mechanical-permits` and `street-permits` all join by parcel handle / city block, so a
+  radius permits chart is impossible. The activity band is two cards, not three.
+- **City-only vs county.** CSB 311 and SLMPD crime stop at the city line; `coverage` is
+  `city` | `municipal` | `region`, and the briefing hides the activity band outside the city.
+- **Known data traps** (see also `NOTES-data-findings.md` in the workspace root): Strategic
+  Land Use categories live in `land-use.SLUP_LATES`, not `NAME`; `lead-service-lines` stores
+  material/status as numeric ArcGIS domain codes, so read the decoded `*_desc` columns;
+  `parcels.Zoning` concatenates letters for split-zoned parcels and carries an undocumented
+  `EH` value on 45 records, labelled honestly as "Unknown (EH)"; `wards.pmtiles` upper-cases
+  its property names (`pickField` is case-insensitive, so this is handled);
+  `election-results-nov-2024` is tabular and joins to `election-precincts` via
+  `precinctResultsKey()` ("W 14 P 2" → "Ward 14 Precinct 02").
+- **Report templates** are `overview`, `real-estate`, `land-survey`, `environment` (renamed
+  from the inherited `agriculture`) and `crime-safety`; `TEMPLATE_SOURCE_IDS` in
+  `saReportEnrich.js` must only name ids that exist in the published index — the
+  `saPerfFidelityFixes` spec asserts that against `scripts/index-fallback.json`.
+
 ### Decisions
 
 - **`sa*` prefix stays.** All `Sa*.vue`, `sa*.js`, and `sa-*` CSS/SCSS identifiers keep their
   existing prefix unchanged across the 956maps → 314maps rebrand. Do not rename these files or
   symbols; `sa` predates both the Cameron County and St. Louis deployments and is not an
   abbreviation of either city/county name.
+- The 3D neighborhood engine does its grid math in metric EPSG:26915 (`makeMetricToGrid`,
+  `projMetric`). The old feet-based `x2279`/`y2279` aliases are gone from `saProjections.js`.
 - Theme colors (`$sa-*` in `src/theme/variables.scss`) are left as-is in the mechanical pass.
   A follow-up design pass repaints the palette, logo art, hero copy, and voxel diorama art for
   St. Louis; this pass only makes those pieces functional (correct bounds, correct text, no

@@ -6,7 +6,7 @@
  */
 
 // Material palette: [top, left, right, rim, windowColor|null]
-// TODO(design-pass): this is still the 956maps coastal limestone & terracotta palette
+// TODO(design-pass): this is still the inherited coastal limestone & terracotta palette
 // (warm limestone #f7f4ee/#efe7d8, sandstone #e3d5c0, terracotta #a84220, ochre #c88a2e,
 // coastal teal #1b5e63, sage #5a7d68); a St. Louis palette is a design-pass follow-up.
 export const MATERIALS = {

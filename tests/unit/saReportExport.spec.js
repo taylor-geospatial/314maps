@@ -3,14 +3,17 @@ import homeConfig from '../../config/home.config';
 import {
   bboxDistanceMiles4326,
   enrichReportData,
-  formatAgencyName,
+  formatStreetAddress,
   getReportTemplate,
   haversineMiles,
-  normalizeBcsoPatrolDistrict,
-  normalizeMunicipalCrime,
-  queryBcsoPatrolDistrict,
-  queryMunicipalCrime,
+  normalizeBroadbandHit,
+  normalizeCityCrime,
+  normalizePoliceDistrict,
+  normalizeTractEquity,
+  queryBroadband,
+  queryPoliceDistrict,
   REPORT_TEMPLATES,
+  summarizeFoodRetailRows,
   withTimeout
 } from '../../src/utils/saReportEnrich';
 import {
@@ -30,187 +33,256 @@ const TINY_PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 const SAMPLE_LOCATION = {
-  label: 'Point Isabel Lighthouse',
-  subtitle: 'Port Isabel, TX',
-  lat: 26.0778,
-  lon: -97.2072
+  label: 'Old Courthouse',
+  subtitle: 'Downtown, St. Louis, MO',
+  lat: 38.627,
+  lon: -90.1994
 };
 
 const SAMPLE_BRIEFING = {
   stage: 2,
-  coverage: 'cosa',
-  municipality: 'Port Isabel',
-  zip: '78578',
-  commissionerPrecinct: { number: 1, name: 'SOFIA C. BENAVIDES' },
-  councilDistrict: { number: 1, name: 'SOFIA C. BENAVIDES' },
-  schoolDistrict: { name: 'POINT ISABEL ISD' },
-  neighborhoods: [{ name: 'PORT ISABEL WATERFRONT' }],
-  historicDistrict: { name: 'LIGHTHOUSE SQUARE' },
-  equityTract: { name: 'Census Tract 0123.04', medianIncome: 49515 },
-  nearestFireStation: { name: 'Port Isabel Fire Station 1', miles: 0.35 },
-  nearestHospital: { name: 'Valley Baptist Medical Center', miles: 14.2 },
-  businessesInZip: 320,
-  floodZone: { zone: 'VE', subtype: '', highRisk: true },
-  stormSurge: { name: 'Category 1', category: 'Category 1' },
-  soilType: { name: 'Harlingen clay, 0 to 1 percent slopes', hydroGroup: 'D', drainage: 'Moderately well drained' },
-  zoning: { zoning: 'D H RIO-3 AHOD', baseDescription: 'Downtown District' },
+  coverage: 'city',
+  municipality: 'City of St. Louis',
+  zip: '63103',
+  ward: { number: '14', name: 'Ward 14', population: 20647 },
+  councilDistrict: { number: '14', name: 'Ward 14' },
+  neighborhoods: [{ name: 'Downtown West', type: 'Neighborhood' }],
+  electionPrecinct: { name: 'W 14 P 2', resultsKey: 'Ward 14 Precinct 02' },
+  historicDistrict: { name: 'LAFAYETTE SQUARE', classification: 'National' },
+  equityTract: {
+    geoid: '295101255002',
+    name: '29510125500',
+    medianIncome: 39505,
+    povertyPct: 14.76,
+    medianRent: 846
+  },
+  nearestSchool: { name: 'Confluence Preparatory Academy', system: 'Charter', miles: 0.28 },
+  incentiveDistricts: [{ kind: 'CID', name: 'Downtown St Louis CID', detail: '' }],
+  election2024: {
+    precinct: 'Ward 14 Precinct 02',
+    winner: 'KAMALA D. HARRIS  /  TIM WALZ',
+    marginPct: 69.7,
+    totalVotes: 1135,
+    turnoutPct: 52.9
+  },
+  holcGrade: { grade: 'D', category: 'Hazardous', label: 'D10' },
+  floodZone: { zone: 'AE', subtype: 'FLOODWAY 100 Year', highRisk: true },
+  vacancy: { count: 19, vacantBuildings: 5, condemned: 1, lraOwned: 3, radiusM: 150 },
+  landBank: { count: 5, radiusM: 150, nearestAddress: '1440 E COLLEGE AV', sideLotEligible: 2 },
+  zoning: { zoning: 'I TIF CID PA', baseDescription: 'Central Business District' },
   nearby311: {
-    total: 42,
-    windowLabel: 'last 12 months',
+    total: 71,
+    open: 13,
+    radiusM: 150,
+    windowMonths: 12,
     items: [
-      { label: 'Drainage', n: 18 },
-      { label: 'Pothole Repair', n: 14 }
+      { label: 'Grass in park needs cutting', n: 9 },
+      { label: 'Graffiti on public property', n: 3 }
     ],
-    other: 10
+    other: 50
   },
-  nearbyPermits: {
-    total: 24,
-    valuation: 8500000,
-    windowLabel: 'last 12 months',
+  recentCrime: {
+    total: 86,
+    radiusM: 150,
+    windowMonths: 12,
     items: [
-      { label: 'Commercial Building Permit', n: 10 },
-      { label: 'Electrical General Permit', n: 8 }
+      { label: 'All Other Offenses', n: 20 },
+      { label: 'Simple Assault', n: 16 }
     ],
-    other: 6
-  },
-  recentPoliceCalls: {
-    total: 28,
-    windowLabel: 'last 7 days',
-    items: [
-      { label: 'Disturbance', n: 9 },
-      { label: 'Theft', n: 6 }
-    ],
-    other: 13
+    other: 50
   }
 };
 
 const SAMPLE_EXTRAS = {
   parcel: {
-    propId: '401328',
-    situsAddr: '421 E Queen Isabella Blvd',
-    landUseCode: 'F1',
-    landUseGroup: 'Commercial',
-    marketValue: 4500000,
-    area: 1.25,
-    areaUnit: 'Acres',
-    legalDesc: 'PORT ISABEL ORIG TOWNSITE BLK 12',
-    taxYear: 2026
+    parcelId: '10207000011',
+    handle: '10207000011',
+    siteAddr: '1200 Market St',
+    zoningCode: 'I',
+    owner: 'City of St Louis',
+    ownerOccupied: false,
+    assessedTotal: 4500000,
+    appraisedLand: 900000,
+    landAreaSqft: 54450,
+    yearBuilt: 1898,
+    vacantLot: false,
+    ward: 14,
+    neighborhoodNum: 36
   },
-  hudFmr: { zip: '78578', br0: 840, br1: 920, br2: 1120, br3: 1440, br4: 1690 },
-  broadband: { totalBsls: 137, servedPct: 99, fiberPct: 62.5, providers: 8, fiberProviders: 3, tier: 'High Fiber' },
-  teaSchools: [
-    { name: 'Garriga Elementary', district: 'Point Isabel ISD', type: 'Elementary', grades: 'PK - 05', rating: 'B', score: 85, miles: 0.45 },
-    { name: 'Port Isabel High School', district: 'Point Isabel ISD', type: 'High', grades: '09 - 12', rating: 'B', score: 86, miles: 1.4 }
+  rentMarket: {
+    geoid: '295101255002',
+    medianRent: 846,
+    medianHomeValue: 453300,
+    pctRentBurdened: 48.2,
+    pctSeverelyRentBurdened: 25.1,
+    pctOwnerOccupied: 20.4,
+    pctVacantUnits: 25.57,
+    housingUnits: 540,
+    pctBuiltPre1940: 62.3,
+    pctSingleFamily: 8.1
+  },
+  broadband: {
+    geoid: '295101255002',
+    pctNoInternet: 21.4,
+    pctNoComputer: 12.2,
+    pctNoVehicle: 31.5,
+    pctWorkFromHome: 14.8,
+    tier: 'High share offline'
+  },
+  schools: [
+    { name: 'Confluence Preparatory Academy', system: 'Charter', address: '310 N 15th Street', zip: '63103', miles: 0.28 },
+    { name: 'Jefferson Elementary', system: 'Public', address: '1301 Hickory Street', zip: '63104', miles: 1.1 }
   ],
-  soilFull: {
-    name: 'Harlingen clay, 0 to 1 percent slopes',
-    farmlandClass: 'All areas are prime farmland',
-    drainage: 'Moderately well drained',
-    hydroGroup: 'D',
-    floodFreq: 'Rare',
-    dwellingNoBasement: 'Very limited',
-    corrosionConcrete: 'Moderate',
-    corrosionSteel: 'High',
-    taxOrder: 'Vertisols',
-    aws100: 15.2
+  landUse: {
+    code: 'SMUA',
+    name: 'Specialty Mixed-Use Area',
+    status: 'Original',
+    geography: 'Downtown',
+    acres: 42.6,
+    boundary: ''
   },
-  lomr: {
-    countWithin1Mi: 2,
-    nearest: [{ caseNo: '22-06-1122P', effDate: '03-14-2023', year: 2023, source: 'Laguna Madre', miles: 0.25 }]
+  cityBlock: {
+    block: '207',
+    handle: '1020700',
+    onFloodBlock: false,
+    ward: 14,
+    precinct: 2,
+    censusTract: '1255',
+    policeDistrict: 4,
+    transDevDist: 0
   },
-  eaaWells: [{ name: 'Laguna Madre Gauge 8779770', type: 'Tide & Water Station', zone: 'Laguna Madre', miles: 0.4 }],
-  geology: {
-    unitCode: 'Qb',
-    unitName: 'Barrier island and coastal deposits',
-    period: 'Quaternary',
-    category: 'Coastal Alluvium',
-    nearestKarst: null,
-    nearestFault: null
+  leadLines: {
+    radiusMiles: 0.25,
+    total: 348,
+    lead: 2,
+    galvanized: 1,
+    unknown: 318,
+    nearest: {
+      address: '1200 Market St',
+      citySide: 'Copper',
+      ownerSide: 'Unknown',
+      cityStatus: 'Non-Lead',
+      ownerStatus: 'Unknown',
+      miles: 0.02
+    }
   },
-  habitat: { onSite: '', nearest: { name: 'Piping Plover', group: 'Coastal Shorebird', status: 'Threatened', miles: 0.8 } },
-  wetlands: { onSiteType: '', countWithinHalfMi: 9, nearest: { type: 'Estuarine', system: 'Estuarine', acres: 24.5, miles: 0.12 } },
-  watersheds: { saraBasin: 'South Laguna Madre', saraAreaSqMi: 312.4, huc12Name: 'Bahia Grande-Laguna Madre', huc12: '121102080401' },
-  dams: {
-    nearest: [{ name: 'Rio Grande Levee Reach 4', stream: 'Rio Grande', hazard: 'High', purpose: 'Flood Control', heightFt: 18, isNrcs: false, miles: 9.2 }],
-    nearestNrcs: [],
-    within5MiCount: 0
+  floodControls: {
+    nearest: [
+      { name: 'Rail Road Tracks, South End of Wall', reach: '3', type: 'Closure', control: 'Gate', floodStageFt: 38, closingSequence: '4', miles: 1.2 }
+    ],
+    within1MiCount: 0
   },
-  waterQuality: [{ name: 'Laguna Madre at Queen Isabella Causeway', waterbody: 'Laguna Madre', live: false, ecoli: null, flowCfs: null, miles: 0.35 }],
-  foodAccess: { tractName: 'Census Tract 0123.04', category: 'Low-Income & Low-Access (0.5 & 10 mi)', lowIncome: true, povertyRate: 18.4 },
-  snapMarkets: {
-    snapWithin2Mi: 18,
-    farmersMarkets: [{ name: 'Port Isabel Farmers Market', address: '421 E Queen Isabella Blvd', miles: 0.2 }],
-    nearestRetailers: [{ name: 'Port Isabel HEB', type: 'Supermarket', address: '1600 Hwy 100', miles: 0.9 }]
+  holcArea: { grade: 'D', category: 'Hazardous', areaLabel: 'D10', residential: true, commercial: false, industrial: false },
+  vacancyArea: {
+    radiusMiles: 0.25,
+    total: 19,
+    vacantBuildings: 5,
+    condemned: 1,
+    lraOwned: 3,
+    items: [{ label: 'Vacant Building', n: 5 }, { label: 'Vacant Lot', n: 9 }],
+    other: 5,
+    worst: { address: '1440 E College Av', classification: 'Vacant Building', propertyType: 'Residential', blightScore: 88.4, yearBuilt: 1908, miles: 0.08 }
   },
-  sapdOffenses: {
-    zip: '78578',
-    total: 412,
-    windowLabel: '2023–2026 · ZIP 78578',
+  landBank: {
+    radiusMiles: 0.25,
+    total: 5,
+    sideLotEligible: 2,
+    nearest: [{ address: '1440 E College Av', status: 'Available', usage: 'Residential', propertyType: 'Vacant Lot', sideLotEligible: true, acres: 0.08, price: 1200, miles: 0.08 }]
+  },
+  mva: {
+    cluster: 'D',
+    meaning: 'Transitional market, mixed owner and rental',
+    geoid: '295101255002',
+    medianSalePrice: 128000,
+    pctOwnerOccupied: 20,
+    pctVacantBuildings: 0,
+    pctDistressedSales: 0,
+    pctVacantResLand: 4,
+    permitsPer10k: 180
+  },
+  tractEquity: {
+    geoid: '295101255002',
+    tract: '29510125500',
+    category: 'Elevated-poverty block group',
+    lowIncome: false,
+    povertyRate: 14.76,
+    pctSnap: 18.3,
+    medianHouseholdIncome: 39505,
+    pctPeopleOfColor: 62.4,
+    pctNoVehicle: 31.5,
+    population: 779
+  },
+  foodRetail: {
+    groceryWithinHalfMi: 4,
+    groceries: [{ name: 'Culinaria', type: 'Grocery Store', isFullGrocery: true, miles: 0.3 }],
+    nearestRetailers: [{ name: 'Culinaria', type: 'Grocery Store', isFullGrocery: true, miles: 0.3 }]
+  },
+  historic: {
+    district: { name: 'Lafayette Square', designation: 'National', number: '19', designatedYear: 1972 },
+    landmarksWithinQuarterMi: 3
+  },
+  incentives: {
+    districts: [
+      { kind: 'TIF', name: 'Downtown Tif', detail: 'Active' },
+      { kind: 'CID', name: 'Downtown St Louis CID', detail: 'Active' }
+    ],
+    abatedWithinQuarterMi: 12
+  },
+  cityCrime: normalizeCityCrime({
+    scope: 'Downtown West, St. Louis',
+    radiusMiles: 0.5,
+    windowMonths: 12,
+    total: 386,
+    violent: 92,
+    property: 214,
+    society: 80,
+    firearmInvolved: 31,
+    district: '4',
+    neighborhood: 'Downtown West',
     items: [
-      { label: 'Larceny', n: 140 },
-      { label: 'Simple Assault', n: 88 }
+      { label: 'Simple assault', n: 96 },
+      { label: 'Vandalism', n: 74 }
     ],
-    other: 184,
-    byAgainst: { Property: 260, Person: 102, Society: 50 }
-  },
-  bcso30d: {
-    total1Mi: 16,
-    totalQuarterMi: 3,
-    windowLabel: 'rolling 30 days · 1 mi',
-    division: 'Coastal Patrol',
-    items: [{ label: 'Traffic Stop', n: 7 }, { label: 'Assist Public', n: 4 }],
-    other: 5
-  },
-  severeCrashes: {
-    totalHalfMi: 14,
-    totalQuarterMi: 4,
-    fatal: 1,
-    serious: 13,
-    pedOrBike: 3,
-    windowLabel: '2019–2024 · ½ mi',
-    topRoads: [{ label: 'SH 100', n: 6 }, { label: 'SH 48', n: 4 }],
-    otherRoads: 4
-  },
-  esdFire: { name: 'Port Isabel Fire Station 1', agency: 'Port Isabel FD', miles: 0.35 },
-  haltSensors: [{ name: 'SH 100 Evacuation Corridor', status: 1, miles: 0.1 }],
-  municipalCrime: {
-    municipality: 'Brownsville',
-    jurisdictionType: 'Principal City',
-    isUnincorporated: false,
-    isSanAntonio: true,
-    ori: 'TX0310100',
-    agencyName: 'BROWNSVILLE PD',
-    agencyLabel: 'Brownsville PD',
-    county: 'Cameron',
-    year: 2025,
-    population: 190158,
-    offenses: 5420,
-    ratePer100k: 2850.3,
-    clearances: 910,
-    clearancePct: 16.8,
-    arrests: 840,
-    monthsReported: 12,
-    violentOffenses: 780,
-    propertyOffenses: 4640,
-    familyViolence: 1120,
-    tcoleStops: 24310,
-    reportingStatus: 'Full 12-Month DPS UCR',
-    offenseItems: [
-      { label: 'Larceny / Theft', n: 3120 },
-      { label: 'Auto Theft', n: 640 },
-      { label: 'Burglary', n: 580 },
-      { label: 'Aggravated Assault', n: 490 }
+    other: 216
+  }),
+  policeDistrict: { district: '4', agency: 'SLMPD', patrolRole: 'SLMPD District 4', isPrimary: true },
+  crimeOffenses: {
+    scope: '½ mi radius',
+    total: 1183,
+    windowLabel: '2023–2026 · ½ mi radius',
+    items: [
+      { label: 'Theft from vehicle', n: 240 },
+      { label: 'Vandalism', n: 188 }
     ],
-    offenseOther: 590
+    other: 755,
+    byAgainst: { Property: 720, Person: 310, Society: 153 }
   },
-  bcsoPatrol: {
-    district: 'P1',
-    nickName: 'Precinct 1',
-    code: 'CC01',
-    section: 'COASTAL',
-    battalion: 'EAST',
-    patrolRole: 'Primary Unincorporated Patrol',
-    isPrimary: true
+  csb311: {
+    radiusMiles: 0.25,
+    windowMonths: 12,
+    total: 268,
+    open: 31,
+    medianDaysToClose: 12.4,
+    windowLabel: 'last 12 months · ¼ mi',
+    items: [{ label: 'Illegal dumping', n: 44 }, { label: 'Pothole (arterial)', n: 31 }],
+    other: 193
+  },
+  tornado2025: {
+    radiusMiles: 0.5,
+    total: 4,
+    worstEfScale: 'EF1',
+    maxWindMph: 95,
+    items: [{ label: 'EF0', n: 3 }, { label: 'EF1', n: 1 }],
+    other: 0,
+    nearest: { efScale: 'EF1', damage: 'Free-Standing Light Poles, Luminary Poles, Flag Poles', degreeOfDamage: 'Snapped', windMph: 95, miles: 0.21 }
+  },
+  nearestSiren: {
+    name: 'WPS-2800-9',
+    address: 'South Poplar Street',
+    model: 'WPS-2800-9',
+    working: true,
+    lastTested: '2026-10-01',
+    miles: 0.8
   }
 };
 
@@ -234,44 +306,51 @@ function findZipFilenames(bytes) {
 }
 
 describe('saReportExport & saReportEnrich helpers', () => {
-  it('slugifies place names and builds 956maps filenames with optional template slugs', () => {
-    expect(slugifyPlace('1 Rocket Rd, Starbase!')).toBe('1-rocket-rd-starbase');
-    expect(slugifyPlace('')).toBe('cameron-county');
-    expect(buildReportFilename('Point Isabel Lighthouse', 'pptx', 'overview')).toBe('956maps-point-isabel-lighthouse.pptx');
-    expect(buildReportFilename('Point Isabel Lighthouse', 'pdf', 'overview')).toBe('956maps-point-isabel-lighthouse.pdf');
-    expect(buildReportFilename('Point Isabel Lighthouse', 'pptx', 'real-estate')).toBe('956maps-point-isabel-lighthouse-real-estate.pptx');
-    expect(buildReportFilename('Point Isabel Lighthouse', 'pdf', 'crime-safety')).toBe('956maps-point-isabel-lighthouse-crime-safety.pdf');
+  it('slugifies place names and builds 314maps filenames with optional template slugs', () => {
+    expect(slugifyPlace('1200 Market St, St. Louis!')).toBe('1200-market-st-st-louis');
+    expect(slugifyPlace('')).toBe('st-louis');
+    expect(buildReportFilename('Old Courthouse', 'pptx', 'overview')).toBe('314maps-old-courthouse.pptx');
+    expect(buildReportFilename('Old Courthouse', 'pdf', 'overview')).toBe('314maps-old-courthouse.pdf');
+    expect(buildReportFilename('Old Courthouse', 'pptx', 'real-estate')).toBe('314maps-old-courthouse-real-estate.pptx');
+    expect(buildReportFilename('Old Courthouse', 'pdf', 'crime-safety')).toBe('314maps-old-courthouse-crime-safety.pdf');
   });
 
-  it('exposes all 5 Cameron County report templates and falls back safely', () => {
+  it('exposes all 5 St. Louis report templates and falls back safely', () => {
     expect(REPORT_TEMPLATES.map(t => t.id)).toEqual([
       'overview',
       'real-estate',
       'land-survey',
-      'agriculture',
+      'environment',
       'crime-safety'
     ]);
     expect(getReportTemplate('land-survey').title).toContain('Land & Parcel Survey');
+    expect(getReportTemplate('environment').title).toContain('Environment & Equity');
     expect(getReportTemplate('nonexistent').id).toBe('overview');
   });
 
   it('sanitizes text for WinAnsi PDF fonts and formats currency & geospatial math', () => {
-    expect(pdfSafeText('¼-mile — “Point Isabel”… 26.0778° N · 97.2072° W')).toBe(
-      '1/4-mile - "Point Isabel"... 26.0778° N · 97.2072° W'
+    expect(pdfSafeText('¼-mile — “Old Courthouse”… 38.6270° N · 90.1994° W')).toBe(
+      '1/4-mile - "Old Courthouse"... 38.6270° N · 90.1994° W'
     );
     expect(formatCurrency(200000000, true)).toBe('$200.0M');
     expect(formatCurrency(1440)).toBe('$1,440');
 
-    const px = lonLatToWorldPx(-97.2072, 26.0778, 15);
+    const px = lonLatToWorldPx(-90.1994, 38.627, 15);
     expect(px.x).toBeGreaterThan(1000000);
     expect(px.y).toBeGreaterThan(1000000);
 
-    const scale = computeScaleBar(26.0778, 15);
+    const scale = computeScaleBar(38.627, 15);
     expect(scale.px).toBeGreaterThanOrEqual(48);
     expect(scale.label).toContain('400 m');
 
-    expect(haversineMiles(26.0778, -97.2072, 26.0778, -97.2072)).toBe(0);
-    expect(bboxDistanceMiles4326({ xmin: -97.3, xmax: -97.1, ymin: 26.0, ymax: 26.2 }, -97.2072, 26.0778)).toBe(0);
+    expect(haversineMiles(38.627, -90.1994, 38.627, -90.1994)).toBe(0);
+    expect(bboxDistanceMiles4326({ xmin: -90.3, xmax: -90.1, ymin: 38.5, ymax: 38.7 }, -90.1994, 38.627)).toBe(0);
+  });
+
+  it('collapses the padded addresses the city publishes', () => {
+    expect(formatStreetAddress('1200   MARKET ST ')).toBe('1200 Market St');
+    expect(formatStreetAddress('5700   SUTHERLAND AV ')).toBe('5700 Sutherland Av');
+    expect(formatStreetAddress('')).toBe('');
   });
 
   it('skips enrichment network calls for overview template and enforces withTimeout', async () => {
@@ -283,49 +362,58 @@ describe('saReportExport & saReportEnrich helpers', () => {
     ).rejects.toThrow(/timed out/);
   });
 
-  it('builds complete canonical Cameron County report model with 10 civic rows, storm surge risk, no AHOD chip, and zero github.com links', () => {
+  it('builds the canonical St. Louis report model with 11 civic rows, vacancy & redlining risk, and zero github.com links', () => {
     const model = buildReportModel({
       location: SAMPLE_LOCATION,
       briefing: SAMPLE_BRIEFING,
       templateId: 'overview',
       extras: SAMPLE_EXTRAS
     });
-    expect(model.civicDirectory).toHaveLength(10);
+    expect(model.civicDirectory).toHaveLength(11);
     expect(model.civicDirectory.map(r => r.label)).toEqual([
       'Municipality / Jurisdiction',
-      'Commissioner Precinct',
-      'School District (ISD)',
-      'Colonia / Community',
-      'ZIP Code (ZCTA)',
+      'Ward (Board of Aldermen)',
+      'Neighborhood',
+      'Nearest School',
+      'Election Precinct',
+      'ZIP Code',
       'Census Tract & Income',
+      'Historic District',
+      'Incentive Districts',
       'Law Enforcement Agency',
-      'Nearest Fire Station',
-      'Nearest Hospital / EMS',
-      'Hurricane Evacuation'
+      'Nov 2024 President'
     ]);
+    // AE + FLOODWAY is the city layer's most severe combination.
     expect(model.risks.flood.level).toBe(3);
-    expect(model.risks.stormSurge.level).toBe(3);
-    expect(model.zoning.code).toBe('D');
-    expect(model.zoning.overlays.some(o => o.code === 'AHOD')).toBe(false);
-    expect(model.zoning.overlays.some(o => o.code === 'H')).toBe(true);
+    expect(model.risks.vacancy.level).toBe(3);
+    expect(model.risks.holc.level).toBe(3);
+    expect(model.risks.holc.grade).toBe('D');
+    expect(model.zoning.code).toBe('I');
+    expect(model.zoning.name).toBe('Central business');
+    // The Port Authority overlay is suppressed as a chip; TIF and CID are not.
+    expect(model.zoning.overlays.some(o => o.code === 'PA')).toBe(true);
+    expect(model.zoning.overlays.some(o => o.code === 'TIF')).toBe(true);
+    // The activity band carries 311 requests and crime incidents; permits have no geometry.
+    expect(model.activity.calls311.total).toBe(71);
+    expect(model.activity.police.total).toBe(86);
     const expectedSite = `${String(homeConfig.siteUrl).replace(/\/+$/, '')}/`;
-    expect(model.shareUrl).toContain(`${expectedSite}#/?at=26.0778,-97.2072`);
+    expect(model.shareUrl).toContain(`${expectedSite}#/?at=38.6270,-90.1994`);
     expect(model.shareUrl).not.toContain('github.com');
-    expect(BRAND.footer).toContain('956maps');
-    expect(BRAND.footer).toContain('Isaac Corley');
-    expect(BRAND.footer).toContain('isaac.earth');
+    expect(BRAND.footer).toContain('314maps');
+    expect(BRAND.footer).toContain('Taylor Geospatial');
     expect(BRAND.footer).not.toContain('github.com');
   });
 
-  it('handles suburban coverage cleanly across smaller Cameron communities', () => {
+  it('handles coverage outside the city limits cleanly', () => {
     const subModel = buildReportModel({
-      location: { label: 'Los Fresnos', subtitle: 'Los Fresnos, TX', lat: 26.0717, lon: -97.4764 },
-      briefing: { stage: 1, coverage: 'suburban', zip: '78566', schoolDistrict: { name: 'LOS FRESNOS CISD' } },
+      location: { label: 'Clayton', subtitle: 'Clayton, MO', lat: 38.6426, lon: -90.324 },
+      briefing: { stage: 1, coverage: 'municipal', municipality: 'CLAYTON', zip: '63105' },
       templateId: 'overview'
     });
     expect(subModel.activity.isSuburban).toBe(true);
-    expect(subModel.activity.suburbanCity).toBe('Los Fresnos');
+    expect(subModel.activity.suburbanCity).toBe('CLAYTON');
     expect(subModel.activity.hasAny).toBe(false);
+    expect(subModel.civicDirectory[0].value).toBe('Clayton');
   });
 
   it('generates valid 4-slide OOXML .pptx blobs with 2 embedded PNGs across all 5 templates', async () => {
@@ -351,7 +439,7 @@ describe('saReportExport & saReportEnrich helpers', () => {
     }
   });
 
-  it('generates valid 2-page .pdf blobs across all 5 templates with Point Isabel badge, Isaac Corley attribution, and zero github.com', async () => {
+  it('generates valid 2-page .pdf blobs across all 5 templates with zero github.com', async () => {
     for (const tpl of REPORT_TEMPLATES) {
       const model = buildReportModel({
         location: SAMPLE_LOCATION,
@@ -370,185 +458,122 @@ describe('saReportExport & saReportEnrich helpers', () => {
     }
   });
 
-  it('normalizes and queries municipal crime rates for Brownsville, coastal cities, unincorporated Cameron, and outside county', async () => {
-    expect(formatAgencyName('BROWNSVILLE PD')).toBe('Brownsville PD');
-    expect(formatAgencyName('PORT ISABEL PD')).toBe('Port Isabel PD');
-    expect(formatAgencyName('CAMERON CO SO')).toBe("Cameron County Sheriff's Office (CCSO)");
+  it('normalizes SLMPD crime, police districts, ACS connectivity, equity and food retail', async () => {
+    const crime = normalizeCityCrime({
+      scope: 'College Hill, St. Louis',
+      radiusMiles: 0.5,
+      windowMonths: 12,
+      total: 39,
+      violent: 12,
+      property: 18,
+      society: 9,
+      firearmInvolved: 5,
+      district: '6',
+      neighborhood: 'College Hill',
+      items: [{ label: 'Weapons violation', n: 11 }],
+      other: 28
+    });
+    expect(crime.agencyLabel).toContain('SLMPD');
+    expect(crime.total).toBe(39);
+    expect(crime.offenseItems[0]).toEqual({ label: 'Weapons violation', n: 11 });
+    expect(normalizeCityCrime(null)).toBeNull();
+    expect(normalizeCityCrime({ total: 0 })).toBeNull();
 
     const entriesById = new Map();
-    const base = 'https://data.source.coop/isaaccorley/956maps';
+    const base = 'https://data.source.coop/tge-labs/st-louis-open-data-mirror';
 
-    const bvilleCrime = await queryMunicipalCrime(base, entriesById, -97.4975, 25.9017, async () => [{
-      municipality: 'Brownsville',
-      jurisdiction_type: 'Principal City',
-      ori: 'TX0310100',
-      agency_name: 'BROWNSVILLE PD',
-      county: 'Cameron',
-      year: '2025',
-      population: '190158',
-      offenses: '5420',
-      rate_per_100k: 2850.3,
-      clearances: '910',
-      clearance_pct: 16.8,
-      arrests: '840',
-      larceny: '3120',
-      auto_theft: '640',
-      burglary: '580',
-      aggravated_assault: '490',
-      tcole_2025_stops: '24310',
-      reporting_status: 'Full 12-Month DPS UCR'
+    const pd = await queryPoliceDistrict(base, entriesById, -90.1994, 38.627, async () => [{ DISTNUM: 4, DISTNO: '4' }]);
+    expect(pd).toEqual({ district: '4', agency: 'SLMPD', patrolRole: 'SLMPD District 4', isPrimary: true });
+    expect(await queryPoliceDistrict(base, entriesById, -90.324, 38.6426, async () => [])).toBeNull();
+    expect(normalizePoliceDistrict(null)).toBeNull();
+    expect(normalizePoliceDistrict({ DISTNUM: null, DISTNO: null })).toBeNull();
+
+    // Connectivity comes from ACS demand-side fields; the FCC BDC is not mirrored here.
+    const bb = await queryBroadband(base, entriesById, -90.211, 38.6774, async () => [{
+      geoid: '295101097002',
+      pct_no_internet: 31.2,
+      pct_no_computer: 18.4,
+      pct_hh_no_vehicle: 29.9,
+      pct_work_from_home: 3.2
     }]);
-    expect(bvilleCrime.isSanAntonio).toBe(true);
-    expect(bvilleCrime.isUnincorporated).toBe(false);
-    expect(bvilleCrime.agencyLabel).toBe('Brownsville PD');
-    expect(bvilleCrime.offenses).toBe(5420);
-    expect(bvilleCrime.offenseItems[0]).toEqual({ label: 'Larceny / Theft', n: 3120 });
+    expect(bb.tier).toBe('Severe digital divide');
+    expect(bb.pctNoInternet).toBe(31.2);
+    expect(normalizeBroadbandHit({ pct_no_internet: 8 }).tier).toBe('Broadly connected');
+    expect(normalizeBroadbandHit({ pct_no_internet: 14 }).tier).toBe('Moderate share offline');
+    expect(normalizeBroadbandHit(null)).toBeNull();
+    expect(normalizeBroadbandHit({ geoid: 'x' })).toBeNull();
 
-    const bvillePatrol = normalizeBcsoPatrolDistrict({
-      Name: 'P1',
-      Nick_Name: 'Brownsville_Secondary',
-      Section_: 'BROWNSVILLE',
-      Battalion: 'SOUTH',
-      patrol_role: 'Brownsville Secondary / Mutual Aid'
-    });
-    expect(bvillePatrol.isPrimary).toBe(false);
-
-    const piCrime = await queryMunicipalCrime(base, entriesById, -97.2072, 26.0778, async () => [{
-      municipality: 'Port Isabel',
-      jurisdiction_type: 'Municipality',
-      ori: 'TX0310600',
-      agency_name: 'PORT ISABEL PD',
-      county: 'Cameron',
-      year: '2025',
-      population: '5100',
-      offenses: '112',
-      rate_per_100k: 2196.1,
-      clearances: '22',
-      clearance_pct: 19.6,
-      arrests: '18',
-      larceny: '74',
-      burglary: '19',
-      auto_theft: '10',
-      aggravated_assault: '9',
-      tcole_2025_stops: '3210',
-      reporting_status: 'Full 12-Month DPS UCR'
-    }]);
-    expect(piCrime.isSanAntonio).toBe(false);
-    expect(piCrime.isUnincorporated).toBe(false);
-    expect(piCrime.municipality).toBe('Port Isabel');
-    expect(piCrime.agencyLabel).toBe('Port Isabel PD');
-
-    const unincCrime = await queryMunicipalCrime(base, entriesById, -97.35, 26.02, async () => [{
-      municipality: 'Unincorporated Cameron County',
-      jurisdiction_type: 'Unincorporated County',
-      ori: 'TX0310000',
-      agency_name: 'CAMERON CO SO',
-      county: 'Cameron',
-      year: '2025',
-      population: '95400',
-      offenses: '1420',
-      rate_per_100k: 1488.5,
-      clearances: '215',
-      clearance_pct: 15.1,
-      arrests: '190',
-      larceny: '680',
-      burglary: '310',
-      auto_theft: '220',
-      aggravated_assault: '210',
-      tcole_2025_stops: '14120',
-      reporting_status: 'Full 12-Month DPS UCR'
-    }]);
-    expect(unincCrime.isUnincorporated).toBe(true);
-    expect(unincCrime.agencyLabel).toBe("Cameron County Sheriff's Office (CCSO)");
-
-    const unincPatrol = await queryBcsoPatrolDistrict(base, entriesById, -97.35, 26.02, async () => [{
-      Name: 'P1',
-      Nick_Name: 'Coastal_Precinct_1',
-      Code: 'CC01',
-      Section_: 'COASTAL',
-      Battalion: 'EAST',
-      patrol_role: 'Primary Unincorporated Patrol'
-    }]);
-    expect(unincPatrol.isPrimary).toBe(true);
-    expect(unincPatrol.district).toBe('P1');
-
-    expect(await queryMunicipalCrime(base, entriesById, -98.4861, 29.426, async () => [])).toBeNull();
-    expect(await queryBcsoPatrolDistrict(base, entriesById, -98.4861, 29.426, async () => [])).toBeNull();
-    expect(normalizeMunicipalCrime(null)).toBeNull();
-    expect(normalizeBcsoPatrolDistrict(null)).toBeNull();
+    const eq = normalizeTractEquity({ geoid: '295101097002', tract: '29510109700', pct_below_poverty: 34.1, pct_snap: 40 });
+    expect(eq.category).toBe('High-poverty block group');
+    expect(eq.lowIncome).toBe(true);
+    expect(normalizeTractEquity({ geoid: 'x', pct_below_poverty: 5 }).category).toBe('City of St. Louis block group');
+    expect(normalizeTractEquity(null)).toBeNull();
   });
 
-  it('generates suburban and unincorporated crime-safety PDF and PPTX reports cleanly', async () => {
+  it('classifies Overture food retail and only counts full groceries within half a mile', () => {
+    const rows = [
+      {
+        names: { primary: 'Culinaria' },
+        basic_category: 'grocery_store',
+        bbox: { xmin: -90.1996, xmax: -90.1996, ymin: 38.6274, ymax: 38.6274 }
+      },
+      {
+        names: { primary: 'Soulard Farmers Market' },
+        basic_category: 'farmers_market',
+        bbox: { xmin: -90.2024, xmax: -90.2024, ymin: 38.6098, ymax: 38.6098 }
+      },
+      {
+        names: { primary: 'Corner Mart' },
+        basic_category: 'convenience_store',
+        bbox: { xmin: -90.2, xmax: -90.2, ymin: 38.628, ymax: 38.628 }
+      },
+      {
+        names: { primary: 'Pappy’s Smokehouse' },
+        basic_category: 'barbecue_restaurant',
+        bbox: { xmin: -90.2101, xmax: -90.2101, ymin: 38.6342, ymax: 38.6342 }
+      }
+    ];
+    const res = summarizeFoodRetailRows(rows, -90.1994, 38.627);
+    // The barbecue restaurant is not food retail; the convenience store is food
+    // retail but not a full grocery, and the farmers market is over half a mile away.
+    expect(res.groceryWithinHalfMi).toBe(1);
+    expect(res.groceries.map(g => g.name)).toEqual(['Culinaria', 'Soulard Farmers Market']);
+    expect(res.nearestRetailers[0].name).toBe('Culinaria');
+    expect(res.nearestRetailers.some(r => /Pappy/.test(r.name))).toBe(false);
+  });
+
+  it('generates crime-safety PDF and PPTX reports cleanly inside and outside the city', async () => {
     const scenarios = [
       {
-        location: { label: 'Port Isabel', subtitle: 'Port Isabel, TX', lat: 26.0778, lon: -97.2072 },
-        briefing: { stage: 1, coverage: 'suburban', zip: '78578', schoolDistrict: { name: 'POINT ISABEL ISD' } },
+        location: SAMPLE_LOCATION,
+        briefing: SAMPLE_BRIEFING,
+        extras: SAMPLE_EXTRAS
+      },
+      {
+        location: { label: 'College Hill', subtitle: 'North City, St. Louis, MO', lat: 38.6774, lon: -90.211 },
+        briefing: {
+          stage: 1,
+          coverage: 'city',
+          municipality: 'City of St. Louis',
+          zip: '63107',
+          ward: { number: '14', name: 'Ward 14' },
+          neighborhoods: [{ name: 'College Hill', type: 'Neighborhood' }]
+        },
         extras: {
-          municipalCrime: normalizeMunicipalCrime({
-            municipality: 'Port Isabel',
-            jurisdiction_type: 'Municipality',
-            agency_name: 'PORT ISABEL PD',
-            year: 2025,
-            population: 5100,
-            offenses: 112,
-            rate_per_100k: 2196.1,
-            clearances: 22,
-            clearance_pct: 19.6,
-            arrests: 18,
-            larceny: 74,
-            burglary: 19,
-            auto_theft: 10,
-            aggravated_assault: 9,
-            tcole_2025_stops: 3210,
-            reporting_status: 'Full 12-Month DPS UCR'
-          }),
-          bcsoPatrol: null,
-          bcso30d: SAMPLE_EXTRAS.bcso30d,
-          severeCrashes: SAMPLE_EXTRAS.severeCrashes,
-          esdFire: SAMPLE_EXTRAS.esdFire,
-          haltSensors: SAMPLE_EXTRAS.haltSensors
+          cityCrime: null,
+          policeDistrict: null,
+          crimeOffenses: SAMPLE_EXTRAS.crimeOffenses,
+          csb311: SAMPLE_EXTRAS.csb311,
+          tornado2025: SAMPLE_EXTRAS.tornado2025,
+          nearestSiren: SAMPLE_EXTRAS.nearestSiren,
+          vacancyArea: SAMPLE_EXTRAS.vacancyArea,
+          landBank: SAMPLE_EXTRAS.landBank
         }
       },
       {
-        location: { label: 'Cameron Park Colonia', subtitle: 'Unincorporated Cameron County, TX', lat: 25.9597, lon: -97.4778 },
-        briefing: { stage: 1, coverage: 'suburban', zip: '78526', schoolDistrict: { name: 'BROWNSVILLE ISD' } },
-        extras: {
-          municipalCrime: normalizeMunicipalCrime({
-            municipality: 'Unincorporated Cameron County',
-            jurisdiction_type: 'Unincorporated County',
-            agency_name: 'CAMERON CO SO',
-            year: 2025,
-            population: 95400,
-            offenses: 1420,
-            rate_per_100k: 1488.5,
-            clearances: 215,
-            clearance_pct: 15.1,
-            arrests: 190,
-            larceny: 680,
-            burglary: 310,
-            auto_theft: 220,
-            aggravated_assault: 210,
-            tcole_2025_stops: 14120,
-            reporting_status: 'Full 12-Month DPS UCR'
-          }),
-          bcsoPatrol: normalizeBcsoPatrolDistrict({
-            Name: 'P1',
-            Nick_Name: 'Coastal_Precinct_1',
-            Code: 'CC01',
-            Section_: 'COASTAL',
-            Battalion: 'EAST',
-            patrol_role: 'Primary Unincorporated Patrol'
-          }),
-          bcso30d: SAMPLE_EXTRAS.bcso30d,
-          severeCrashes: SAMPLE_EXTRAS.severeCrashes,
-          esdFire: SAMPLE_EXTRAS.esdFire,
-          haltSensors: SAMPLE_EXTRAS.haltSensors
-        }
-      },
-      {
-        location: { label: 'Outside Cameron', subtitle: 'San Antonio, TX', lat: 29.426, lon: -98.4861 },
-        briefing: { stage: 1, coverage: 'suburban' },
-        extras: { municipalCrime: null, bcsoPatrol: null }
+        location: { label: 'Clayton', subtitle: 'Clayton, MO', lat: 38.6426, lon: -90.324 },
+        briefing: { stage: 1, coverage: 'municipal', municipality: 'CLAYTON' },
+        extras: { cityCrime: null, policeDistrict: null }
       }
     ];
 
@@ -559,8 +584,9 @@ describe('saReportExport & saReportEnrich helpers', () => {
         templateId: 'crime-safety',
         extras: sc.extras
       });
-      expect(model.sources.some(s => s.id === 'cameron-municipal-crime-rates-2025')).toBe(true);
-      expect(model.sources.some(s => s.id === 'rgvmpo-collisions-severity')).toBe(true);
+      expect(model.sources.some(s => s.id === 'crime')).toBe(true);
+      expect(model.sources.some(s => s.id === 'csb-311-requests')).toBe(true);
+      expect(model.sources.some(s => s.id === 'tornado-damage-2025')).toBe(true);
 
       const pptxBlob = await buildPptxReport(model, MOCK_VISUALS);
       expect(pptxBlob.size).toBeGreaterThan(25000);

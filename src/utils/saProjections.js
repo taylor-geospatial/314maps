@@ -22,15 +22,6 @@ export function projectPoint(lon, lat) {
     x26915,
     y26915,
     x3857,
-    y3857,
-    // TODO(stl-3d-engine): temporary back-compat aliases for
-    // src/utils/saNeighborhood3d.js, which still does its internal voxel
-    // grid math in the old Cameron County feet-based CRS field names
-    // (x2279/y2279). That engine's grid-cell scaling is tuned for feet and
-    // needs its own St. Louis data-wiring pass (dedicated design/feature
-    // work, out of scope for this rebrand); until then these aliases just
-    // point at the metric EPSG:26915 coordinates so it doesn't crash.
-    x2279: x26915,
-    y2279: y26915
+    y3857
   };
 }

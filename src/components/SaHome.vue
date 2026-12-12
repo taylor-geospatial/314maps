@@ -255,12 +255,13 @@ const PAGE_SIZE = 30;
 const LOAD_POOL = 12;
 const TYPE_OPTIONS = ['all', 'map', 'table'];
 const NEIGHBORHOOD_ID_TO_KEY = {
-  'usa-structures-buildings': 'buildings',
-  'cameron-cad-parcels-2026': 'parcels',
-  'cob-bmetro-stops': 'via',
-  'rgvmpo-collisions-severity': 'calls311',
-  'cameron-fire-ems-stations': 'sapd7d',
-  'cob-building-permits': 'permits'
+  'overture-buildings': 'buildings',
+  parcels: 'parcels',
+  floodplain: 'flood',
+  'overture-water': 'water',
+  parks: 'parks',
+  'csb-311-requests': 'calls311',
+  crime: 'crime'
 };
 
 let duckdbModPromise = null;
