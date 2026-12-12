@@ -1,19 +1,22 @@
 /* 314maps — St. Louis Voxel Diorama Styles */
 :root {
-  --sa-clay: #005ea2;
-  --sa-clay-dark: #00487d;
-  --sa-clay-tint: #e6f1fa;
-  --sa-teal: #0d6e6e;
-  --sa-teal-dark: #094f52;
-  --sa-teal-tint: #e6f4f4;
-  --sa-ochre: #b45309;
-  --sa-canvas: #f4f6f9;
+  /* Mirrors src/theme/variables.scss (Gateway Stainless tokens) — keep in sync. */
+  --sa-clay: #15577b;
+  --sa-clay-dark: #0f3f5c;
+  --sa-clay-tint: #e4eef3;
+  --sa-teal: #16695a;
+  --sa-teal-dark: #0e4d42;
+  --sa-teal-tint: #e4f0ec;
+  --sa-ochre: #8a5a0f;
+  --sa-canvas: #f2f4f5;
   --sa-paper: #ffffff;
-  --sa-sand: #eef2f6;
-  --sa-line: #cbd5e1;
-  --sa-ink: #111827;
-  --sa-ink-soft: #334155;
-  --sa-muted: #475569;
+  --sa-sand: #e8ebec;
+  --sa-line: #c7ced1;
+  --sa-line-strong: #5f6a6f;
+  --sa-ink: #141a1d;
+  --sa-ink-soft: #313c41;
+  --sa-muted: #48545a;
+  --sa-danger: #a62f26;
   --sa-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --sa-ease-ui: cubic-bezier(0.2, 0, 0, 1);
 }
@@ -31,8 +34,8 @@
   width: 100%;
   aspect-ratio: 1192 / 754;
   border-radius: 4px;
-  background: #eef2f6;
-  border: 1px solid #cbd5e1;
+  background: var(--sa-sand);
+  border: 1px solid var(--sa-line);
   box-shadow: none;
   overflow: hidden;
 }
@@ -66,7 +69,7 @@
   align-items: center;
   gap: 5px;
   padding: 3px 8px 3px 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--sa-line);
   border-radius: 4px;
   background: #ffffff;
   box-shadow: 0 1px 3px rgba(17, 24, 39, 0.1);
@@ -212,7 +215,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 9px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--sa-line);
   border-radius: 4px;
   background: #ffffff;
   color: var(--sa-ink-soft);
@@ -241,7 +244,7 @@
   align-items: center;
   gap: 5px;
   padding: 5px 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--sa-line);
   border-radius: 4px;
   background: #ffffff;
   color: var(--sa-ink);
@@ -258,8 +261,8 @@
 }
 
 .sa-voxel-btn:hover {
-  background: #eef2f6;
-  border-color: #64748b;
+  background: var(--sa-sand);
+  border-color: var(--sa-line-strong);
 }
 
 .sa-voxel-btn[aria-pressed="true"] {
@@ -281,7 +284,7 @@
   z-index: 12;
   width: 232px;
   padding: 10px 11px 9px;
-  border: 1px solid #64748b;
+  border: 1px solid var(--sa-line-strong);
   border-radius: 4px;
   background: #ffffff;
   box-shadow: 0 8px 20px -4px rgba(17, 24, 39, 0.16);

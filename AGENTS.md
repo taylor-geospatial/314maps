@@ -33,10 +33,12 @@ Keep site-local changes isolated to these files so upstream `portolan-browser` c
 | `config/home.config.js` | Starter dataset IDs & example St. Louis places, catalog base URL, official source URLs, footer columns, `datasetCopy`, `categories` |
 | `config/widgets.config.js` | Mounts `SaFooter` at upstream's `footer-start` hook |
 | `src/locales/en/custom.json` | Plain civic noun overrides ("Dataset", "Topic", "Files & Downloads", "Table Preview") and `sa.*` UI strings |
-| `src/theme/variables.scss` | `$sa-*` color, type, concentric radius, hairline shadow and motion tokens (single source of truth) — **theme palette is a later design pass; values currently still read "Cameron" in comments only** |
+| `src/theme/variables.scss` | `$sa-*` color, type, concentric radius, hairline shadow and motion tokens (single source of truth). The "Gateway Stainless" St. Louis palette: Mississippi river-blue chrome under a fleur-de-lis gold rule, Gateway Arch stainless/graphite neutrals, Old Courthouse dome green, St. Louis brick red. Every pair is annotated with its measured WCAG ratio — keep the annotation when you change a value |
+| `brand/` | Source SVGs for the mark, favicon, OG badge and OG card. `public/logo.svg`, `public/favicon.svg` and `public/og-badge.svg` are copies; the PNGs are Playwright renders of them |
 | `src/theme/custom.scss` | Page width, translucent header, softened survey grid, ObsidianUI card/control/map overrides, all from `$sa-*` variables |
 | `index.html` | Favicon/logo, Google Fonts, meta, title, OG/Twitter tags |
-| `public/logo.png`, `public/favicon.png`, `public/og-card.png`, `public/data/stl_places.json`, `public/data/stl_hero_voxel.json` | 314maps emblem, Open Graph card, offline St. Louis places index, and downtown St. Louis 3D voxel diorama (voxel art is a functional placeholder pending the design pass) |
+| `public/logo.png`, `public/favicon.png`, `public/og-card.png`, `public/data/stl_places.json`, `public/data/stl_hero_voxel.json` | 314maps emblem, Open Graph card, offline St. Louis places index, and the downtown St. Louis riverfront voxel diorama |
+| `scripts/generate-hero-voxel.mjs` | Builds `public/data/stl_hero_voxel.json` from real coordinates plus fixed-seed infill. Edit the scene here and re-run `bun scripts/generate-hero-voxel.mjs`; never hand-edit the JSON |
 | `src/components/SaHeader.vue` | Header bar and skip link; also sets the document title and share metadata per page |
 | `src/components/SaHome.vue`, `SaVoxelHero.vue`, `SaSearchBox.vue`, `SaLocationBriefing.vue`, `SaCategoryFilter.vue`, `SaDatasetRow.vue`, `SaCodeAccess.vue`, `maps/SaFeatureInspector.vue` | Home page (voxel hero, unified dataset + address search, live DuckDB-WASM briefing, Popular ranking, map/table filters, collapsed dev disclosure) and MapLibre click-to-inspect feature card |
 | `src/components/SaFooter.vue`, `SaSnapshotSources.vue` | Quiet attribution, last-updated date, official portal links/link columns, and the live-catalog snapshot source list |
@@ -100,10 +102,12 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
   abbreviation of either city/county name.
 - The 3D neighborhood engine does its grid math in metric EPSG:26915 (`makeMetricToGrid`,
   `projMetric`). The old feet-based `x2279`/`y2279` aliases are gone from `saProjections.js`.
-- Theme colors (`$sa-*` in `src/theme/variables.scss`) are left as-is in the mechanical pass.
-  A follow-up design pass repaints the palette, logo art, hero copy, and voxel diorama art for
-  St. Louis; this pass only makes those pieces functional (correct bounds, correct text, no
-  crashes), not final visual design.
+- **The St. Louis visual design pass is done.** The palette, the brand art and the hero
+  diorama are St. Louis-specific, not placeholders. Two rules carry forward: a changed color
+  pair in `variables.scss` must keep its inline WCAG ratio annotation and that ratio must be
+  re-measured, and the diorama palettes in `saVoxelRenderer.js` (`MATERIALS`, `GROUND_COLORS`)
+  are the single source for the `SaNeighborhood3d` legend, which imports them rather than
+  restating hex values.
 
 ### Rules
 

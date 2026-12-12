@@ -6,45 +6,46 @@
  */
 
 // Material palette: [top, left, right, rim, windowColor|null]
-// TODO(design-pass): this is still the inherited coastal limestone & terracotta palette
-// (warm limestone #f7f4ee/#efe7d8, sandstone #e3d5c0, terracotta #a84220, ochre #c88a2e,
-// coastal teal #1b5e63, sage #5a7d68); a St. Louis palette is a design-pass follow-up.
+// St. Louis "Gateway Stainless" diorama palette, tuned to src/theme/variables.scss:
+// red pressed brick (the city's defining material), glazed terracotta-gold commerce,
+// Old Courthouse dome green for civic, Gateway Arch brushed stainless for the monument,
+// graphite slate for industry, and river slate-blue glass downtown.
 export const MATERIALS = {
-  1:  ['#f7f4ee', '#e3d5c0', '#c8b49a', '#ffffff', '#b7a48c'], // Limestone / Residential
-  2:  ['#efe7d8', '#dcc8ad', '#bea586', '#faf5eb', '#9f876a'], // Warm sandstone / Unclassified
-  3:  ['#f6efe2', '#e6d6bc', '#cbb494', '#fffdf8', '#9e7d5a'], // Mission limestone (Alamo, San Fernando)
-  4:  ['#cf643e', '#a84220', '#7e2f15', '#e48562', '#642410'], // Terracotta / Commercial
-  5:  ['#e0aa4e', '#c88a2e', '#99661b', '#f2ca7e', '#764d12'], // Ochre sandstone / Agriculture
-  6:  ['#e6f0ef', '#c3d9d8', '#94b3b4', '#f7fcfb', '#4d7c80'], // Glass/limestone skyscraper
-  7:  ['#f3eadc', '#dec9ae', '#be9f82', '#fcf7ef', '#87705a'], // Riverfront warm tower
-  8:  ['#51a096', '#2f7a72', '#1d5650', '#7dc4bb', null],      // Verdigris copper roof
-  9:  ['#f5f0e7', '#e0d5c4', '#c0b19c', '#ffffff', '#7a6f60'], // Concrete & spire
-  10: ['#759a81', '#5a7d68', '#415f4d', '#93b79e', null],      // Dusty sage tree canopy
-  11: ['#5e836b', '#476954', '#314d3c', '#7ba087', null],      // Deep cypress tree canopy
-  12: ['#3d858a', '#1b5e63', '#13464a', '#6eb8bd', null],      // Observation glass band
+  1:  ['#c06a5c', '#a04a3e', '#80342a', '#d89184', '#6b2820'], // St. Louis red pressed brick / Residential
+  2:  ['#e9e3d6', '#d2cabb', '#b3ab9c', '#f7f3ea', '#8d8678'], // Limestone buff / Unclassified
+  3:  ['#f1efe8', '#dcd8cd', '#bdb8ab', '#ffffff', '#8e897c'], // Monument limestone (Old Courthouse, Old Cathedral)
+  4:  ['#d9a455', '#bd8634', '#966624', '#eec285', '#7a5218'], // Glazed terracotta & cream brick / Commercial
+  5:  ['#c3c69c', '#a8ac7e', '#868a5e', '#d9dcba', null],      // Open land / turf (agricultural)
+  6:  ['#cdd9df', '#aebdc6', '#8b9ba5', '#e8f0f4', '#5c7b8a'], // River-glass downtown tower
+  7:  ['#cfa58c', '#b1846a', '#8e6450', '#e6c3ae', '#6f4531'], // Riverfront warehouse brick
+  8:  ['#3f9f84', '#2a7a66', '#1b594b', '#6cc0a8', null],      // Old Courthouse dome green (copper patina)
+  9:  ['#e9eef1', '#bcc7ce', '#93a1aa', '#ffffff', null],      // Gateway Arch brushed stainless steel
+  10: ['#7f9c63', '#65814c', '#4a6337', '#9ab87d', null],      // Tulip-tree canopy (Arch grounds allées)
+  11: ['#63855f', '#4b6b48', '#355134', '#80a37b', null],      // Bur oak deep canopy
+  12: ['#4a6f80', '#2f5261', '#1f3b47', '#7ca4b4', null],      // Observation window band (Arch tram deck)
   // Live 1 km neighborhood materials (opus_neighborhood_3d_spec.md §7)
-  13: ['#3c8287', '#1b5e63', '#13464a', '#6eb8bd', '#d6ecee'], // Civic (Government / Education / Assembly)
-  14: ['#879096', '#6b7378', '#51585c', '#a8b0b5', '#3e4447'], // Industrial / Utility slate
-  15: ['#de8d5c', '#cf7440', '#a85a2e', '#f0b189', null],      // Flood SFHA high (#cf7440 + #a84220 waterline band)
-  16: ['#f0d499', '#e6c27a', '#c4a059', '#f9e6be', null],      // Flood moderate (#e6c27a)
-  17: ['#e3ddd2', '#d2cabd', '#bab1a2', '#f0ebe2', null],      // Muted warm grey context
-  18: ['#d96238', '#a84220', '#7e2f15', '#f29572', '#ffe2d1'], // Searched target address terracotta glow
+  13: ['#2f8872', '#1f6b5a', '#144d41', '#5bb49c', '#cfe9e0'], // Civic dome green (Government / Education / Assembly)
+  14: ['#8c969b', '#6f797e', '#555e62', '#aeb7bb', '#3d4549'], // Industrial / Utility graphite slate
+  15: ['#d47f4f', '#c96a3c', '#a1522c', '#e8a57e', null],      // Flood SFHA high ($sa-risk-2 + brick waterline band)
+  16: ['#edcd84', '#e3bd63', '#bd9a47', '#f6e3b4', null],      // Flood moderate ($sa-risk-1)
+  17: ['#e0e3e4', '#cfd3d5', '#b4babd', '#eff1f2', null],      // Muted stainless context
+  18: ['#d1594a', '#a62f26', '#7e231c', '#ef8e7e', '#ffe0d8'], // Searched target address brick-red glow ($sa-danger)
 };
 
 // Ground tile colors: [top, altDither]
 export const GROUND_COLORS = {
-  0:  ['#f0ebe1', '#ebe5da'], // Warm limestone block ground / lot
-  1:  ['#e2dacd', '#ddd4c6'], // Quiet warm limestone street grid
-  2:  ['#eadcc2', '#e4d4b7'], // Warm sandstone civic plaza
-  3:  ['#9aa98a', '#8e9e7e'], // Sage park lawn
-  4:  ['#1a6c72', '#268087'], // Laguna Madre / Resaca luminous teal
-  5:  ['#ede3d1', '#e2d5be'], // Limestone bridge over water
+  0:  ['#e6e8e9', '#e1e4e5'], // Pale concrete block ground / lot
+  1:  ['#d5d9db', '#d0d5d7'], // Quiet asphalt street grid
+  2:  ['#dcdad1', '#d5d2c8'], // Granite civic plaza & cobblestone levee
+  3:  ['#8ba36f', '#809964'], // Park lawn (Arch grounds, Kiener Plaza, Gateway Mall)
+  4:  ['#4e6673', '#587180'], // Mississippi River slate-blue channel
+  5:  ['#d8d9d4', '#d0d1cb'], // Bridge deck over water (Eads Bridge)
   // Live 1 km neighborhood ground & flood drape (opus_neighborhood_3d_spec.md §7 & #149)
-  6:  ['#e8dcc6', '#e2d5bc'], // Vacant / agricultural open space
-  7:  ['#f0ebe1', '#ebe5da'], // Unknown ground while parcels stream in
-  8:  ['#a84220', '#96391b'], // FEMA Floodway drape (#a84220)
-  9:  ['#cf7440', '#c26937'], // FEMA 100-year SFHA drape (#cf7440)
-  10: ['#e6c27a', '#ddb669'], // FEMA 500-year / future moderate drape (#e6c27a)
+  6:  ['#dfe0dc', '#d9dad5'], // Vacant / open space
+  7:  ['#e6e8e9', '#e1e4e5'], // Unknown ground while parcels stream in
+  8:  ['#8f2e22', '#7f2a1f'], // FEMA Floodway drape ($sa-risk-3)
+  9:  ['#c96a3c', '#bb6034'], // FEMA 100-year SFHA drape ($sa-risk-2)
+  10: ['#e3bd63', '#d7b058'], // FEMA 500-year / future moderate drape ($sa-risk-1)
 };
 
 // 4 cardinal isometric views
@@ -251,8 +252,8 @@ export function createVoxelScene(container, initialScene, options = {}) {
   for (const [k, vals] of Object.entries(GROUND_COLORS)) {
     gndRgb[k] = [hexToRgb(vals[0]), hexToRgb(vals[1])];
   }
-  const floodWaterlineL = packABGR(...hexToRgb('#a84220'));
-  const floodWaterlineR = packABGR(...hexToRgb('#873317'));
+  const floodWaterlineL = packABGR(...hexToRgb('#8f2e22'));
+  const floodWaterlineR = packABGR(...hexToRgb('#742418'));
 
   // Build DOM shell inside container
   container.classList.add('sa-voxel-root');
@@ -284,7 +285,7 @@ export function createVoxelScene(container, initialScene, options = {}) {
   stage.appendChild(tooltip);
 
   const hasInitialLandmarks = Boolean(scene.landmarks && scene.landmarks.length > 0);
-  const initialBadge = options.badgeText ?? (hasInitialLandmarks ? 'Downtown SA · 1.4 km real data' : '1 km real data');
+  const initialBadge = options.badgeText ?? (hasInitialLandmarks ? 'Downtown St. Louis · 1.5 km real data' : '1 km real data');
   const showPinsBtn = options.showPinsButton ?? hasInitialLandmarks;
 
   const controls = document.createElement('div');
@@ -374,8 +375,8 @@ export function createVoxelScene(container, initialScene, options = {}) {
     waterPixels = [];
     idBounds = new Map();
 
-    const shadowCol = packABGR(198, 189, 174, 85);
-    const shadowColInner = packABGR(176, 165, 149, 115);
+    const shadowCol = packABGR(178, 186, 190, 85);
+    const shadowColInner = packABGR(152, 162, 168, 115);
 
     const setPx = (x, y, col, lid = 0) => {
       if (x < 0 || x >= bufW || y < 0 || y >= bufH) return;
@@ -553,14 +554,16 @@ export function createVoxelScene(container, initialScene, options = {}) {
     const shadows = currentLens === 'flood' ? null : computeShadows(W, H, scene.topZ, currentAngle);
 
     // 2. Painter's order back-to-front
-    const cPlinthL = packABGR(222, 211, 194);
-    const cPlinthR = packABGR(196, 182, 162);
-    const cPlinthAccentL = packABGR(190, 110, 78);
-    const cPlinthAccentR = packABGR(158, 86, 58);
-    const cPlinthBaseL = packABGR(186, 174, 155);
-    const cPlinthBaseR = packABGR(160, 146, 128);
-    const cBankL = packABGR(206, 192, 171);
-    const cBankR = packABGR(178, 162, 140);
+    // Plinth: a stainless edge with a brick-red datum line.
+    const cPlinthL = packABGR(214, 218, 220);
+    const cPlinthR = packABGR(188, 194, 197);
+    const cPlinthAccentL = packABGR(166, 47, 38);
+    const cPlinthAccentR = packABGR(132, 36, 29);
+    const cPlinthBaseL = packABGR(176, 183, 186);
+    const cPlinthBaseR = packABGR(150, 157, 161);
+    // Channel wall under the recessed water: a deep river cut, not a sand bar.
+    const cBankL = packABGR(92, 104, 110);
+    const cBankR = packABGR(70, 81, 87);
 
     for (let sum = 0; sum <= RW + RH - 2; sum++) {
       const rxMin = Math.max(0, sum - (RH - 1));
@@ -643,7 +646,7 @@ export function createVoxelScene(container, initialScene, options = {}) {
     drawFrame(typeof performance !== 'undefined' ? performance.now() : 0);
   }
 
-  // Flagship pins (Downtown SA diorama mode only)
+  // Flagship pins (downtown St. Louis diorama mode only)
   const PIN_IDS = [1, 2, 3, 4, 5, 6, 9];
   const LABELED_DESKTOP = new Set([1, 2, 3, 9]);
   const LABELED_COMPACT = new Set([1, 2, 9]);
@@ -782,7 +785,7 @@ export function createVoxelScene(container, initialScene, options = {}) {
       ctx.fillStyle = col.highlighted ? '#ffffff' : (col.capColor || '#ffffff');
       ctx.fillRect(px - 2, py - hPx - 2, 4, 2);
       if (col.highlighted) {
-        ctx.strokeStyle = '#a84220';
+        ctx.strokeStyle = '#8f2e22';
         ctx.lineWidth = 1;
         ctx.strokeRect(px - 3.5, py - hPx - 3.5, 7, hPx + 5);
       }
@@ -802,21 +805,21 @@ export function createVoxelScene(container, initialScene, options = {}) {
     // Subtle pulsing outline on target building silhouette
     if (scene.targetLid > 0) {
       const pulse = reducedMotion ? 0.85 : 0.55 + 0.45 * Math.sin(timeMs / 340);
-      drawSilhouetteOutline(scene.targetLid, `rgba(217, 96, 52, ${pulse.toFixed(2)})`);
+      drawSilhouetteOutline(scene.targetLid, `rgba(166, 47, 38, ${pulse.toFixed(2)})`);
     }
 
-    // Terracotta address beacon stem + diamond head
+    // Brick-red address beacon stem + diamond head
     const bob = reducedMotion ? 0 : Math.round(Math.sin(timeMs / 380) * 1.5);
     const headY = py - 14 + bob;
     ctx.fillStyle = 'rgba(30, 36, 38, 0.32)';
     ctx.fillRect(px - 2, py + 1, 4, 2);
-    ctx.fillStyle = '#873317';
+    ctx.fillStyle = '#742418';
     ctx.fillRect(px, headY + 6, 1, Math.max(4, py - (headY + 6) + 1));
 
     // Pixel pin head
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(px - 4, headY - 1, 9, 8);
-    ctx.fillStyle = '#a84220';
+    ctx.fillStyle = '#a62f26';
     ctx.fillRect(px - 3, headY, 7, 6);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(px - 1, headY + 2, 3, 2);
@@ -893,7 +896,7 @@ export function createVoxelScene(container, initialScene, options = {}) {
     const activeLid = selectedLid || hoveredLid;
     if (activeLid > 0) {
       const isWater = activeLid === 9 && Boolean(scene.landmarkById?.has(9));
-      drawSilhouetteOutline(activeLid, isWater ? '#8ae0e2' : '#d96034');
+      drawSilhouetteOutline(activeLid, isWater ? '#8fc3d6' : '#c05a3f');
     }
   }
 

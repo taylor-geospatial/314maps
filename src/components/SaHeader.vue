@@ -223,7 +223,7 @@ export default defineComponent({
   justify-content: space-between;
   min-height: 1.8rem;
   padding-block: 0.28rem;
-  color: #cbd5e1;
+  color: $sa-line;
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.3;
@@ -372,7 +372,7 @@ export default defineComponent({
 }
 
 .sa-wordmark-sub {
-  color: #cbd5e1;
+  color: $sa-line;
   font-size: 0.82rem;
   font-weight: 500;
   line-height: 1;

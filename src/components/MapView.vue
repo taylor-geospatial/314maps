@@ -862,7 +862,7 @@ export default {
       if (this.pinMarker) {
         this.pinMarker.remove();
       }
-      const marker = new maplibregl.Marker({ color: '#005ea2' }).setLngLat([lon, lat]);
+      const marker = new maplibregl.Marker({ color: '#15577b' }).setLngLat([lon, lat]);
       if (label) {
         marker.setPopup(new maplibregl.Popup({ offset: 24, closeButton: false }).setText(label));
       }

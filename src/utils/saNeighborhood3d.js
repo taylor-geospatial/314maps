@@ -231,9 +231,11 @@ function parcelLandUseFromZoning(zoning, vacantLot) {
 // 16 flood-moderate, 17 muted context, 18 target address terracotta glow.
 const OCC_MAT = [0, 1, 4, 13, 14, 5, 2];
 
-const ACTIVITY_COLORS = {
-  311: { color: '#c88a2e', capColor: '#f5d79e' },
-  crime: { color: '#7e2f15', capColor: '#e4987a' }
+// Activity beacon columns, keyed to the Gateway Stainless palette in
+// src/theme/variables.scss: glazed terracotta-gold for 311 requests, brick red for crime.
+export const ACTIVITY_COLORS = {
+  311: { color: '#bd8634', capColor: '#f6e3b4' },
+  crime: { color: '#a62f26', capColor: '#ef8e7e' }
 };
 
 const KIND_OFFSETS = {

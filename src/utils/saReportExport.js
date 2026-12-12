@@ -33,21 +33,23 @@ export {
   getReportTemplate
 };
 
+// Mirrors the Gateway Stainless tokens in src/theme/variables.scss so exported
+// PDF and PPTX reports match the site chrome. Keep in sync.
 export const BRAND = {
-  canvas: '#F4F6F9',
+  canvas: '#F2F4F5',
   paper: '#FFFFFF',
-  sand: '#EEF2F6',
-  line: '#CBD5E1',
-  lineStrong: '#64748B',
-  ink: '#111827',
-  inkSoft: '#334155',
-  muted: '#475569',
-  clay: '#005EA2',
-  clayDark: '#00487D',
-  clayTint: '#E6F1FA',
-  teal: '#0D6E6E',
-  tealDark: '#094F52',
-  tealTint: '#E6F4F4',
+  sand: '#E8EBEC',
+  line: '#C7CED1',
+  lineStrong: '#5F6A6F',
+  ink: '#141A1D',
+  inkSoft: '#313C41',
+  muted: '#48545A',
+  clay: '#15577B',
+  clayDark: '#0F3F5C',
+  clayTint: '#E4EEF3',
+  teal: '#16695A',
+  tealDark: '#0E4D42',
+  tealTint: '#E4F0EC',
   risk: [RISK_COLORS[0], RISK_COLORS[1], RISK_COLORS[2], RISK_COLORS[3]],
   riskUnknown: RISK_COLORS.unknown,
   footer: 'research.taylorgeospatial.org/314maps · Taylor Geospatial Engine',

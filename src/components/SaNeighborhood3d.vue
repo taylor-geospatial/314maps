@@ -75,6 +75,7 @@
 import { defineComponent } from 'vue';
 import '../theme/saVoxel.css';
 import {
+  ACTIVITY_COLORS,
   NB_BASE,
   binActivityPins,
   describeNeighborhoodEntity,
@@ -84,26 +85,34 @@ import {
   summarizeScene
 } from '../utils/saNeighborhood3d';
 import { isInStLouisCity } from '../utils/saProjections';
-import { createVoxelScene, decodeScene, loadDowntownDiorama } from '../utils/saVoxelRenderer';
+import {
+  GROUND_COLORS,
+  MATERIALS,
+  createVoxelScene,
+  decodeScene,
+  loadDowntownDiorama
+} from '../utils/saVoxelRenderer';
 
+// Legend swatches read straight from the diorama palettes so the key can never
+// drift from what the renderer paints. No color literals live in this component.
 const LEGENDS = {
   neighborhood: [
-    { label: 'Residential', color: '#f7f4ee', bordered: true },
-    { label: 'Commercial', color: '#cf643e' },
-    { label: 'Civic', color: '#1b5e63' },
-    { label: 'Industrial', color: '#6b7378' },
-    { label: 'Park', color: '#9aa98a' },
-    { label: 'Water', color: '#1a6c72' }
+    { label: 'Residential', color: MATERIALS[1][0], bordered: false },
+    { label: 'Commercial', color: MATERIALS[4][0] },
+    { label: 'Civic', color: MATERIALS[13][0] },
+    { label: 'Industrial', color: MATERIALS[14][0] },
+    { label: 'Park', color: GROUND_COLORS[3][0] },
+    { label: 'Water', color: GROUND_COLORS[4][0] }
   ],
   flood: [
-    { label: 'Minimal', color: '#f0ebe1', bordered: true },
-    { label: '500-yr', color: '#e6c27a' },
-    { label: '100-yr', color: '#cf7440' },
-    { label: 'Floodway', color: '#a84220' }
+    { label: 'Minimal', color: GROUND_COLORS[0][0], bordered: true },
+    { label: '500-yr', color: GROUND_COLORS[10][0] },
+    { label: '100-yr', color: GROUND_COLORS[9][0] },
+    { label: 'Floodway', color: GROUND_COLORS[8][0] }
   ],
   activity: [
-    { label: '311 requests · 2 years', color: '#c88a2e', column: true },
-    { label: 'Crime incidents · 2 years', color: '#7e2f15', column: true }
+    { label: '311 requests · 2 years', color: ACTIVITY_COLORS[311].color, column: true },
+    { label: 'Crime incidents · 2 years', color: ACTIVITY_COLORS.crime.color, column: true }
   ]
 };
 
@@ -593,7 +602,7 @@ export default defineComponent({
         const octx = out.getContext('2d');
         let dataUrl = '';
         if (octx) {
-          octx.fillStyle = '#f7f4ee';
+          octx.fillStyle = GROUND_COLORS[0][0];
           octx.fillRect(0, 0, out.width, out.height);
           octx.imageSmoothingEnabled = false;
           octx.drawImage(canvas, 0, 0);
@@ -643,6 +652,8 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+@import "../theme/variables.scss";
+
 .sa-nb3d {
   width: 100%;
   min-width: 0;
@@ -668,9 +679,9 @@ export default defineComponent({
   gap: 7px;
   padding: 5px 10px;
   border-radius: 4px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #111827;
+  background: $sa-paper;
+  border: 1px solid $sa-line;
+  color: $sa-ink;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.25;
@@ -679,8 +690,8 @@ export default defineComponent({
 .sa-nb3d-spinner {
   width: 11px;
   height: 11px;
-  border: 2px solid #cbd5e1;
-  border-top-color: #005ea2;
+  border: 2px solid $sa-line;
+  border-top-color: $sa-clay;
   border-radius: 50%;
   animation: sa-nb3d-spin 0.8s linear infinite;
 }
@@ -703,8 +714,8 @@ export default defineComponent({
   align-self: flex-start;
   padding: 3px;
   border-radius: 4px;
-  background: #eef2f6;
-  border: 1px solid #cbd5e1;
+  background: $sa-sand;
+  border: 1px solid $sa-line;
   gap: 2px;
 }
 
@@ -713,7 +724,7 @@ export default defineComponent({
   border: 0;
   border-radius: 3px;
   background: transparent;
-  color: #334155;
+  color: $sa-ink-soft;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -722,13 +733,13 @@ export default defineComponent({
   transition: background-color 120ms ease, color 120ms ease;
 
   &:hover:not(:disabled) {
-    color: #111827;
+    color: $sa-ink;
   }
 
   &.is-active {
-    background: #ffffff;
-    color: #111827;
-    box-shadow: 0 0 0 1px #cbd5e1;
+    background: $sa-paper;
+    color: $sa-ink;
+    box-shadow: 0 0 0 1px $sa-line;
   }
 
   &:disabled {
@@ -737,7 +748,7 @@ export default defineComponent({
   }
 
   &:focus-visible {
-    outline: 2px solid #005ea2;
+    outline: 2px solid $sa-clay;
     outline-offset: 1px;
   }
 }
@@ -749,9 +760,9 @@ export default defineComponent({
   align-items: center;
   gap: 6px 12px;
   padding: 4px 0;
-  border-top: 1px solid #cbd5e1;
-  border-bottom: 1px solid #cbd5e1;
-  color: #334155;
+  border-top: 1px solid $sa-line;
+  border-bottom: 1px solid $sa-line;
+  color: $sa-ink-soft;
   font-size: 12px;
   line-height: 1.3;
 }
@@ -770,7 +781,7 @@ export default defineComponent({
   flex-shrink: 0;
 
   &.is-bordered {
-    border: 1px solid #94a3b8;
+    border: 1px solid $sa-line-strong;
   }
 
   &.is-column {
@@ -782,7 +793,7 @@ export default defineComponent({
 
 .sa-nb3d-takeaway {
   margin: 0;
-  color: #334155;
+  color: $sa-ink-soft;
   font-size: 13px;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
@@ -792,7 +803,7 @@ export default defineComponent({
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #475569;
+  color: $sa-muted;
   font-size: 12px;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
@@ -802,14 +813,14 @@ export default defineComponent({
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #005ea2;
-  box-shadow: 0 0 0 2px #e6f1fa;
+  background: $sa-clay;
+  box-shadow: 0 0 0 2px $sa-clay-tint;
   flex-shrink: 0;
 }
 
 .sa-nb3d-caption {
   margin: 8px 0 0;
-  color: #475569;
+  color: $sa-muted;
   font-size: 12.5px;
   line-height: 1.45;
 }
