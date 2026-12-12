@@ -7,7 +7,7 @@
           Compiled from public records at
           <span class="sa-snap-coord">{{ coordsText }}</span>.
           Activity counts cover a ¼-mile (400 m, ~5-minute walk) radius around the pin.
-          County median household income reference ($49,515) is from U.S. Census ACS 5-year estimates for Cameron County.
+          Median household income reference is from U.S. Census ACS 5-year estimates for the City of St. Louis.
         </p>
         <ul v-if="sourceList.length > 0" class="sa-snap-source-list">
           <li v-for="item in sourceList" :key="item.id">
@@ -26,11 +26,11 @@
         <p class="sa-snap-method">
           Official state public safety lookup:
           <a
-            href="https://publicsite.dps.texas.gov/SexOffenderRegistry"
+            href="https://www.mshp.dps.missouri.gov/CJ38/search.jsp"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Texas DPS Public Sex Offender Registry{{ briefing?.zip ? ` (ZIP ${briefing.zip})` : '' }} &nearr;
+            Missouri Sex Offender Registry{{ briefing?.zip ? ` (ZIP ${briefing.zip})` : '' }} &nearr;
           </a>
         </p>
       </div>

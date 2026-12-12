@@ -174,8 +174,8 @@ export default defineComponent({
     },
     statusChip() {
       if (this.loading) return 'Building your block…';
-      if (this.outOfCity) return '3D model covers Cameron County';
-      if (this.loadError && this.center) return 'Live 3D unavailable · showing Cameron County preview';
+      if (this.outOfCity) return '3D model covers the City of St. Louis';
+      if (this.loadError && this.center) return 'Live 3D unavailable · showing St. Louis preview';
       return '';
     },
     legendItems() {
@@ -306,7 +306,7 @@ export default defineComponent({
               kind: 'landmark',
               kindLabel: lm.category || 'Landmark',
               label: lm.name,
-              subtitle: lm.address || 'Cameron County, TX',
+              subtitle: lm.address || 'St. Louis, MO',
               lon: lm.lon,
               lat: lm.lat,
               source: 'diorama'
@@ -352,9 +352,9 @@ export default defineComponent({
         activityColumns: []
       });
       this._renderer.setShowPins(true);
-      this._renderer.setBadge('Downtown Brownsville · 1.2 km preview');
+      this._renderer.setBadge('Downtown St. Louis · 1.2 km preview');
       this._renderer.setAriaLabel(
-        'Interactive isometric pixel-art diorama of Downtown Brownsville and Cameron County'
+        'Interactive isometric pixel-art diorama of Downtown St. Louis'
       );
     },
 

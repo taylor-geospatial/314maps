@@ -409,13 +409,13 @@ export default {
       }
 
       // Fit before awaiting the asset load unless the URL deep-links a specific
-      // Cameron County address pin, in which case center directly on that pin.
-      // High-density z9+ parcel/building layers open zoomed into Downtown Brownsville so
-      // users immediately see real features instead of an empty county frame.
+      // St. Louis address pin, in which case center directly on that pin.
+      // High-density z9+ parcel/building layers open zoomed into Downtown St.
+      // Louis so users immediately see real features instead of an empty frame.
       if (this.pinnedLocation) {
         this.applyPinnedLocation();
-      } else if (['cameron-cad-parcels-2026', 'usa-structures-buildings', 'cob-building-footprints', 'cameron-address-points'].includes(this.stac?.id) && typeof this.map.jumpTo === 'function') {
-        this.map.jumpTo({ center: [-97.4975, 25.9017], zoom: 13.5 });
+      } else if (['parcels', 'overture-buildings', 'overture-addresses'].includes(this.stac?.id) && typeof this.map.jumpTo === 'function') {
+        this.map.jumpTo({ center: [-90.1994, 38.6031], zoom: 13.5 });
       } else {
         this.stacLayer.fit({ top: 24, bottom: 24, left: 24, right: 24 });
       }

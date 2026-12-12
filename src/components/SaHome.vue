@@ -661,7 +661,7 @@ export default defineComponent({
       }
 
       if (parsed.kind === 'out-of-bounds') {
-        this.locationNotice = '956maps covers Cameron County, South Texas. Try a local street address, city, or landmark.';
+        this.locationNotice = '314maps covers the St. Louis region. Try a local street address, neighborhood, or landmark.';
         return;
       }
 
@@ -703,14 +703,14 @@ export default defineComponent({
               await this.selectLocation(resolved, { lens: parsed.lens });
             }
             else {
-              this.locationNotice = `Could not find "${parsed.query}" in Cameron County, TX.`;
+              this.locationNotice = `Could not find "${parsed.query}" in the St. Louis region.`;
             }
           }
         }
         catch (err) {
           if (!controller.signal.aborted && err?.name !== 'AbortError') {
             console.warn('Could not resolve shared place URL:', err);
-            this.locationNotice = `Could not find "${parsed.query}" in Cameron County, TX.`;
+            this.locationNotice = `Could not find "${parsed.query}" in the St. Louis region.`;
           }
         }
       }

@@ -392,7 +392,7 @@ export default defineComponent({
               return;
             }
             if (!controller.signal.aborted && this.datasetItems.length === 0) {
-              this.geoError = `Could not find "${this.trimmedQuery}" in Cameron County, TX.`;
+              this.geoError = `Could not find "${this.trimmedQuery}" in the St. Louis region.`;
             }
           }
           catch {
@@ -427,7 +427,7 @@ export default defineComponent({
           this.$emit('selectPlace', hits[0]);
         }
         else if (!controller.signal.aborted) {
-          this.geoError = `Could not find "${place.label}" in Cameron County, TX.`;
+          this.geoError = `Could not find "${place.label}" in the St. Louis region.`;
         }
       }
       catch {
@@ -464,7 +464,7 @@ export default defineComponent({
             kind: 'address',
             kindLabel: 'My location',
             label: `Current location (${lat.toFixed(4)}, ${lon.toFixed(4)})`,
-            subtitle: 'Cameron County, TX',
+            subtitle: 'St. Louis, MO',
             lon,
             lat,
             source: 'geolocation'
@@ -472,7 +472,7 @@ export default defineComponent({
         },
         () => {
           this.locating = false;
-          this.geoError = 'Location permission was declined. Enter a Cameron County address, city, or landmark instead.';
+          this.geoError = 'Location permission was declined. Enter a St. Louis address, neighborhood, or landmark instead.';
         },
         { enableHighAccuracy: false, timeout: 8000 }
       );

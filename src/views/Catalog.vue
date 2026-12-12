@@ -1,8 +1,8 @@
 <template>
   <div :class="{cc: true, [cssStacType]: true, empty: !hasCatalogs && !hasItems}" :key="data.id">
-    <!-- 956maps: root catalog renders the Cameron County civic home view -->
+    <!-- 314maps: root catalog renders the St. Louis civic home view -->
     <SaHome v-if="isRoot" />
-    <!-- 956maps: tables without geometry get no map -->
+    <!-- 314maps: tables without geometry get no map -->
     <section v-if="isCollection && saHasMap" class="hero-map">
       <MapView
         ref="mapView" :stac="data" v-bind="mapData" @changed="dataChanged"

@@ -317,7 +317,10 @@ import SaSnapshotSources from './SaSnapshotSources.vue';
 import SaZoningSummary from './SaZoningSummary.vue';
 import StacLink from './StacLink.vue';
 
-const CAMERON_MEDIAN_INCOME = 49515;
+// Median of the 104 City of St. Louis census tract median household incomes
+// (ACS 2020-2024 5-year estimates, demographics/acs-tracts) -- a reference
+// line on the income scale, not a true population-weighted city median.
+const ST_LOUIS_MEDIAN_INCOME = 50703;
 const INCOME_SCALE_MAX = 150000;
 
 function formatMoney(amount) {
@@ -550,10 +553,7 @@ export default defineComponent({
       };
 
       if (b.municipality) {
-        add('muni', 'cameron-cities-2026', 'Jurisdiction', humanCase(b.municipality));
-      }
-      else {
-        add('muni', 'cameron-cities-2026', 'Jurisdiction', 'Unincorporated Cameron County');
+        add('muni', 'municipal-boundaries', 'Jurisdiction', humanCase(b.municipality));
       }
       if (b.colonia?.name) {
         add('colonia', 'tx-oag-colonias-2020', 'Colonia', humanCase(b.colonia.name), b.colonia.classification || '');
@@ -573,14 +573,14 @@ export default defineComponent({
         const incomeScale = Number.isFinite(inc) && inc > 0
           ? {
             dotPct: Math.max(2, Math.min(98, Math.round((inc / INCOME_SCALE_MAX) * 100))),
-            medianPct: Math.round((CAMERON_MEDIAN_INCOME / INCOME_SCALE_MAX) * 100),
-            medianLabel: '$50k',
-            title: `Tract median $${Math.round(inc).toLocaleString()} vs Cameron County median $49,515`
+            medianPct: Math.round((ST_LOUIS_MEDIAN_INCOME / INCOME_SCALE_MAX) * 100),
+            medianLabel: '$51k',
+            title: `Tract median $${Math.round(inc).toLocaleString()} vs St. Louis median $${ST_LOUIS_MEDIAN_INCOME.toLocaleString()}`
           }
           : null;
         add(
           'tract',
-          'census-acs5-cameron-2024',
+          'acs-tracts',
           `Census tract ${tractNum}`,
           Number.isFinite(inc) && inc > 0 ? `Median income $${Math.round(inc).toLocaleString()}` : `Tract ${tractNum}`,
           '',

@@ -126,7 +126,7 @@ export default defineComponent({
       return querySnippets(this.example?.source || null, homeConfig.catalogBaseUrl);
     },
     catalogRootUrl() {
-      const base = (homeConfig.catalogBaseUrl || 'https://data.source.coop/isaaccorley/956maps').replace(/\/+$/, '');
+      const base = (homeConfig.catalogBaseUrl || 'https://data.source.coop/tge-labs/314maps').replace(/\/+$/, '');
       return `${base}/catalog.json`;
     },
     qgisPluginUrl() {

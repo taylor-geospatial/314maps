@@ -23,7 +23,7 @@
           class="sa-brand"
         >
           <img :src="logoUrl" alt="" class="sa-logo">
-          <span class="sa-wordmark-name">956maps</span>
+          <span class="sa-wordmark-name">314maps</span>
           <span class="sa-wordmark-sep" aria-hidden="true" />
           <span class="sa-wordmark-sub">{{ $t('sa.wordmarkSub') }}</span>
         </component>
@@ -161,7 +161,7 @@ export default defineComponent({
       return `${import.meta.env.BASE_URL}logo.svg`;
     },
     documentTitle() {
-      const site = this.catalogTitle || '956maps';
+      const site = this.catalogTitle || '314maps';
       if (this.isRoot || !this.title || this.title === site) {
         return site;
       }

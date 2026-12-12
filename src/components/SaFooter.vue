@@ -4,7 +4,7 @@
       <div class="sa-footer-about">
         <div class="sa-footer-brand">
           <img :src="logoUrl" alt="" class="sa-footer-logo">
-          <span class="sa-footer-name">956maps</span>
+          <span class="sa-footer-name">314maps</span>
         </div>
         <p class="sa-footer-note">
           {{ $t('sa.footer.note') }}
@@ -64,7 +64,7 @@ export default defineComponent({
       return `${import.meta.env.BASE_URL}logo.svg`;
     },
     builderName() {
-      return homeConfig.builderName || 'Isaac Corley';
+      return homeConfig.builderName || 'Taylor Geospatial Engine';
     },
     builderUrl() {
       return homeConfig.builderUrl || null;
