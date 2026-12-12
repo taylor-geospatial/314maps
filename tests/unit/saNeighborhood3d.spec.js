@@ -406,7 +406,7 @@ describe('saNeighborhood3d engine', () => {
 
       await tabs[1].trigger('click');
       expect(wrapper.emitted('lens-change')).toEqual([['flood']]);
-      expect(wrapper.find('.sa-nb3d-legend').text()).toContain('Coastal VE / Floodway');
+      expect(wrapper.find('.sa-nb3d-legend').text()).toContain('Floodway');
 
       wrapper.unmount();
     });

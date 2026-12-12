@@ -212,11 +212,13 @@ function parcelLandUseFromStateCd(statecd) {
 // 16 flood-moderate, 17 muted context, 18 target address terracotta glow.
 const OCC_MAT = [0, 1, 4, 13, 14, 5, 2];
 
-const ACTIVITY_COLORS = {
-  via: { color: '#1b5e63', capColor: '#ffffff' },
-  311: { color: '#c88a2e', capColor: '#f5d79e' },
-  permit: { color: '#5a7d68', capColor: '#b5d4bf' },
-  sapd: { color: '#7e2f15', capColor: '#e4987a' }
+// Activity beacon columns, keyed to the Gateway Stainless palette in
+// src/theme/variables.scss: river blue, fleur gold, park green, brick red.
+export const ACTIVITY_COLORS = {
+  via: { color: '#15577b', capColor: '#ffffff' },
+  311: { color: '#bd8634', capColor: '#f6e3b4' },
+  permit: { color: '#65814c', capColor: '#bcd1a6' },
+  sapd: { color: '#a62f26', capColor: '#ef8e7e' }
 };
 
 const KIND_OFFSETS = {

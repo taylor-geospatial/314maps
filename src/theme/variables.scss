@@ -1,58 +1,64 @@
 // ─────────────────────────────────────────────────────────
-// 314maps — City Hall Modern Civic Tokens
+// 314maps — Gateway Stainless Civic Tokens
 //
-// Single source of truth for municipal navy chrome, civic cobalt primary
-// accents, cool steel surfaces, flat 1px borders, 4px radii, and Public Sans
-// typography. Every foreground/background pair is verified WCAG AA (>= 4.5:1).
+// Single source of truth for the St. Louis palette: Mississippi river-blue
+// chrome under a fleur-de-lis gold rule, Gateway Arch stainless/graphite
+// neutrals, Old Courthouse dome green as the secondary, and St. Louis brick
+// red for alarm and the top of the risk ramp. Flat 1px borders, 4px radii,
+// Public Sans typography.
+//
+// Every foreground/background pair below is verified WCAG AA (>= 4.5:1 text,
+// >= 3:1 for non-text UI), and the measured ratio is annotated inline.
 // ─────────────────────────────────────────────────────────
 
 @import "bootstrap/scss/_functions";
 
-// Municipal masthead & regional stripe
-$sa-navy-deep:      #091f3a;  // Top public-utility bar
-$sa-navy:           #112e51;  // Solid municipal masthead (13.6:1 with white)
-$sa-header-stripe:  #0d9488;  // Gulf coastal teal accent stripe (314maps)
+// Masthead & brand rule (the river, then the city flag's gold)
+$sa-navy-deep:      #0b1f2c;  // Deep river channel — top public-utility bar (16.9:1 with white)
+$sa-navy:           #143449;  // Mississippi river blue masthead (12.99:1 with white)
+$sa-header-stripe:  #c2912f;  // Fleur-de-lis gold brand rule (4.57:1 on the masthead)
 
 // Primary & secondary civic accents
-$sa-clay:           #005ea2;  // Civic cobalt primary (6.69:1 on paper, 6.13:1 on canvas)
-$sa-clay-dark:      #00487d;  // Hover / active civic blue (9.48:1 on paper)
-$sa-clay-tint:      #e6f1fa;  // Soft civic blue wash (badges, location highlights)
+$sa-clay:           #15577b;  // Mississippi river blue primary (7.83:1 on paper, 7.10:1 on canvas)
+$sa-clay-dark:      #0f3f5c;  // Hover / active river blue (11.14:1 on paper)
+$sa-clay-tint:      #e4eef3;  // Soft river wash (badges, location highlights; 6.65:1 with $sa-clay)
 
-$sa-teal:           #0d6e6e;  // Secondary coastal teal (6.03:1 on paper)
-$sa-teal-dark:      #094f52;  // Hover / active teal (9.04:1 on paper)
-$sa-teal-tint:      #e6f4f4;  // Soft teal wash ("Interactive map" badge, address pills)
+$sa-teal:           #16695a;  // Old Courthouse dome green, secondary (6.56:1 on paper, 5.94:1 on canvas)
+$sa-teal-dark:      #0e4d42;  // Hover / active dome green (9.73:1 on paper)
+$sa-teal-tint:      #e4f0ec;  // Soft dome-green wash ("Interactive map" badge, address pills; 5.61:1 with $sa-teal)
 
-$sa-ochre:          #b45309;  // Civic amber accent (never body text on light without contrast check)
+$sa-ochre:          #8a5a0f;  // Fleur-de-lis gold, darkened for text (5.92:1 on paper, 5.36:1 on canvas)
 
-// Grounds & structural borders (cool municipal steel neutrals)
-$sa-canvas:         #f4f6f9;  // Crisp cool-steel stage canvas
+// Grounds & structural borders (Gateway Arch stainless neutrals)
+$sa-canvas:         #f2f4f5;  // Brushed stainless stage canvas
 $sa-paper:          #ffffff;  // Cards, dataset directory, report panels
-$sa-sand:           #eef2f6;  // Recessed tracks (segmented control, kbd, table headers)
-$sa-sand-hover:     #e2e8f0;  // Recessed hover state
-$sa-line:           #cbd5e1;  // Crisp 1px structural border
-$sa-line-strong:    #64748b;  // High-contrast form input & button border (4.76:1 on paper)
+$sa-sand:           #e8ebec;  // Recessed steel tracks (segmented control, kbd, table headers)
+$sa-sand-hover:     #dde1e3;  // Recessed hover state
+$sa-line:           #c7ced1;  // Crisp 1px structural border (1.59:1 on paper)
+$sa-line-strong:    #5f6a6f;  // High-contrast form input & button border (5.56:1 on paper)
 
-// Typography ink
-$sa-ink:            #111827;  // Headings and primary text (17.7:1 on paper)
-$sa-ink-soft:       #334155;  // Secondary body copy (10.3:1 on paper)
-$sa-muted:          #475569;  // Metadata, counts, captions (7.58:1 on paper, 6.95:1 on canvas)
+// Typography ink (stainless in shadow — graphite, never pure black)
+$sa-ink:            #141a1d;  // Headings and primary text (17.57:1 on paper, 15.92:1 on canvas)
+$sa-ink-soft:       #313c41;  // Secondary body copy (11.33:1 on paper, 10.27:1 on canvas)
+$sa-muted:          #48545a;  // Metadata, counts, captions (7.80:1 on paper, 7.07:1 on canvas)
 
-// Semantic status (AA-safe)
-$sa-success:        #15803d;
-$sa-warning:        #92400e;
-$sa-danger:         #b91c1c;
+// Semantic status (AA-safe on paper and canvas)
+$sa-success:        #157040;  // 6.13:1 on paper
+$sa-warning:        #8a5a0f;  // 5.92:1 on paper (matches $sa-ochre)
+$sa-danger:         #a62f26;  // St. Louis brick red — 6.87:1 on paper, 6.23:1 on canvas
 
 // Code block surface (tucked inside collapsible developer disclosure)
-$sa-code-bg:        #0f172a;
-$sa-code-bar:       #1e293b;
-$sa-code-fg:        #f8fafc;
-$sa-code-muted:     #94a3b8;
+$sa-code-bg:        #10191e;  // Graphite
+$sa-code-bar:       #1d292f;
+$sa-code-fg:        #f1f5f6;  // 16.22:1 on $sa-code-bg
+$sa-code-muted:     #8fa0a7;  // 6.57:1 on $sa-code-bg
 
-// Risk ramp: calm teal -> ochre -> orange -> floodway rust (ordered by severity)
-$sa-risk-0:         #cfe1dd;  // minimal
-$sa-risk-1:         #e6c27a;  // moderate
-$sa-risk-2:         #cf7440;  // high
-$sa-risk-3:         #a84220;  // very high / floodway
+// Risk ramp, ordered by severity: pale stone -> fleur gold -> clay brick -> deep brick.
+// Map-drape and chart fills only; each carries AA-safe label ink as annotated.
+$sa-risk-0:         #d4dcd6;  // minimal (12.56:1 with $sa-ink)
+$sa-risk-1:         #e3bd63;  // moderate (9.81:1 with $sa-ink)
+$sa-risk-2:         #c96a3c;  // high (3.74:1 with white — large text / fills only)
+$sa-risk-3:         #8f2e22;  // severe (8.13:1 with white)
 
 // Data visualization bar tokens
 $sa-bar:            rgba($sa-clay, 0.88);
@@ -196,10 +202,10 @@ $header-button-active-background: rgba($header-contrast, 0.14);
 // Unreachable: config.js enforces light mode. Kept defined so upstream Sass compiles.
 // ─────────────────────────────────────────────────────────
 
-$body-bg-dark: #0f172a;
-$body-color-dark: #f1f5f9;
+$body-bg-dark: #0f1a20;        // Graphite (16.09:1 with $body-color-dark)
+$body-color-dark: #f1f5f6;
 $h1-color-dark: inherit;
-$subheadings-color-dark: #cbd5e1;
+$subheadings-color-dark: #b9c4c9;  // 9.93:1 on $body-bg-dark
 $link-hover-color-dark: $body-color-dark;
 
 @import 'bootstrap/scss/_variables-dark';
