@@ -55,10 +55,10 @@ $sa-code-muted:     #8fa0a7;  // 6.57:1 on $sa-code-bg
 
 // Risk ramp, ordered by severity: pale stone -> fleur gold -> clay brick -> deep brick.
 // Map-drape and chart fills only; each carries AA-safe label ink as annotated.
-$sa-risk-0:         #d4dcd6;  // minimal (12.56:1 with $sa-ink)
-$sa-risk-1:         #e3bd63;  // moderate (9.81:1 with $sa-ink)
-$sa-risk-2:         #c96a3c;  // high (3.74:1 with white — large text / fills only)
-$sa-risk-3:         #8f2e22;  // severe (8.13:1 with white)
+$sa-risk-0:         #d4dcd6;  // minimal — label in $sa-ink (12.56:1)
+$sa-risk-1:         #e3bd63;  // moderate — label in $sa-ink (9.81:1)
+$sa-risk-2:         #c96a3c;  // high — label in $sa-ink (4.69:1); white is only 3.74:1 here
+$sa-risk-3:         #8f2e22;  // severe — label in white (8.13:1)
 
 // Data visualization bar tokens
 $sa-bar:            rgba($sa-clay, 0.88);
