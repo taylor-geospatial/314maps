@@ -35,6 +35,11 @@ export const NB_PATHS = {
   // its GeoParquet only, same as buildings/parcels.
   water: 'environment/overture-water/overture-water.parquet',
   parks: 'leisure-and-culture/parks/parks.parquet',
+  // The city's parcel-level vacancy composite is itself a polygon layer, so the
+  // Housing lens reads it spatially and never needs the parcels.HANDLE join --
+  // which would otherwise hit the DOUBLE->BIGINT->VARCHAR cast trap that silently
+  // breaks every naive join against it.
+  vacancy: 'urban-development-and-planning/vacancy-composite/vacancy-composite.parquet',
   calls311: 'government/csb-311-requests/csb-311-requests.parquet',
   crime: 'law-safety-and-justice/crime/crime.parquet'
 };
@@ -128,6 +133,35 @@ export const G_WATER = 4;
 export const G_BRIDGE = 5;
 export const G_VACANT = 6;
 export const G_UNKNOWN = 7;
+
+// Housing-lens construction eras, from parcels.FirstYearBuilt (the year the oldest
+// building on the parcel went up). The cuts are the city's own building history,
+// not even quartiles: pre-1900 is the walking city, 1900-1939 the streetcar boom
+// that built most of what still stands (63,526 of 134,298 parcels), 1940-1979 the
+// post-war and urban-renewal decades, 1980+ everything since. 28,100 parcels carry
+// no year at all and stay unknown rather than being guessed into a band.
+export const E_UNKNOWN = 0;
+export const E_PRE1900 = 1;
+export const E_1900_1939 = 2;
+export const E_1940_1979 = 3;
+export const E_1980_PLUS = 4;
+
+export const ERA_NAMES = ['Unknown', 'Pre-1900', '1900-1939', '1940-1979', '1980+'];
+
+export function eraOfYear(year) {
+  const y = Number(year);
+  if (!Number.isFinite(y) || y <= 0) return E_UNKNOWN;
+  if (y < 1900) return E_PRE1900;
+  if (y < 1940) return E_1900_1939;
+  if (y < 1980) return E_1940_1979;
+  return E_1980_PLUS;
+}
+
+// Era -> MATERIALS index (saVoxelRenderer.js). Unknown falls back to muted context.
+export const ERA_MAT = [17, 19, 20, 21, 22];
+// Housing lens highlights.
+export const MAT_VACANT_BUILDING = 23;
+export const G_VACANT_LOT_DRAPE = 11;
 
 // Flood classes
 export const F_NONE = 0;
@@ -225,7 +259,10 @@ function estimateBuildingHeightM(occ, prim, floors) {
 // City parcel records carry a zoning district letter plus a vacant-lot flag, which
 // together drive the voxel ground classes (lot / plaza / vacant).
 function parcelLandUseFromZoning(zoning, vacantLot) {
-  if (Number(vacantLot) === 1) return 'Vacant';
+  // parcels.VacantLot is an Access-style boolean: 0 / -1, never 1. Testing for 1
+  // matched none of the 23,151 vacant parcels in the city, so no vacant lot had
+  // ever reached the diorama -- they all fell through to their zoning class.
+  if (Number(vacantLot) === -1 || Number(vacantLot) === 1) return 'Vacant';
   const code = String(zoning || '').trim().toUpperCase();
   if (!code) return '';
   const lead = code[0];
@@ -1052,6 +1089,10 @@ export function voxelizeNeighborhood(rows, opts) {
 
   const ground = new Uint8Array(N).fill(rows.parcels ? G_STREET : G_UNKNOWN);
   const flood = new Uint8Array(N);
+  // Housing lens grids: construction era per cell (from the parcel underneath) and
+  // a vacant-building mask (from the city's vacancy composite).
+  const era = new Uint8Array(N);
+  const vacantBldg = new Uint8Array(N);
   const bIdx = new Int32Array(N).fill(-1);
   const topZ = new Uint8Array(N);
   const featId = new Uint16Array(N);
@@ -1065,10 +1106,26 @@ export function voxelizeNeighborhood(rows, opts) {
       : /Exempt|Commercial|Utility/i.test(lu)
         ? G_PLAZA
         : G_LOT;
+    const pEra = Number(r.era) || E_UNKNOWN;
     for (const poly of geomOf(r)) {
       for (const ring of poly) F.ringToGrid(ring);
       fillPolygon(poly, W, H, i => {
         ground[i] = cls;
+        era[i] = pEra;
+      });
+    }
+  }
+
+  // Vacancy composite -> which parcels carry a vacant *building* (as opposed to a
+  // vacant lot, which the parcel roll's own flag already gives us).
+  for (const r of rows.vacancy || []) {
+    if (!hasGeom(r)) continue;
+    // VACANT_BUI is a 0/1 flag, not a null-flag: "IS NOT NULL" would match everything.
+    if (Number(r.VACANT_BUI ?? r.vacant_bui) !== 1) continue;
+    for (const poly of geomOf(r)) {
+      for (const ring of poly) F.ringToGrid(ring);
+      fillPolygon(poly, W, H, i => {
+        vacantBldg[i] = 1;
       });
     }
   }
@@ -1202,6 +1259,10 @@ export function voxelizeNeighborhood(rows, opts) {
     let cells = 0;
     let fMax = 0;
     let areaG = 0;
+    let vacant = 0;
+    // A footprint can straddle parcels, so the building takes the era covering the
+    // most of it rather than whichever cell happened to be sampled last.
+    const eraVotes = [0, 0, 0, 0, 0];
 
     for (const p of b.polys) {
       areaG += ringArea(p[0]);
@@ -1217,7 +1278,19 @@ export function voxelizeNeighborhood(rows, opts) {
           bIdx[i] = idx;
         }
         if (flood[i] > fMax) fMax = flood[i];
+        eraVotes[era[i]]++;
+        if (vacantBldg[i]) vacant = 1;
       });
+    }
+
+    let bEra = E_UNKNOWN;
+    let bEraN = 0;
+    // Start at 1: "unknown" never outvotes a real era that covers part of the pad.
+    for (let e = 1; e < eraVotes.length; e++) {
+      if (eraVotes[e] > bEraN) {
+        bEraN = eraVotes[e];
+        bEra = e;
+      }
     }
 
     if (cells === 0) {
@@ -1230,6 +1303,8 @@ export function voxelizeNeighborhood(rows, opts) {
         bIdx[i] = idx;
         cells = 1;
         fMax = flood[i];
+        bEra = era[i];
+        vacant = vacantBldg[i];
       } else {
         continue;
       }
@@ -1257,6 +1332,8 @@ export function voxelizeNeighborhood(rows, opts) {
       sqft: Math.round(Number(r.sqft) || 0),
       distM: Math.round(distM),
       flood: fMax,
+      era: bEra,
+      vacant,
       gx: gcx,
       gy: gcy
     });
@@ -1296,15 +1373,21 @@ export function voxelizeNeighborhood(rows, opts) {
     buildingCells: 0,
     floodHighBuildings: 0,
     floodModBuildings: 0,
+    eraBuildings: [0, 0, 0, 0, 0],
+    vacantBuildings: 0,
+    vacantLotCells: 0,
     msDecode: tDecode - t0,
     msTotal: 0
   };
   for (let i = 0; i < N; i++) {
     if (bIdx[i] >= 0) stats.buildingCells++;
+    if (ground[i] === G_VACANT) stats.vacantLotCells++;
   }
   for (const b of buildings) {
     if (b.flood >= F_HIGH) stats.floodHighBuildings++;
     else if (b.flood === F_MODERATE) stats.floodModBuildings++;
+    stats.eraBuildings[b.era] = (stats.eraBuildings[b.era] || 0) + 1;
+    if (b.vacant) stats.vacantBuildings++;
   }
   stats.msTotal = nowFn() - t0;
 
@@ -1317,6 +1400,8 @@ export function voxelizeNeighborhood(rows, opts) {
     target: { gx: tgx, gy: tgy, building: target },
     ground,
     flood,
+    era,
+    vacantBldg,
     bIdx,
     topZ,
     featId,
@@ -1339,11 +1424,16 @@ export function sceneForLens(scene, lens = 'neighborhood') {
   for (let i = 0; i < N; i++) {
     const bi = bIdx[i];
     if (lens === 'flood' && flood[i]) {
-      // Flood drape: 8 floodway (#a84220), 9 SFHA (#cf7440), 10 moderate (#e6c27a).
+      // Flood drape: 8 floodway, 9 SFHA, 10 moderate (see GROUND_COLORS).
       // Minimal flood leaves ground untouched; water stays teal.
       if (g[i] !== G_WATER) {
         g[i] = flood[i] === F_FLOODWAY ? 8 : flood[i] === F_HIGH ? 9 : 10;
       }
+    }
+    else if (lens === 'housing' && g[i] === G_VACANT) {
+      // Vacant lots get their own ground tile, so a block that lost its houses
+      // reads as missing teeth rather than as ordinary open ground.
+      g[i] = G_VACANT_LOT_DRAPE;
     }
     if (scene.featId[i]) {
       groundLid[i] = 0x10000 + scene.featId[i];
@@ -1353,6 +1443,10 @@ export function sceneForLens(scene, lens = 'neighborhood') {
     let mat;
     if (bi === target.building) mat = 18;
     else if (lens === 'flood') mat = b.flood >= F_HIGH ? 15 : b.flood === F_MODERATE ? 16 : 17;
+    // A vacant building overrides its era: the point of the Housing lens is that
+    // age and abandonment are the same story in North City, and the override is
+    // what makes the two legible together.
+    else if (lens === 'housing') mat = b.vacant ? MAT_VACANT_BUILDING : (ERA_MAT[b.era] || 17);
     else if (lens === 'activity') mat = 17;
     else mat = OCC_MAT[b.occ] || 2;
     cols[i] = [[0, topZ[i], mat, bi + 1]];
@@ -1460,11 +1554,18 @@ export function binActivityPins(scene, { highlight = null } = {}) {
 export function toLegacyDioramaJSON(scene, lens = 'neighborhood') {
   const { W, H, bIdx, topZ, buildings, ground, flood, target } = scene;
   const LEGACY_OCC = [0, 1, 4, 12, 9, 5, 2];
+  // The legacy diorama schema only knows materials 1-12, so the era ramp is
+  // re-expressed in its vocabulary: warehouse brick, red brick, limestone buff,
+  // stainless -- same dark-to-light order as MATERIALS 19-22.
+  const LEGACY_ERA = [2, 7, 1, 2, 9];
   const g = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) {
     let v = ground[i];
     if (v === G_VACANT || v === G_UNKNOWN) v = G_LOT;
     if (lens === 'flood' && flood[i] >= F_HIGH && v !== G_WATER) v = G_WATER;
+    // The legacy schema has no vacant-lot ground class, so keep vacant lots as the
+    // turf-ish plaza tone rather than flattening them into ordinary lots.
+    if (lens === 'housing' && ground[i] === G_VACANT) v = G_PLAZA;
     g[i] = v;
   }
   let rle = '';
@@ -1487,6 +1588,7 @@ export function toLegacyDioramaJSON(scene, lens = 'neighborhood') {
       const b = buildings[bi];
       let mat = LEGACY_OCC[b.occ] || 2;
       if (lens === 'flood') mat = b.flood >= F_HIGH ? 6 : 9;
+      else if (lens === 'housing') mat = b.vacant ? 12 : (LEGACY_ERA[b.era] || 2);
       if (bi === target.building) mat = 5;
       const z = topZ[i];
       let run = 1;
@@ -1494,6 +1596,7 @@ export function toLegacyDioramaJSON(scene, lens = 'neighborhood') {
         const b2 = buildings[bIdx[i + run]];
         let m2 = LEGACY_OCC[b2.occ] || 2;
         if (lens === 'flood') m2 = b2.flood >= F_HIGH ? 6 : 9;
+        else if (lens === 'housing') m2 = b2.vacant ? 12 : (LEGACY_ERA[b2.era] || 2);
         if (bIdx[i + run] === target.building) m2 = 5;
         if (m2 !== mat) break;
         run++;
@@ -1580,6 +1683,10 @@ export function formatBuildingSelection(b) {
     sqft: b.sqft || 0,
     distanceM: b.distM || 0,
     floodZone: FLOOD_ZONE_NAMES[b.flood] || 'none',
+    era: ERA_NAMES[b.era] || 'Unknown',
+    // LRA ownership and the rest of the composite stay out of the legend and live
+    // here instead, where one building's detail has room for them.
+    vacantBuilding: Boolean(b.vacant),
     address: b.addr || ''
   };
 }
@@ -1621,6 +1728,8 @@ export function describeNeighborhoodEntity(scene, id) {
   if (sel.floodZone === 'floodway') chips.push('FEMA floodway');
   else if (sel.floodZone === 'high') chips.push('100-yr floodplain');
   else if (sel.floodZone === 'moderate') chips.push('500-yr floodplain');
+  if (sel.era && sel.era !== 'Unknown') chips.push(`Built ${sel.era}`);
+  if (sel.vacantBuilding) chips.push('Flagged vacant');
 
   return {
     category: b.name ? 'Landmark' : sel.occCls,
@@ -1654,6 +1763,36 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
       : '';
     const base = `${high.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} buildings here touch the 100-year floodplain`;
     return yours ? `${base} · ${yours}` : base;
+  }
+
+  if (lens === 'housing') {
+    const eras = scene.stats.eraBuildings || [];
+    let domEra = E_UNKNOWN;
+    let domN = 0;
+    for (let e = 1; e < eras.length; e++) {
+      if ((eras[e] || 0) > domN) {
+        domN = eras[e];
+        domEra = e;
+      }
+    }
+    const vacantB = scene.stats.vacantBuildings || 0;
+    const lotShare = scene.stats.buildingCells > 0
+      ? Math.round((scene.stats.vacantLotCells / (scene.stats.vacantLotCells + scene.stats.buildingCells)) * 100)
+      : 0;
+    const parts = [];
+    if (domN > 0) {
+      parts.push(`Mostly ${ERA_NAMES[domEra]} construction (${domN.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} buildings)`);
+    }
+    else {
+      parts.push(`${total.toLocaleString('en-US')} buildings in this ${spanKm} km, construction year unrecorded`);
+    }
+    if (vacantB > 0) {
+      parts.push(`${vacantB.toLocaleString('en-US')} flagged vacant`);
+    }
+    if (lotShare >= 5) {
+      parts.push(`${lotShare}% of built-up ground is vacant lots`);
+    }
+    return parts.join(' · ');
   }
 
   if (lens === 'activity') {
@@ -1745,10 +1884,12 @@ function mapRawToVoxelRows(res) {
     })),
     parcels: res.parcels?.rows?.map(r => ({
       lu: parcelLandUseFromZoning(r.Zoning, r.VacantLot),
+      era: eraOfYear(r.FirstYearBuilt),
       addr: r.SITEADDR,
       wkb: r.geometry
     })),
     flood: res.flood?.rows,
+    vacancy: res.vacancy?.rows,
     water: res.water?.rows?.map(r => ({
       names: r.names,
       subtype: r.subtype,
@@ -1809,8 +1950,9 @@ export function fetchNeighborhoodLayers(lon, lat, {
 
   const sharedOpts = { bytesByKey: bytes, signal };
   const tier2 = [
-    timed('parcels', queryParquetBBox(pqUrl('parcels'), bytes.parcels, win.g, ['Zoning', 'VacantLot', 'SITEADDR', 'geometry'], { signal })),
+    timed('parcels', queryParquetBBox(pqUrl('parcels'), bytes.parcels, win.g, ['Zoning', 'VacantLot', 'FirstYearBuilt', 'SITEADDR', 'geometry'], { signal })),
     timed('flood', queryPMTilesBBox(pmUrl('flood'), win.g, { signal })),
+    timed('vacancy', queryPMTilesBBox(pmUrl('vacancy'), win.g, { signal })),
     // No local .pmtiles for this layer (see NB_PATHS.water) -- read the GeoParquet instead.
     timed('water', queryParquetBBox(pqUrl('water'), bytes.water, win.g, ['names', 'subtype', 'class', 'geometry'], { signal })),
     timed('parks', queryPMTilesBBox(pmUrl('parks'), win.g, { signal })),

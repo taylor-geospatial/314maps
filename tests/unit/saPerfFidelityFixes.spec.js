@@ -509,6 +509,7 @@ describe('Data fidelity & performance regression suite', () => {
         flood: 'floodplain',
         water: 'overture-water',
         parks: 'parks',
+        vacancy: 'vacancy-composite',
         calls311: 'csb-311-requests',
         crime: 'crime'
       };

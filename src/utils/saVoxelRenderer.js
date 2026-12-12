@@ -30,6 +30,15 @@ export const MATERIALS = {
   16: ['#edcd84', '#e3bd63', '#bd9a47', '#f6e3b4', null],      // Flood moderate ($sa-risk-1)
   17: ['#e0e3e4', '#cfd3d5', '#b4babd', '#eff1f2', null],      // Muted stainless context
   18: ['#d1594a', '#a62f26', '#7e231c', '#ef8e7e', '#ffe0d8'], // Searched target address brick-red glow ($sa-danger)
+  // Housing lens: a 4-step sequential construction-era ramp, oldest darkest. It runs
+  // through the city's own building materials in the order St. Louis actually built
+  // in them -- aged soft brick, red pressed brick, buff limestone-and-tan brick,
+  // then the pale stainless-and-panel era -- so the ramp reads as age, not as alarm.
+  19: ['#9c5240', '#7e3f30', '#612e22', '#bd7360', '#50241a'], // Pre-1900 aged soft brick
+  20: ['#c08471', '#a26a59', '#835043', '#d9a492', '#6d3c30'], // 1900-1939 red pressed brick
+  21: ['#d9bc93', '#bfa179', '#9c825e', '#efd7b3', '#7a6244'], // 1940-1979 buff brick & limestone
+  22: ['#e4e7e6', '#cbd0cf', '#aeb4b3', '#f4f6f5', '#8d9493'], // 1980+ pale panel & stainless
+  23: ['#7a5a63', '#5f454c', '#473339', '#9c7a84', '#3a262b'], // Vacant building (boarded, drained of colour)
 };
 
 // Ground tile colors: [top, altDither]
@@ -46,6 +55,7 @@ export const GROUND_COLORS = {
   8:  ['#8f2e22', '#7f2a1f'], // FEMA Floodway drape ($sa-risk-3)
   9:  ['#c96a3c', '#bb6034'], // FEMA 100-year SFHA drape ($sa-risk-2)
   10: ['#e3bd63', '#d7b058'], // FEMA 500-year / future moderate drape ($sa-risk-1)
+  11: ['#c9bf96', '#c2b88d'], // Housing lens: vacant lot (dried-grass ochre, distinct from park lawn and paved lot)
 };
 
 // 4 cardinal isometric views

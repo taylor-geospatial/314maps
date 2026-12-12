@@ -94,6 +94,8 @@ import {
 
 // Legend swatches read straight from the diorama palettes so the key can never
 // drift from what the renderer paints. No color literals live in this component.
+export const LENS_IDS = ['neighborhood', 'housing', 'activity', 'flood'];
+
 const LEGENDS = {
   neighborhood: [
     { label: 'Residential', color: MATERIALS[1][0], bordered: false },
@@ -108,6 +110,17 @@ const LEGENDS = {
     { label: '500-yr', color: GROUND_COLORS[10][0] },
     { label: '100-yr', color: GROUND_COLORS[9][0] },
     { label: 'Floodway', color: GROUND_COLORS[8][0] }
+  ],
+  // Six items is the legend's budget: the four-step era ramp plus the two
+  // vacancy highlights. LRA ownership stays in a building's own detail panel
+  // rather than claiming a seventh swatch.
+  housing: [
+    { label: 'Pre-1900', color: MATERIALS[19][0] },
+    { label: '1900-1939', color: MATERIALS[20][0] },
+    { label: '1940-1979', color: MATERIALS[21][0] },
+    { label: '1980+', color: MATERIALS[22][0], bordered: true },
+    { label: 'Vacant lot', color: GROUND_COLORS[11][0] },
+    { label: 'Vacant building', color: MATERIALS[23][0] }
   ],
   activity: [
     { label: '311 requests · 2 years', color: ACTIVITY_COLORS[311].color, column: true },
@@ -129,7 +142,7 @@ export default defineComponent({
     lens: {
       type: String,
       default: 'neighborhood',
-      validator: v => ['neighborhood', 'flood', 'activity'].includes(v)
+      validator: v => LENS_IDS.includes(v)
     },
     highlight: {
       type: Object,
@@ -150,6 +163,12 @@ export default defineComponent({
     briefingCoverage: {
       type: String,
       default: ''
+    },
+    // Set by the briefing when the address is inside, or within ~250 m of, a city
+    // floodplain polygon. Gates the flood tab the same way it gates the flood meter.
+    floodRelevant: {
+      type: Boolean,
+      default: false
     }
   },
   emits: ['lens-change', 'select-building', 'ready', 'select-place', 'interact'],
@@ -184,7 +203,7 @@ export default defineComponent({
       return LEGENDS[this.activeLens] || LEGENDS.neighborhood;
     },
     lensTabs() {
-      return [
+      const tabs = [
         {
           id: 'neighborhood',
           label: 'Neighborhood',
@@ -193,11 +212,11 @@ export default defineComponent({
           disabledReason: ''
         },
         {
-          id: 'flood',
-          label: 'Flood risk',
-          hint: 'City floodplain: 100-year, 500-year, floodway, and behind-levee areas',
-          disabled: Boolean(this.unavailable.flood),
-          disabledReason: 'Flood data unavailable right now'
+          id: 'housing',
+          label: 'Housing',
+          hint: 'Buildings by construction era, with vacant lots and vacant buildings picked out',
+          disabled: Boolean(this.unavailable.parcels),
+          disabledReason: 'Parcel data unavailable right now'
         },
         {
           id: 'activity',
@@ -207,6 +226,19 @@ export default defineComponent({
           disabledReason: ''
         }
       ];
+      // Flood is a real finding only where there is a mapped floodplain to be in.
+      // Everywhere else the tab would open on an all-"minimal" drape, so it is not
+      // offered at all -- the same condition that gates the briefing's flood meter.
+      if (this.floodRelevant) {
+        tabs.push({
+          id: 'flood',
+          label: 'Flood risk',
+          hint: 'City floodplain: 100-year, 500-year, floodway, and behind-levee areas',
+          disabled: Boolean(this.unavailable.flood),
+          disabledReason: 'Flood data unavailable right now'
+        });
+      }
+      return tabs;
     },
     ringCaption() {
       const clamped = Math.min(this.radiusM, Math.max(80, this.liveHalfM - 20));
@@ -215,6 +247,15 @@ export default defineComponent({
     }
   },
   watch: {
+    // Moving the pin from a riverside address to an inland one withdraws the flood
+    // tab; if it was the open one, fall back rather than leaving a selected tab
+    // that no longer exists in the tablist.
+    floodRelevant(relevant) {
+      if (!relevant && this.localLens === 'flood') {
+        this.localLens = 'neighborhood';
+        this.$emit('lens-change', 'neighborhood');
+      }
+    },
     lens(next) {
       if (next && next !== this.localLens) {
         this.localLens = next;
@@ -579,8 +620,9 @@ export default defineComponent({
         && preferredLens !== prevLens
         && this._liveScene
         && this._renderer
-        && ['neighborhood', 'flood', 'activity'].includes(preferredLens)
-        && !(preferredLens === 'flood' && this.unavailable?.flood)
+        && LENS_IDS.includes(preferredLens)
+        && !(preferredLens === 'flood' && (this.unavailable?.flood || !this.floodRelevant))
+        && !(preferredLens === 'housing' && this.unavailable?.parcels)
       );
 
       try {
