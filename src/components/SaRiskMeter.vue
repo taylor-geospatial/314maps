@@ -1,0 +1,324 @@
+<template>
+  <div class="sa-meter-wrap" :class="{ 'is-open': expanded }">
+    <div
+      class="sa-meter-row"
+      :class="{ 'is-interactive': clickableLens }"
+      @click="onRowClick"
+    >
+      <span class="sa-meter-label">{{ label }}</span>
+
+      <span
+        class="sa-meter-track"
+        role="meter"
+        :aria-label="label"
+        aria-valuemin="0"
+        aria-valuemax="3"
+        :aria-valuenow="numericLevel"
+        :aria-valuetext="word"
+      >
+        <span
+          v-for="seg in 4"
+          :key="seg"
+          class="sa-meter-seg"
+          :class="segClass(seg - 1)"
+        />
+      </span>
+
+      <span class="sa-meter-word" :class="wordClass">{{ word }}</span>
+
+      <span v-if="code" class="sa-meter-code">{{ code }}</span>
+
+      <button
+        type="button"
+        class="sa-meter-info"
+        :aria-expanded="expanded ? 'true' : 'false'"
+        :aria-label="`More about ${label}`"
+        @click.stop="expanded = !expanded"
+      >
+        i
+      </button>
+    </div>
+
+    <div v-if="expanded" class="sa-meter-detail">
+      <p class="sa-meter-meaning">{{ meaning }}</p>
+      <div class="sa-meter-detail-foot">
+        <span v-if="extraNote" class="sa-meter-extra">{{ extraNote }}</span>
+        <StacLink
+          v-if="linkData"
+          :data="linkData"
+          :title="linkTitle || label"
+          :state="mapState"
+          class="sa-meter-map-link"
+          hideIcon
+        >
+          {{ $t('sa.home.location.openMap') }} &rsaquo;
+        </StacLink>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import { defineComponent } from 'vue';
+import StacLink from './StacLink.vue';
+
+export default defineComponent({
+  name: 'SaRiskMeter',
+  components: {
+    StacLink
+  },
+  props: {
+    label: {
+      type: String,
+      required: true
+    },
+    level: {
+      type: Number,
+      default: null
+    },
+    word: {
+      type: String,
+      default: 'Not mapped'
+    },
+    code: {
+      type: String,
+      default: ''
+    },
+    meaning: {
+      type: String,
+      default: ''
+    },
+    extraNote: {
+      type: String,
+      default: ''
+    },
+    linkData: {
+      type: Object,
+      default: null
+    },
+    linkTitle: {
+      type: String,
+      default: ''
+    },
+    mapState: {
+      type: Object,
+      default: null
+    },
+    clickableLens: {
+      type: Boolean,
+      default: false
+    }
+  },
+  emits: ['selectLens'],
+  data() {
+    return {
+      expanded: false
+    };
+  },
+  computed: {
+    numericLevel() {
+      return Number.isFinite(this.level) ? Math.max(0, Math.min(3, this.level)) : 0;
+    },
+    filledCount() {
+      if (!Number.isFinite(this.level)) {
+        return 0;
+      }
+      return Math.max(1, Math.min(4, this.level + 1));
+    },
+    wordClass() {
+      if (!Number.isFinite(this.level)) {
+        return 'is-lvl-none';
+      }
+      return `is-lvl-${this.numericLevel}`;
+    }
+  },
+  methods: {
+    segClass(idx) {
+      if (!Number.isFinite(this.level) || idx >= this.filledCount) {
+        return 'is-empty';
+      }
+      return `is-fill-${this.numericLevel}`;
+    },
+    onRowClick() {
+      if (this.clickableLens) {
+        this.$emit('selectLens');
+      }
+      else {
+        this.expanded = !this.expanded;
+      }
+    }
+  }
+});
+</script>
+
+<style lang="scss">
+@import 'bootstrap/scss/mixins';
+@import "../theme/variables.scss";
+
+.sa-meter-wrap {
+  border-bottom: 1px solid rgba($sa-ink, 0.06);
+
+  &:last-of-type {
+    border-bottom: 0;
+  }
+}
+
+.sa-meter-row {
+  display: grid;
+  grid-template-columns: 5.5rem auto minmax(4.75rem, auto) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 42px;
+  padding: 0.35rem 0.2rem;
+  border-radius: $sa-radius-sm;
+  cursor: pointer;
+  transition: background-color $sa-dur-quick $sa-ease-ui;
+
+  &:hover {
+    background-color: rgba($sa-canvas, 0.75);
+  }
+
+  &.is-interactive:hover .sa-meter-label {
+    color: $sa-clay-dark;
+  }
+}
+
+.sa-meter-label {
+  color: $sa-ink;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sa-meter-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sa-meter-seg {
+  width: 22px;
+  height: 8px;
+  border-radius: 2px;
+  background-color: $sa-sand;
+
+  &.is-fill-0 {
+    background-color: $sa-risk-0;
+  }
+
+  &.is-fill-1 {
+    background-color: $sa-risk-1;
+  }
+
+  &.is-fill-2 {
+    background-color: $sa-risk-2;
+  }
+
+  &.is-fill-3 {
+    background-color: $sa-risk-3;
+  }
+}
+
+.sa-meter-word {
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.is-lvl-none,
+  &.is-lvl-0 {
+    color: $sa-muted;
+  }
+
+  &.is-lvl-1 {
+    color: $sa-warning;
+  }
+
+  &.is-lvl-2,
+  &.is-lvl-3 {
+    color: $sa-clay-dark;
+  }
+}
+
+.sa-meter-code {
+  min-width: 0;
+  overflow: hidden;
+  color: $sa-muted;
+  font-size: 0.8rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sa-meter-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid $sa-line;
+  border-radius: $sa-radius-pill;
+  background-color: $sa-paper;
+  color: $sa-muted;
+  font-family: $sa-font-display;
+  font-size: 0.74rem;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color $sa-dur-quick $sa-ease-ui, color $sa-dur-quick $sa-ease-ui;
+
+  &:hover {
+    border-color: $sa-ink-soft;
+    color: $sa-ink;
+  }
+}
+
+.sa-meter-detail {
+  padding: 0.25rem 0.25rem 0.65rem 0.2rem;
+}
+
+.sa-meter-meaning {
+  margin: 0;
+  color: $sa-ink-soft;
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+
+.sa-meter-detail-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.sa-meter-extra {
+  color: $sa-muted;
+  font-size: 0.76rem;
+}
+
+.sa-meter-map-link {
+  margin-left: auto;
+  color: $sa-teal;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: $sa-clay-dark;
+    text-decoration: underline;
+  }
+}
+
+@include media-breakpoint-down(sm) {
+  .sa-meter-row {
+    grid-template-columns: 4.9rem auto minmax(4.2rem, 1fr) 24px;
+  }
+
+  .sa-meter-code {
+    display: none;
+  }
+}
+</style>

@@ -1,0 +1,40 @@
+<template>
+  <b-form-group :label="label" :label-for="id">
+    <b-input-group size="sm">
+      <b-form-input :id="id" :model-value="url" readonly />
+      <template #append>
+        <CopyButton :copyText="url" variant="primary" />
+        <b-button v-if="open" :href="url" target="_blank" rel="noopener noreferrer" variant="primary" :title="$t('open')"><b-icon-arrow-up-right-square /></b-button>
+      </template>
+    </b-input-group>
+  </b-form-group>
+</template>
+
+<script>
+import { defineAsyncComponent } from 'vue';
+
+export default {
+  name: "Url",
+  components: {
+    CopyButton: defineAsyncComponent(() => import('./CopyButton.vue'))
+  },
+  props: {
+    id: {
+      type: String,
+      required: true
+    },
+    url: {
+      type: String,
+      required: true
+    },
+    label: {
+      type: String,
+      required: true
+    },
+    open: {
+      type: Boolean,
+      default: true
+    }
+  }
+};
+</script>

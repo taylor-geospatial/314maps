@@ -1,0 +1,169 @@
+<template>
+  <dl class="sa-civic-dl">
+    <component
+      :is="row.entry ? 'StacLink' : 'div'"
+      v-for="row in rows"
+      :key="row.key"
+      v-bind="row.entry ? { data: row.entry.link, title: row.entry.title, state: row.spatial ? mapState : null, hideIcon: true } : {}"
+      class="sa-civic-row"
+      :class="{ 'is-link': Boolean(row.entry), 'is-wide': Boolean(row.incomeScale) }"
+    >
+      <dt class="sa-civic-k">{{ row.label }}</dt>
+      <dd class="sa-civic-v">
+        <span class="sa-civic-val" :title="row.value">{{ row.value }}</span>
+        <span v-if="row.detail" class="sa-civic-detail">{{ row.detail }}</span>
+        <span v-if="row.incomeScale" class="sa-income-scale" :title="row.incomeScale.title">
+          <span class="sa-income-rail">
+            <span class="sa-income-median" :style="{ left: `${row.incomeScale.medianPct}%` }" />
+            <span class="sa-income-dot" :style="{ left: `${row.incomeScale.dotPct}%` }" />
+          </span>
+          <span class="sa-income-ref">SA median {{ row.incomeScale.medianLabel }}</span>
+        </span>
+      </dd>
+    </component>
+  </dl>
+</template>
+
+<script>
+import { defineComponent } from 'vue';
+import StacLink from './StacLink.vue';
+
+export default defineComponent({
+  name: 'SaCivicList',
+  components: {
+    StacLink
+  },
+  props: {
+    rows: {
+      type: Array,
+      default: () => []
+    },
+    mapState: {
+      type: Object,
+      default: null
+    }
+  }
+});
+</script>
+
+<style lang="scss">
+@import 'bootstrap/scss/mixins';
+@import "../theme/variables.scss";
+
+.sa-civic-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2rem;
+
+  @include media-breakpoint-down(md) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#stac-browser .sa-civic-row {
+  display: grid;
+  grid-template-columns: 8.75rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid rgba($sa-ink, 0.06);
+  color: $sa-ink;
+  text-decoration: none;
+  transition: background-color $sa-dur-quick $sa-ease-ui;
+
+  &.is-link:hover {
+    background-color: rgba($sa-canvas, 0.75);
+
+    .sa-civic-val {
+      color: $sa-teal-dark;
+      text-decoration: underline;
+    }
+  }
+
+  &.is-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.sa-civic-k {
+  margin: 0;
+  color: $sa-muted;
+  font-size: 0.81rem;
+  font-weight: 500;
+}
+
+.sa-civic-v {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.55rem;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.sa-civic-val {
+  color: $sa-ink;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.sa-civic-detail {
+  color: $sa-muted;
+  font-size: 0.81rem;
+}
+
+.sa-income-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0.25rem;
+}
+
+.sa-income-rail {
+  position: relative;
+  display: inline-block;
+  width: 112px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: $sa-sand;
+}
+
+.sa-income-median {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  background-color: $sa-line-strong;
+  transform: translateX(-50%);
+}
+
+.sa-income-dot {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: $sa-radius-pill;
+  background-color: $sa-teal;
+  border: 1.5px solid $sa-paper;
+  transform: translate(-50%, -50%);
+}
+
+.sa-income-ref {
+  color: $sa-muted;
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+@include media-breakpoint-down(sm) {
+  #stac-browser .sa-civic-row {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+}
+</style>

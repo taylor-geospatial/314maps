@@ -1,0 +1,188 @@
+{
+  "stacAsset": "File & Download | Files & Downloads",
+  "stacCatalog": "Category | Categories",
+  "stacCollection": "Dataset | Datasets",
+  "additionalResources": "Documentation & Links",
+  "assets": {
+    "role": {
+      "data": "Data file",
+      "metadata": "Documentation"
+    },
+    "showOnMap": "View on map",
+    "shown": "on map"
+  },
+  "catalog": {
+    "license": "License",
+    "temporalExtent": "Time Period"
+  },
+  "catalogs": {
+    "filterByTitle": "Filter by name",
+    "filterByTitleAndMore": "Filter by name, description, or topic",
+    "loadMore": "Load more datasets",
+    "noMatches": "No datasets match the current filter."
+  },
+  "index": {
+    "catalog": "Open Data Catalog"
+  },
+  "metadata": {
+    "additional": "Additional Details",
+    "general": "Overview",
+    "title": "Dataset Details"
+  },
+  "parquet": {
+    "allColumns": "All columns",
+    "dataPreview": "Table Preview",
+    "filterPlaceholder": "Search table rows…",
+    "loadFailed": "Could not load table preview: {message}",
+    "loadingMetadata": "Loading columns…",
+    "networkError": "Table preview is temporarily unavailable."
+  },
+  "providers": {
+    "role": {
+      "host": "Hosted by",
+      "licensor": "License holder",
+      "processor": "Processed by",
+      "producer": "Source agency"
+    },
+    "title": "Published by | Published by"
+  },
+  "source": {
+    "detailsAboutSource": "Dataset metadata & links",
+    "label": "Details",
+    "locatedAt": "Machine-readable metadata URL:"
+  },
+  "sa": {
+    "utilityBar": "Public GIS & property records · Cameron County, Texas · Free open data",
+    "wordmarkSub": "Cameron County Public Map Portal",
+    "catalogInfo": "About",
+    "catalogInfoShort": "About",
+    "browseTree": "Browse categories",
+    "searchJump": "Search datasets",
+    "skipToContent": "Skip to content",
+    "pageTitle": "{title} · 956maps",
+    "home": {
+      "title": "Look up any place in Cameron County.",
+      "lead": "Flood & storm surge risk, parcels, zoning, and what's happening nearby, from {datasets}.",
+      "leadLoading": "Loading Cameron County maps and public records…",
+      "datasetCount": "{count} county and regional dataset | {count} county and regional datasets",
+      "searchLabel": "Search datasets, addresses, or Cameron County places",
+      "searchPlaceholder": "Address, city, landmark, or topic",
+      "tryLabel": "Try",
+      "pressEnterPlace": "Press Enter to see what's at {place}",
+      "clearSearch": "Clear search",
+      "placesGroup": "Cameron County Places & Addresses",
+      "datasetsGroup": "Matching Datasets",
+      "searchingPlaces": "Looking up Cameron County addresses…",
+      "useMyLocation": "Use my location",
+      "quickTopicsLabel": "Quick picks",
+      "listHeading": "Datasets",
+      "categoryFilter": "Filter by topic",
+      "allCategories": "All topics",
+      "openCategory": "View {category} overview",
+      "typeFilter": {
+        "all": "All",
+        "map": "Maps",
+        "table": "Tables"
+      },
+      "typeMap": "Interactive map",
+      "typeImagery": "Satellite & elevation imagery",
+      "typeTable": "Data table",
+      "categories": {
+        "parcels-and-property": "Parcels & Property",
+        "infrastructure-and-utilities": "Infrastructure & Utilities",
+        "environment-and-water": "Environment & Water",
+        "starbase-and-energy": "Starbase & Energy",
+        "transportation-and-borders": "Transportation & Borders",
+        "safety-and-emergency": "Safety & Emergency",
+        "economy-and-housing": "Economy & Housing",
+        "civic-and-boundaries": "Civic & Boundaries",
+        "imagery-and-elevation": "Imagery & Elevation"
+      },
+      "sortLabel": "Sort",
+      "sort": {
+        "popular": "Popular",
+        "relevance": "Best match",
+        "updated": "Recently updated",
+        "catalog": "By topic",
+        "title": "Name (A–Z)",
+        "rows": "Most records"
+      },
+      "summaryAll": "{count} dataset | {count} datasets",
+      "summaryFiltered": "No datasets match | {count} dataset matches | {count} datasets match",
+      "summaryClose": "No exact match for “{query}”. Showing {count} close match. | No exact match for “{query}”. Showing {count} close matches.",
+      "summaryLocation": "{count} dataset covering {place} | {count} datasets covering {place}",
+      "loadFailed": "{count} dataset could not be loaded. Reload to try again. | {count} datasets could not be loaded. Reload to try again.",
+      "noMatches": "No datasets match your current search or filter.",
+      "resetFilters": "Reset filters",
+      "showMore": "Show all {count}",
+      "showLess": "Show fewer",
+      "rows": "{count} record | {count} records",
+      "columns": {
+        "dataset": "Dataset",
+        "category": "Topic",
+        "rows": "Records",
+        "size": "Size",
+        "updated": "Updated"
+      },
+      "rowAnswer": "Here: {answer}",
+      "location": {
+        "heading": "Snapshot",
+        "checking": "Reading county and coastal maps for this spot…",
+        "ready": "Queried directly from Cameron County and South Texas public data",
+        "clear": "Clear",
+        "openMap": "Open map",
+        "inArea": "Covers this spot",
+        "nearbyBadge": "Covers {place}",
+        "filterNotice": "Showing datasets relevant to {place}",
+        "error": "Could not load live neighborhood details right now. Datasets covering this area are still filtered below.",
+        "bands": {
+          "land": "Land & coastal risk",
+          "civic": "Community & civic",
+          "activity": "Activity within a 5-minute walk (¼ mile)"
+        },
+        "cityOnly": "Municipal zoning, permits, and local service layers vary by city; countywide, state, and federal layers still apply in {city}.",
+        "sources": "Sources & how this was computed",
+        "safety": "Public safety resources",
+        "window7d": "last 7 days",
+        "window12m": "last 12 months",
+        "other": "Everything else"
+      },
+      "use": {
+        "heading": "For developers & analysts",
+        "subtitle": "Query with SQL, Python, or QGIS",
+        "lead": "Every dataset is published as open files (GeoParquet, PMTiles, and GeoTIFF imagery) that you can query directly by URL.",
+        "toolsLabel": "Developer access tools",
+        "exampleLabel": "Example queries {dataset}.",
+        "copy": "Copy",
+        "copied": "Copied",
+        "duckdb": {
+          "tab": "DuckDB",
+          "text": "Run SQL directly over remote files. DuckDB downloads only the columns and row groups your query touches."
+        },
+        "python": {
+          "tab": "Python",
+          "text": "Load straight into GeoPandas or pandas directly from the published file URL."
+        },
+        "qgis": {
+          "tab": "QGIS",
+          "text": "Browse and stream 956maps layers directly inside QGIS using the Portolan Registry plugin.",
+          "steps": "Install the Portolan Registry plugin in QGIS (3.34+) and add {url}.",
+          "button": "Get Portolan QGIS Plugin"
+        }
+      }
+    },
+    "voxel": {
+      "caption": "Every block is a real building from FEMA's footprint data. Search an address to build yours."
+    },
+    "footer": {
+      "note": "Community open-data mirror for Cameron County & South Texas, not an official County or City website.",
+      "copied": "Last updated {date}.",
+      "officialSources": "Official portals: {portal} and {gis}",
+      "portal": "Cameron County",
+      "gis": "City of Brownsville GIS",
+      "report": "Report an issue",
+      "llms": "For AI & LLMs (llms.txt)",
+      "builtByPrefix": "Built by"
+    }
+  }
+}

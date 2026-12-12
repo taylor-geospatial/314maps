@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="956maps">
+  <rect x="2" y="2" width="60" height="60" rx="10" ry="10" fill="#005ea2"/>
+  <path d="M 21 16 C 22 11.5 24.5 10 27 10 C 29.5 10 32 11.5 33 16 Z" fill="#ffffff"/>
+  <rect x="22" y="16" width="10" height="7" rx="1" fill="#0d9488"/>
+  <circle cx="27" cy="19.5" r="3" fill="#ffffff"/>
+  <circle cx="27" cy="19.5" r="1.8" fill="#d97706"/>
+  <rect x="19.5" y="23" width="15" height="2.6" rx="1.2" fill="#ffffff"/>
+  <polygon points="21.5,25.6 32.5,25.6 36,46 18,46" fill="#ffffff"/>
+  <rect x="25.5" y="29.5" width="3" height="5" rx="1.5" fill="#005ea2"/>
+  <g fill="#ffffff">
+    <path d="M 41 46 C 41 40 42.5 34.5 44.5 29.5 L 47 30.2 C 45.5 35 44.8 40 45 46 Z"/>
+    <circle cx="45.8" cy="30" r="2.2"/>
+    <path d="M 45.5 29.5 C 42 25.2 38 24.5 34.5 26.5 C 38.2 27 41.5 28.4 44.8 30.8 Z"/>
+    <path d="M 46 29 C 45.5 24 42.8 21.5 39 21 C 42 23 44 25.8 45.2 29.6 Z"/>
+    <path d="M 46.2 29.2 C 49.2 25 53 24 56 26.2 C 52.8 27 49.6 28.4 46.8 30.6 Z"/>
+    <path d="M 46.5 30.2 C 50.5 29.5 53.5 31.2 55 34.8 C 51.8 33.2 49.2 32.2 46.4 31.6 Z"/>
+  </g>
+  <path d="M 10 45 Q 19 41.5 28 44.8 T 46 44.8 T 54 44.2 L 54 52 L 10 52 Z" fill="#0d9488"/>
+</svg>

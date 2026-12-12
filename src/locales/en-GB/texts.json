@@ -1,0 +1,105 @@
+{
+  "actions": {},
+  "anonymized": {
+    "title": "Anonymised"
+  },
+  "assets": {
+    "alternate": {},
+    "copyUrl": {},
+    "download": {},
+    "role": {}
+  },
+  "authentication": {
+    "button": {},
+    "schemeTypes": {}
+  },
+  "catalog": {},
+  "catalogs": {
+    "filterByTitle": "Filter catalogues by title",
+    "filterByTitleAndMore": "Filter catalogues by title, description or keywords",
+    "noMatches": "No catalogues match the given search criteria."
+  },
+  "checkbox": {},
+  "copyErrors": {},
+  "deprecation": {},
+  "errors": {
+    "labels": {},
+    "networkError": "This issue may occur when servers don't allow external access via web browsers (e.g. when CORS headers are not present). @:errors.contactProvider",
+    "noExternalAccess": "Accessing external catalogues is not allowed!"
+  },
+  "exampleCode": {},
+  "favorites": {
+    "empty": "No favourites have been added yet. To add favourites, use the 'Favourite' button on the page of a catalogue, collection, or item.",
+    "exportFormats": {
+      "stac": "STAC Catalogue"
+    },
+    "imported": "{count} new favourites were imported.",
+    "label": "Favourite",
+    "localOnly": "Favourites are stored only locally in this web browser. They are not synchronized across devices or browsers.",
+    "remove": "Remove from favourites",
+    "title": "Favourites"
+  },
+  "features": {},
+  "fullscreen": {},
+  "goBack": {},
+  "goToCollection": {},
+  "goToParent": {},
+  "index": {
+    "catalog": "Catalogue",
+    "specifyCatalog": "Please specify a STAC Catalogue or API..."
+  },
+  "items": {},
+  "manage": {},
+  "mapping": {
+    "attribution": {},
+    "bboxSelect": {
+      "error": {}
+    },
+    "displayLimit": {},
+    "layers": {},
+    "location": {},
+    "zoom": {
+      "in": {},
+      "out": {}
+    }
+  },
+  "metadata": {},
+  "multiselect": {},
+  "pagination": {},
+  "programming": {},
+  "protocol": {
+    "s3": {}
+  },
+  "providers": {
+    "role": {}
+  },
+  "read": {},
+  "search": {
+    "arrayInput": {},
+    "logical": {},
+    "tabs": {}
+  },
+  "sidebar": {
+    "switchCatalog": "Switch Catalogue"
+  },
+  "sort": {
+    "asc": {},
+    "desc": {}
+  },
+  "source": {
+    "language": {},
+    "share": {},
+    "validationParams": {},
+    "validationReport": {}
+  },
+  "stacCatalog": "Catalogue | Catalogues",
+  "table": {
+    "sort": {}
+  },
+  "tree": {},
+  "view": {
+    "list": {},
+    "tiles": {}
+  },
+  "widgets": {}
+}

@@ -1,0 +1,1010 @@
+<template>
+  <div class="map-container" :class="{ expanded: isExpanded }">
+    <div ref="map" class="map" :id="mapId" tabindex="0" role="region" :aria-label="$t('map')">
+      <LayerControl :map="map" :basemaps="basemaps" :activeBasemapIndex="activeBasemapIndex" :stacLayer="stacLayer" @switch-basemap="switchBasemap" />
+      <TerrainControl :is3D="is3D" @toggle="toggle3D" />
+      <StylePicker
+        :styles="availableStyles"
+        :activeIndex="activeStyleIndex"
+        :legend="activeLegend"
+        @change="applyStyleAtIndex"
+      />
+      <TextControl v-if="empty" :text="$t('mapping.nodata')" />
+      <TextControl v-else-if="!hasBasemap" :text="$t('mapping.nobasemap')" />
+      <TextControl v-else-if="vectorNoticeText" :text="vectorNoticeText" />
+      <SaFeatureInspector
+        :features="inspectedFeatures"
+        :activeIndex="inspectedIndex"
+        :datasetId="stac?.id || ''"
+        :datasetTitle="stac?.title || ''"
+        :coords="inspectedCoords"
+        @step="stepInspectedFeature"
+        @close="clearInspectedFeature"
+      />
+    </div>
+    <div ref="target" class="popover-target" />
+    <b-popover
+      v-if="popover && selection" show manual placement="auto"
+      :target="selection.target" :teleport-to="container" class="map-popover"
+      :boundary-padding="10"
+    >
+      <section class="popover-children">
+        <Items v-if="selection.type === 'items'" :stac="stac" :items="selection.children" showControls enforceView="cards" />
+        <Catalogs v-else-if="selection.type === 'collections'" collectionsOnly enforceView="cards" :stac="stac" :catalogs="selection.children" />
+        <Features v-else :features="selection.children" />
+      </section>
+      <div class="text-center">
+        <b-button variant="danger" @click="resetSelection">{{ $t('mapping.close') }}</b-button>
+      </div>
+    </b-popover>
+  </div>
+</template>
+
+<script>
+import { defineAsyncComponent, markRaw } from 'vue';
+import maplibregl from 'maplibre-gl';
+import MapMixin from './maps/MapMixin.js';
+import { isInCameron } from '../utils/saProjections.js';
+import LayerControl from './maps/LayerControl.vue';
+import TextControl from './maps/TextControl.vue';
+import TerrainControl from './maps/TerrainControl.vue';
+import StylePicker from './maps/StylePicker.vue';
+import SaFeatureInspector from './maps/SaFeatureInspector.vue';
+import StacMapLayer from './maps/StacMapLayer.js';
+import { resolveStyles, loadStyleJson, extractLegend, extractStyleFields } from '../utils/portolanStyles.js';
+import { VECTOR_NOTICE_REPROJECTION, VECTOR_NOTICE_TOO_BIG, VECTOR_NOTICE_TOO_LARGE } from '../utils/parquetShared.js';
+import {
+  ZARR_NOTICE_CHUNK_SHAPE, ZARR_NOTICE_CODEC, ZARR_NOTICE_CRS, ZARR_NOTICE_NO_GEO,
+  ZARR_NOTICE_ORDER, ZARR_NOTICE_ZOOM_IN,
+} from '../utils/zarrLayers.js';
+import { createLonLatTransform } from '../utils/crs.js';
+import proj4 from 'proj4';
+
+// Every style's fields are read for every feature, though only one style is
+// ever active. Past this many, say so — a collection with a thematic style per
+// attribute can quietly multiply what the GeoParquet reader downloads.
+const MAX_STYLE_FIELDS = 32;
+
+let mapId = 0;
+
+export default {
+  name: 'MapView',
+  components: {
+    BPopover: defineAsyncComponent(() => import('bootstrap-vue-next').then(m => m.BPopover)),
+    Features: defineAsyncComponent(() => import('../components/Features.vue')),
+    Catalogs: defineAsyncComponent(() => import('../components/Catalogs.vue')),
+    Items: defineAsyncComponent(() => import('../components/Items.vue')),
+    LayerControl,
+    TextControl,
+    TerrainControl,
+    StylePicker,
+    SaFeatureInspector,
+  },
+  mixins: [
+    MapMixin
+  ],
+  props: {
+    stac: {
+      type: Object,
+      default: null
+    },
+    assets: {
+      type: Array,
+      default: null
+    },
+    children: {
+      type: Object,
+      default: null
+    },
+    onfocusOnly: {
+      type: Boolean,
+      default: false
+    },
+    popover: {
+      type: Boolean,
+      default: false
+    },
+    hideFootprint: {
+      type: Boolean,
+      default: false
+    }
+  },
+  emits: ['empty', 'changed'],
+  data() {
+    return {
+      selection: null,
+      stacLayer: null,
+      empty: false,
+      isExpanded: false,
+      mapId: `map-${++mapId}`,
+      availableStyles: [],
+      activeStyleIndex: 0,
+      activeLegend: [],
+      // Whether any style has been bound yet, so the default is not applied
+      // over a selection the user made while the assets were still loading.
+      styleApplied: false,
+      vectorNotice: null,
+      pinMarker: null,
+      inspectedFeatures: [],
+      inspectedIndex: 0,
+      inspectedCoords: null,
+      inspectMarker: null,
+    };
+  },
+  computed: {
+    pinnedLocation() {
+      const q = this.$route?.query || {};
+      const lat = Number(q['.lat'] ?? q.lat);
+      const lon = Number(q['.lon'] ?? q.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || !isInCameron(lon, lat)) {
+        return null;
+      }
+      const rawZoom = Number(q['.z'] ?? q.z);
+      const zoom = Number.isFinite(rawZoom) ? Math.min(Math.max(rawZoom, 10), 18) : 15;
+      const rawLabel = q['.pin'] ?? q.pin;
+      const label = typeof rawLabel === 'string' ? rawLabel.trim() : '';
+      return { lat, lon, zoom, label };
+    },
+    container() {
+      if (this.isFullScreen) {
+        return '#' + this.mapId;
+      }
+      return '#stac-browser';
+    },
+    vectorNoticeText() {
+      if (!this.vectorNotice) {return null;}
+      if (this.vectorNotice.format === 'zarr') {return this.zarrNoticeText;}
+      if (this.vectorNotice.reason === VECTOR_NOTICE_TOO_LARGE) {
+        return this.$t('mapping.vectorFallback.tooLarge', {
+          count: this.vectorNotice.totalRows.toLocaleString(),
+          max: this.vectorNotice.max.toLocaleString(),
+        });
+      }
+      if (this.vectorNotice.reason === VECTOR_NOTICE_TOO_BIG) {
+        const toMb = bytes => (bytes / (1024 * 1024)).toLocaleString(undefined, { maximumFractionDigits: 1 });
+        return this.$t('mapping.vectorFallback.tooBig', {
+          size: toMb(this.vectorNotice.byteLength),
+          maxSize: toMb(this.vectorNotice.maxBytes),
+        });
+      }
+      if (this.vectorNotice.reason === VECTOR_NOTICE_REPROJECTION) {
+        return this.$t('mapping.vectorFallback.reprojectionFailed', {
+          crs: this.vectorNotice.crs || '',
+        });
+      }
+      return this.$t('mapping.vectorFallback.loadError');
+    },
+    // Why a Zarr store is not on the map. Each reason names something the
+    // store's author controls, so the message says what is wrong with the
+    // data rather than that the browser failed.
+    zarrNoticeText() {
+      const notice = this.vectorNotice;
+      if (notice.reason === ZARR_NOTICE_ZOOM_IN) {
+        const key = notice.hasOverviews ? 'zoomIn' : 'zoomInNoOverviews';
+        return this.$t(`mapping.zarr.${key}`, { zoom: notice.minZoom });
+      }
+      if (notice.reason === ZARR_NOTICE_CHUNK_SHAPE) {
+        return this.$t('mapping.zarr.chunkShape', {
+          title: notice.title || '',
+          factor: notice.amplification,
+        });
+      }
+      if (notice.reason === ZARR_NOTICE_CODEC) {
+        return this.$t('mapping.zarr.codec', {
+          title: notice.title || '',
+          codecs: notice.codecs,
+        });
+      }
+      if (notice.reason === ZARR_NOTICE_CRS) {
+        return this.$t('mapping.zarr.crs', {
+          title: notice.title || '',
+          projection: notice.projection,
+        });
+      }
+      if (notice.reason === ZARR_NOTICE_ORDER) {
+        // One reason, three faults, one message each: the names of the axes
+        // belong in a translated sentence, an English phrase does not.
+        if (notice.kind === 'transpose') {
+          return this.$t('mapping.zarr.orderTranspose', {
+            title: notice.title || '',
+            order: notice.order,
+          });
+        }
+        if (notice.kind === 'columnMajor') {
+          return this.$t('mapping.zarr.orderColumnMajor', { title: notice.title || '' });
+        }
+        return this.$t('mapping.zarr.orderAxes', {
+          title: notice.title || '',
+          y: notice.y,
+          x: notice.x,
+        });
+      }
+      if (notice.reason === ZARR_NOTICE_NO_GEO) {
+        return this.$t('mapping.zarr.noGeo', { title: notice.title || '' });
+      }
+      return this.$t('mapping.zarr.loadError');
+    },
+  },
+  watch: {
+    async stac() {
+      await this.showStacLayer();
+    },
+    async assets() {
+      if (!this.stacLayer) {return;}
+      if (this.assets && this.assets.length > 0) {
+        await this.stacLayer.setAssets(this.assets);
+      } else {
+        await this.stacLayer.autoLoadVisualAssets(this.stac);
+      }
+    },
+    children() {
+      if (!this.stacLayer) {return;}
+      this.stacLayer.setChildren(this.children);
+      if (!this.pinnedLocation) {
+        this.stacLayer.fit();
+      }
+    },
+    empty(empty) {
+      if (empty) {
+        this.$emit('empty');
+      }
+    },
+  },
+  created() {
+    this.stacLayer = null;
+    this._showingStacLayer = false;
+    this._showSeq = 0;
+    this._pendingReload = false;
+    this._unmounted = false;
+    this._pulseIntervals = new Set();
+    this._hoverRaf = 0;
+    this._pendingHoverPoint = null;
+  },
+  async mounted() {
+    await this.showStacLayer();
+  },
+  beforeUnmount() {
+    this._unmounted = true;
+    this._showSeq += 1;
+    this._pendingReload = false;
+    this._clearPulseIntervals();
+    if (this._hoverRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._hoverRaf);
+      this._hoverRaf = 0;
+    }
+    this._pendingHoverPoint = null;
+    if (this.inspectMarker) {
+      this.inspectMarker.remove();
+      this.inspectMarker = null;
+    }
+    if (this.pinMarker) {
+      this.pinMarker.remove();
+      this.pinMarker = null;
+    }
+    if (this.stacLayer) {
+      this.stacLayer.remove();
+      this.stacLayer = null;
+    }
+    if (this.map) {
+      this.map.remove();
+      this.map = null;
+    }
+  },
+  methods: {
+    _clearPulseIntervals() {
+      if (!this._pulseIntervals) {return;}
+      for (const id of this._pulseIntervals) {
+        clearInterval(id);
+      }
+      this._pulseIntervals.clear();
+    },
+
+    async showStacLayer() {
+      this._showSeq = (this._showSeq || 0) + 1;
+      const seq = this._showSeq;
+      if (this._showingStacLayer) {
+        this._pendingReload = true;
+        return;
+      }
+      this._showingStacLayer = true;
+
+      try {
+        this._clearPulseIntervals();
+        if (this._hoverRaf && typeof cancelAnimationFrame === 'function') {
+          cancelAnimationFrame(this._hoverRaf);
+          this._hoverRaf = 0;
+        }
+        this._pendingHoverPoint = null;
+        this.availableStyles = [];
+        this.activeStyleIndex = 0;
+        this.activeLegend = [];
+        this.styleApplied = false;
+        this.vectorNotice = null;
+        this.clearInspectedFeature();
+        if (this.pinMarker) {
+          this.pinMarker.remove();
+          this.pinMarker = null;
+        }
+        if (this.stacLayer) {
+          this.stacLayer.remove();
+          this.stacLayer = null;
+        }
+        if (this.map) {
+          this.map.remove();
+        }
+        this.map = null;
+
+        if (this._unmounted || !this.$refs.map) {return;}
+
+        await this.createMap(this.$refs.map, this.stac, this.onfocusOnly);
+        if (this._unmounted || seq !== this._showSeq) {
+          if (this.map) {
+            this.map.remove();
+            this.map = null;
+          }
+          return;
+        }
+
+        // Wait for the initial basemap style swap (if in flight) before adding STAC layers
+        // so PMTiles metadata is fetched once instead of torn down and re-fetched on style.load.
+        if (
+          this.basemaps?.length > 0
+          && typeof this.map?.isStyleLoaded === 'function'
+          && !this.map.isStyleLoaded()
+          && typeof this.map?.once === 'function'
+        ) {
+          await new Promise(resolve => {
+            let settled = false;
+            const finish = () => {
+              if (settled) {return;}
+              settled = true;
+              clearTimeout(timer);
+              resolve();
+            };
+            const timer = setTimeout(finish, 2000);
+            this.map.once('style.load', finish);
+          });
+          if (this._unmounted || seq !== this._showSeq) {
+            if (this.map) {
+              this.map.remove();
+              this.map = null;
+            }
+            return;
+          }
+        }
+
+        this._addExpandControl();
+        // A style switches ramps and layers by zoom, so the legend describes
+        // whichever of them the map draws now. Bound per map: showStacLayer
+        // removes the map before it builds another, which takes the handler
+        // with it, and beforeUnmount does the same.
+        this.map.on('zoomend', this.refreshLegend);
+
+        if (this.stac) {
+          await this.addStacLayer();
+        }
+      } finally {
+        this._showingStacLayer = false;
+        if (this._pendingReload && !this._unmounted) {
+          this._pendingReload = false;
+          this.showStacLayer();
+        }
+      }
+    },
+
+    async addStacLayer() {
+      this.stacLayer = markRaw(new StacMapLayer(this.map, {
+        ...this.stacLayerOptions,
+        onVectorNotice: (notice) => { this.vectorNotice = notice; },
+      }));
+
+      this.stacLayer.setStac(this.stac);
+
+      if (this.children) {
+        this.stacLayer.setChildren(this.children);
+      }
+
+      if (this.hideFootprint) {
+        this.stacLayer.setFootprintVisible(false);
+      }
+
+      // Fit before awaiting the asset load unless the URL deep-links a specific
+      // Cameron County address pin, in which case center directly on that pin.
+      // High-density z9+ parcel/building layers open zoomed into Downtown Brownsville so
+      // users immediately see real features instead of an empty county frame.
+      if (this.pinnedLocation) {
+        this.applyPinnedLocation();
+      } else if (['cameron-cad-parcels-2026', 'usa-structures-buildings', 'cob-building-footprints', 'cameron-address-points'].includes(this.stac?.id) && typeof this.map.jumpTo === 'function') {
+        this.map.jumpTo({ center: [-97.4975, 25.9017], zoom: 13.5 });
+      } else {
+        this.stacLayer.fit({ top: 24, bottom: 24, left: 24, right: 24 });
+      }
+
+      // A GeoParquet asset rendered directly is read with its attribute
+      // columns pruned, and the set to keep is whatever the styles reference;
+      // learning that after the read would mean downloading the file twice.
+      // Declaring the expectation synchronously — before any await — lets the
+      // reader wait for the field set rather than race it. Styles then load
+      // concurrently with the assets: only the parquet path waits, so a
+      // tile- or COG-backed collection never pays for a style fetch it will
+      // not consult, and a slow style host delays styling, never data.
+      this.stacLayer.expectStyleFields();
+      const stylesReady = this.loadStyles();
+
+      if (this.assets && this.assets.length > 0) {
+        await this.stacLayer.setAssets(this.assets);
+      } else {
+        await this.stacLayer.autoLoadVisualAssets(this.stac);
+      }
+
+      // isEmpty() reads asset-backed state (_cogList, _overlayLayerIds), so
+      // it must wait for the load above.
+      this.empty = this.stacLayer.isEmpty();
+
+      this.$emit('changed', this.getShownData());
+
+      if (this.popover) {
+        this._setupClickInteraction();
+      }
+      this._setupFeatureInspection();
+
+      await stylesReady;
+      // The picker is live for the whole asset load, so by now the user may
+      // already have chosen a style. Auto-applying the default here regardless
+      // would snap their selection back and repaint the map — apply it only if
+      // nothing has been applied yet. A style chosen mid-load is bound by the
+      // setAssets tail, which re-binds whatever is current once sources exist.
+      if (!this.styleApplied) {
+        await this.applyStyleAtIndex(0);
+      }
+    },
+
+    // Resolve the entity's styles and fetch every style document, so the
+    // union of the attribute fields they read reaches the GeoParquet reader.
+    // A style that fails to fetch or parse is dropped rather than blocking the
+    // others.
+    async loadStyles() {
+      // Captured once: the component can be torn down, or moved to another
+      // STAC entity, while the style documents are in flight.
+      const layer = this.stacLayer;
+      try {
+        if (!this.stac || !layer) {return;}
+        // A style describes how to draw the data it sits beside, so it is read
+        // from whichever entity owns that data. core.md names the collection,
+        // and that stays the common case. A partitioned collection is the
+        // other one: each partition ships its own visual derivative, and the
+        // breaks that draw it are computed from that partition's own values,
+        // so the style belongs to the item and cannot live one level up.
+        //
+        // Nothing else is styled from here. A Catalog holds no data of its
+        // own, and a search map draws results from elsewhere, which is not
+        // what either entity's styles were authored for.
+        const type = this.stac.type;
+        if (type !== 'Collection' && type !== 'Feature') {return;}
+        let styles;
+        try {
+          styles = resolveStyles(this.stac);
+        } catch (error) {
+          // Malformed style metadata must cost this entity its styles, not
+          // reject out of showStacLayer, which has no catch.
+          console.warn('Failed to resolve styles:', error);
+          return;
+        }
+        if (styles.length === 0) {return;}
+
+        // allSettled rather than all: each task already swallows its own
+        // rejection, and saying so in the code keeps a later refactor from
+        // turning one 404 into zero styles.
+        await Promise.allSettled(styles.map(async entry => {
+          try {
+            // markRaw: the style document is handed straight to MapLibre, which
+            // has no use for a reactive proxy over every nested expression.
+            // eslint-disable-next-line require-atomic-updates -- entry is this callback's own parameter
+            entry._cached = markRaw(await loadStyleJson(entry.href));
+          } catch (err) {
+            console.warn('Failed to load style:', entry.name, err);
+          }
+        }));
+
+        if (layer !== this.stacLayer) {return;}
+
+        const loaded = styles.filter(entry => entry._cached);
+        if (loaded.length === 0) {return;}
+        this.availableStyles = loaded;
+
+        // The union across every style, though only one is ever active. Not
+        // truncated past the warning: dropping a field silently would paint
+        // the features it drives solid black under step/interpolate.
+        const fields = new Set();
+        for (const entry of loaded) {
+          for (const field of extractStyleFields(entry._cached)) {fields.add(field);}
+        }
+        if (fields.size > MAX_STYLE_FIELDS) {
+          console.warn(
+            `Styles reference ${fields.size} attribute columns; all are read from the GeoParquet asset for every feature`
+          );
+        }
+        layer.setStyleFields([...fields]);
+      } finally {
+        // However this returned — an unstyled entity, no styles, a resolve
+        // error, every fetch failing, an unexpected throw — a parquet read is
+        // waiting on the field set and must be released, or the data never
+        // renders at all. Idempotent, so the success path is unaffected.
+        layer?.releaseStyleFields();
+      }
+    },
+
+    // `availableStyles` only ever holds entries loadStyles already fetched, so
+    // the document is in hand here and this does not await the network.
+    applyStyleAtIndex(index) {
+      const styleEntry = this.availableStyles[index];
+      if (!styleEntry?._cached || !this.stacLayer) {return;}
+      try {
+        this.stacLayer.applyGlStyle(styleEntry._cached, styleEntry.href);
+        this.activeStyleIndex = index;
+        this.activeLegend = extractLegend(styleEntry._cached, this.currentZoom());
+        this.styleApplied = true;
+      } catch (err) {
+        console.warn('Failed to apply style:', styleEntry.name, err);
+      }
+    },
+
+    // 0 rather than nothing when the map is gone: extractLegend needs a number,
+    // and the lowest zoom band is what a map shows before anyone moves it.
+    currentZoom() {
+      const zoom = this.map?.getZoom?.();
+      return typeof zoom === 'number' ? zoom : 0;
+    },
+
+    // Re-read the active style for the zoom the map is now at. Only the legend
+    // changes — MapLibre evaluates the zoom expressions itself, so the paint on
+    // the map is already right and must not be re-bound here.
+    refreshLegend() {
+      const styleEntry = this.availableStyles[this.activeStyleIndex];
+      if (!styleEntry?._cached) {return;}
+      this.activeLegend = extractLegend(styleEntry._cached, this.currentZoom());
+    },
+
+    async onBasemapChanged() {
+      if (this.stacLayer) {
+        await this.stacLayer.readdAfterStyleChange();
+      }
+    },
+
+    _setupClickInteraction() {
+      const childrenLayerIds = this.stacLayer.getChildrenLayerIds();
+      if (childrenLayerIds.length === 0) {return;}
+
+      for (const layerId of childrenLayerIds) {
+        this.map.on('mouseenter', layerId, () => {
+          this.map.getCanvas().style.cursor = 'pointer';
+        });
+        this.map.on('mouseleave', layerId, () => {
+          this.map.getCanvas().style.cursor = '';
+        });
+      }
+
+      this.map.on('click', (e) => {
+        this.selection = null;
+
+        const features = this.map.queryRenderedFeatures(e.point, {
+          layers: childrenLayerIds,
+        });
+
+        if (features.length === 0) {return;}
+
+        this.$refs.target.style.left = e.point.x + 'px';
+        this.$refs.target.style.top = e.point.y + 'px';
+
+        const items = this.children?.isItemCollection
+          ? this.children.features
+          : this.children?.collections;
+
+        if (!items) {return;}
+
+        const seen = new Set();
+        const matched = [];
+        for (const f of features) {
+          const idx = f.properties._stacIndex;
+          if (idx != null && !seen.has(idx) && items[idx]) {
+            seen.add(idx);
+            matched.push(items[idx]);
+            if (matched.length >= 5) {break;}
+          }
+        }
+
+        if (matched.length > 0) {
+          this.selection = {
+            target: this.$refs.target,
+            type: this.children.isCollectionCollection ? 'collections' : 'items',
+            children: matched,
+          };
+        }
+      });
+    },
+
+    _addExpandControl() {
+      if (!this.map) {return;}
+      const vm = this;
+      const ctrl = {
+        onAdd() {
+          const container = document.createElement('div');
+          container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = 'Expand map';
+          btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+          btn.style.display = 'flex';
+          btn.style.alignItems = 'center';
+          btn.style.justifyContent = 'center';
+          btn.addEventListener('click', () => vm.toggleExpand(btn));
+          container.appendChild(btn);
+          return container;
+        },
+        onRemove() {}
+      };
+      this.map.addControl(ctrl, 'top-right');
+    },
+
+    toggleExpand(btn) {
+      this.isExpanded = !this.isExpanded;
+      if (btn) {
+        btn.title = this.isExpanded ? 'Collapse map' : 'Expand map';
+        btn.innerHTML = this.isExpanded
+          ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'
+          : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+      }
+      this.$nextTick(() => {
+        if (this.map) {
+          this.map.resize();
+        }
+      });
+    },
+
+    fit() {
+      if (this.stacLayer) {
+        this.stacLayer.fit();
+      }
+    },
+
+    resetSelection() {
+      this.selection = null;
+    },
+
+    getShownData() {
+      if (!this.stacLayer) {return null;}
+      return this.stacLayer.getVisibleStacReferences();
+    },
+
+    // `sourceDefinition` is the file's own PROJJSON when it carries one. It is
+    // preferred over the authority code for the same reasons the GeoParquet
+    // loader prefers it (see createLonLatTransform): it is self-contained, so
+    // it needs no network round-trip and it works for CRSs that have no
+    // resolvable code at all — including PROJJSON with no `id`, where
+    // `sourceCrs` is only a human-readable name and nothing else can place it.
+    async resolveExtent(bbox, sourceCrs, sourceDefinition = null) {
+      if (!this.map || !bbox || bbox.length !== 4) {return null;}
+
+      const fromCrs = sourceCrs || 'EPSG:4326';
+
+      if (fromCrs === 'EPSG:4326') {
+        return [[bbox[0], bbox[1]], [bbox[2], bbox[3]]];
+      }
+
+      if (sourceDefinition) {
+        const transform = createLonLatTransform(fromCrs, sourceDefinition);
+        if (transform) {
+          try {
+            return [transform.forward([bbox[0], bbox[1]]), transform.forward([bbox[2], bbox[3]])];
+          } catch (e) {
+            console.warn('CRS transform failed', e);
+            return null;
+          }
+        }
+      }
+
+      if (fromCrs !== 'EPSG:3857' && !proj4.defs(fromCrs)) {
+        const match = fromCrs.match(/^EPSG:(\d+)$/);
+        if (match) {
+          try {
+            const resp = await fetch(`https://epsg.io/${match[1]}.proj4`);
+            if (resp.ok) {
+              const proj4def = await resp.text();
+              proj4.defs(fromCrs, proj4def.trim());
+            }
+          } catch (e) {
+            console.warn('Failed to fetch CRS definition for', fromCrs, e);
+          }
+        }
+      }
+
+      try {
+        const sw = proj4(fromCrs, 'EPSG:4326', [bbox[0], bbox[1]]);
+        const ne = proj4(fromCrs, 'EPSG:4326', [bbox[2], bbox[3]]);
+        return [sw, ne];
+      } catch (e) {
+        console.warn('CRS transform failed', e);
+        return null;
+      }
+    },
+
+    pulseExtent(bounds) {
+      if (!this.map || !bounds) {return;}
+
+      const sourceId = 'pulse-extent-' + Date.now();
+      const fillLayerId = sourceId + '-fill';
+      const lineLayerId = sourceId + '-line';
+
+      const sw = bounds[0];
+      const ne = bounds[1];
+
+      const width = Math.abs(ne[0] - sw[0]);
+      const height = Math.abs(ne[1] - sw[1]);
+      const zoom = this.map.getZoom();
+      const tooSmall = width < 0.001 && height < 0.001 && zoom > 10;
+
+      let geojson;
+      if (tooSmall) {
+        const center = [(sw[0] + ne[0]) / 2, (sw[1] + ne[1]) / 2];
+        geojson = {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: center },
+          properties: {},
+        };
+      } else {
+        geojson = {
+          type: 'Feature',
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[
+              [sw[0], sw[1]],
+              [ne[0], sw[1]],
+              [ne[0], ne[1]],
+              [sw[0], ne[1]],
+              [sw[0], sw[1]],
+            ]],
+          },
+          properties: {},
+        };
+      }
+
+      this.map.addSource(sourceId, { type: 'geojson', data: geojson });
+
+      if (tooSmall) {
+        this.map.addLayer({
+          id: fillLayerId,
+          type: 'circle',
+          source: sourceId,
+          paint: {
+            'circle-radius': 8,
+            'circle-color': 'rgba(255, 200, 0, 0.7)',
+            'circle-stroke-color': 'rgba(200, 150, 0, 0.8)',
+            'circle-stroke-width': 2,
+          },
+        });
+      } else {
+        this.map.addLayer({
+          id: fillLayerId,
+          type: 'fill',
+          source: sourceId,
+          paint: {
+            'fill-color': 'rgba(255, 200, 0, 0.1)',
+          },
+        });
+        this.map.addLayer({
+          id: lineLayerId,
+          type: 'line',
+          source: sourceId,
+          paint: {
+            'line-color': 'rgba(255, 200, 0, 0.8)',
+            'line-width': 3,
+          },
+        });
+      }
+
+      const duration = 8000;
+      const start = Date.now();
+      const map = this.map;
+
+      const interval = setInterval(() => {
+        const elapsed = Date.now() - start;
+        if (elapsed >= duration || !map || this._unmounted) {
+          clearInterval(interval);
+          this._pulseIntervals?.delete(interval);
+          try {
+            if (map.getLayer(fillLayerId)) {map.removeLayer(fillLayerId);}
+            if (map.getLayer(lineLayerId)) {map.removeLayer(lineLayerId);}
+            if (map.getSource(sourceId)) {map.removeSource(sourceId);}
+          } catch { /* map may be gone */ }
+          return;
+        }
+        const phase = (elapsed / 800) * Math.PI;
+        const pulse = 0.4 + 0.5 * Math.abs(Math.sin(phase));
+        try {
+          if (tooSmall) {
+            map.setPaintProperty(fillLayerId, 'circle-color', `rgba(255, 200, 0, ${pulse})`);
+            map.setPaintProperty(fillLayerId, 'circle-radius', 6 + 3 * Math.abs(Math.sin(phase)));
+          } else {
+            map.setPaintProperty(fillLayerId, 'fill-color', `rgba(255, 200, 0, ${pulse * 0.15})`);
+            map.setPaintProperty(lineLayerId, 'line-color', `rgba(255, 200, 0, ${pulse})`);
+            map.setPaintProperty(lineLayerId, 'line-width', 2 + 2 * Math.abs(Math.sin(phase)));
+          }
+        } catch { /* ignore */ }
+      }, 50);
+      this._pulseIntervals?.add(interval);
+    },
+
+    async zoomToBbox(bbox, sourceCrs, sourceDefinition = null) {
+      if (!this.map) {return;}
+      const bounds = await this.resolveExtent(bbox, sourceCrs, sourceDefinition);
+      if (!bounds) {return;}
+
+      try {
+        this.map.fitBounds(bounds, { padding: 50, maxZoom: 18 });
+      } catch (e) {
+        console.warn('Map fitBounds failed', e);
+        return;
+      }
+
+      this.pulseExtent(bounds);
+    },
+
+    async highlightBbox(bbox, sourceCrs, sourceDefinition = null) {
+      const bounds = await this.resolveExtent(bbox, sourceCrs, sourceDefinition);
+      if (!bounds) {return;}
+      this.pulseExtent(bounds);
+    },
+
+    applyPinnedLocation() {
+      if (!this.map || !this.pinnedLocation) {return;}
+      const { lon, lat, zoom, label } = this.pinnedLocation;
+      this.map.jumpTo({ center: [lon, lat], zoom });
+      if (this.pinMarker) {
+        this.pinMarker.remove();
+      }
+      const marker = new maplibregl.Marker({ color: '#005ea2' }).setLngLat([lon, lat]);
+      if (label) {
+        marker.setPopup(new maplibregl.Popup({ offset: 24, closeButton: false }).setText(label));
+      }
+      marker.addTo(this.map);
+      if (label) {
+        marker.togglePopup();
+      }
+      this.pinMarker = markRaw(marker);
+    },
+
+    _setupFeatureInspection() {
+      if (!this.map || typeof this.map.on !== 'function' || !this.stacLayer) {return;}
+      this.map.on('mousemove', e => {
+        if (typeof this.map?.isMoving === 'function' && this.map.isMoving()) {return;}
+        this._pendingHoverPoint = e.point;
+        if (this._hoverRaf) {return;}
+        const run = () => {
+          this._hoverRaf = 0;
+          const pt = this._pendingHoverPoint;
+          this._pendingHoverPoint = null;
+          if (!pt || !this.map || this._unmounted) {return;}
+          if (typeof this.map.isMoving === 'function' && this.map.isMoving()) {return;}
+          const layers = this.stacLayer?.getInspectableLayerIds?.() || [];
+          if (layers.length === 0) {return;}
+          const hits = this.map.queryRenderedFeatures(pt, { layers });
+          this.map.getCanvas().style.cursor = hits.length > 0 ? 'pointer' : '';
+        };
+        if (typeof requestAnimationFrame === 'function') {
+          this._hoverRaf = requestAnimationFrame(run);
+        } else {
+          run();
+        }
+      });
+
+      this.map.on('click', e => {
+        // Don't override an active STAC child selection popover.
+        if (this.selection) {return;}
+        const layers = this.stacLayer?.getInspectableLayerIds?.() || [];
+        if (layers.length === 0) {return;}
+        const box = [
+          [e.point.x - 5, e.point.y - 5],
+          [e.point.x + 5, e.point.y + 5]
+        ];
+        const raw = this.map.queryRenderedFeatures(box, { layers });
+        if (raw.length === 0) {
+          this.clearInspectedFeature();
+          return;
+        }
+        const seen = new Set();
+        const picked = [];
+        for (const f of raw) {
+          const props = f.properties || {};
+          const keys = Object.keys(props);
+          if (keys.length === 0) {continue;}
+          const sig = `${f.layer?.id || ''}:${JSON.stringify(props)}`;
+          if (seen.has(sig)) {continue;}
+          seen.add(sig);
+          picked.push({ layerId: f.layer?.id || '', properties: { ...props } });
+          if (picked.length >= 8) {break;}
+        }
+        if (picked.length === 0) {
+          this.clearInspectedFeature();
+          return;
+        }
+        this.inspectedFeatures = picked;
+        this.inspectedIndex = 0;
+        this.inspectedCoords = e.lngLat ? { lon: e.lngLat.lng, lat: e.lngLat.lat } : null;
+        if (this.inspectMarker) {
+          this.inspectMarker.remove();
+        }
+        const dot = document.createElement('div');
+        dot.className = 'sa-inspect-dot';
+        this.inspectMarker = markRaw(new maplibregl.Marker({ element: dot }).setLngLat(e.lngLat).addTo(this.map));
+      });
+    },
+
+    stepInspectedFeature(delta) {
+      const len = this.inspectedFeatures.length;
+      if (len <= 1) {return;}
+      this.inspectedIndex = (this.inspectedIndex + delta + len) % len;
+    },
+
+    clearInspectedFeature() {
+      this.inspectedFeatures = [];
+      this.inspectedIndex = 0;
+      this.inspectedCoords = null;
+      if (this.inspectMarker) {
+        this.inspectMarker.remove();
+        this.inspectMarker = null;
+      }
+    },
+  }
+};
+</script>
+
+<style lang="scss">
+@import "maplibre-gl/dist/maplibre-gl.css";
+@import "../theme/variables.scss";
+
+#stac-browser {
+  .sa-inspect-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: $sa-radius-pill;
+    border: 2.5px solid $sa-paper;
+    background-color: $sa-clay;
+    box-shadow: 0 0 0 3px rgba($sa-clay, 0.35), 0 2px 6px rgba($sa-ink, 0.25);
+    pointer-events: none;
+  }
+
+  .map-container.expanded .map {
+    height: calc(100vh - 30px) !important;
+  }
+
+  .map-popover {
+    max-width: 400px;
+  }
+
+  .popover-target {
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    position: absolute;
+    top: -1px;
+    left: -1px;
+  }
+
+  .popover-children {
+    max-height: 500px;
+    overflow: auto;
+    margin-top: -0.5rem;
+    margin-left: -0.75rem;
+    margin-right: -0.75rem;
+    padding: 0.5rem 0.75rem 0  0.75rem;
+
+    .items, .features, .catalogs {
+      margin-bottom: 0 !important;
+    }
+
+    .card-columns {
+      column-count: 1;
+    }
+  }
+}
+</style>

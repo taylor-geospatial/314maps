@@ -1,0 +1,562 @@
+{
+  "actions": {
+    "openIn": "Abrir en {service}"
+  },
+  "additionalActions": "Acciones Adicionales",
+  "additionalResources": "Recursos adicionales",
+  "anonymized": {
+    "title": "Anonimizado"
+  },
+  "assets": {
+    "alternate": {
+      "main": "Preferido"
+    },
+    "copyUrl": {
+      "generic": "Copiar la URL",
+      "withSource": "Copiar la URL para {source}"
+    },
+    "currentlyShown": "Este es el recurso que actualmente se muestra.",
+    "download": {
+      "generic": "Descargar",
+      "withSource": "Descargar desde {source}"
+    },
+    "formatHelp": "Más información sobre la conversión de formatos",
+    "inItems": "Recurso en elementos | Recursos en elementos",
+    "role": {
+      "data": "Datos",
+      "metadata": "Metadatos"
+    },
+    "showOnMap": "Mostrar en el mapa",
+    "showThumbnail": "Mostrar vista previa",
+    "shown": "mostrado"
+  },
+  "authentication": {
+    "button": {
+      "login": "Entrar",
+      "logout": "Salir",
+      "title": "Proporciona o actualiza tus credenciales"
+    },
+    "chooseMethod": "Elije el método de autenticación",
+    "description": "La página solicitada requiere autenticación. Por favor proporcione sus datos de autenticación en el campo de texto que aparece a continuación.",
+    "loggedOut": "Has cerrado la sesión con éxito. Ahora puedes cerrar esta ventana.",
+    "password": "Contraseña",
+    "required": "Se necesita autenticación",
+    "schemeTypes": {
+      "apiKey": "Llave de API",
+      "http": "HTTP {scheme}",
+      "oauth2": "OAuth 2",
+      "openIdConnect": "OpenID Connect",
+      "s3": "S3",
+      "signedUrl": "URL Firmada"
+    },
+    "title": "Autenticación",
+    "unauthorized": "No tienes permiso para acceder a estos datos. Por favor, inicie sesión.",
+    "unsupported": "No soportado",
+    "unsupportedLong": "Lo sentimos, el método de autenticación {method} no es soportado por STAC Browser.",
+    "user": "Usuario"
+  },
+  "browse": "Explorar",
+  "builtOn": "basado en",
+  "cancel": "Cancelar",
+  "catalog": {
+    "license": "Licencia",
+    "temporalExtent": "Extensión temporal"
+  },
+  "catalogs": {
+    "filterByTitle": "Filtrar catálogos por título",
+    "filterByTitleAndMore": "Filtrar catálogo por título, descripción o palabras clave",
+    "loadMore": "Cargar más...",
+    "noMatches": "Ningún catálogo concuerda con los criterios de búsqueda."
+  },
+  "checkbox": {
+    "false": "no",
+    "true": "si"
+  },
+  "close": "Cerrar",
+  "copy": "Copia",
+  "copyErrors": {
+    "permission": "No se puede copiar. Por favor, comprueba los permisos del navegador.",
+    "unsupported": "El portapapeles no está disponible en este navegador."
+  },
+  "default": "Predeterminado",
+  "defaultWithValue": "Predeterminado ({value})",
+  "deprecated": "Obsoleto",
+  "deprecation": {
+    "fallbackTitle": "Mostrar",
+    "latestVersion": "Última versión:",
+    "otherVersionsNotice": "Este {type} *no está* obsoleto, pero hay otras versiones disponibles:",
+    "otherVersionsTitle": "Otras versiones disponibles",
+    "outdatedTitle": "Desactualizado",
+    "predecessorVersion": "Versión anterior:",
+    "successorVersion": "Siguiente versión:",
+    "warning": "Por favor ten en cuenta que este {type} está obsoleto por lo que puede ser eliminado en cualquier momento. Debería dejar de usarse lo antes posible. Abstenerse de usarlo en nuevos proyectos."
+  },
+  "description": "Descripción",
+  "errors": {
+    "apiListRequested": "La petición es inválida. Actualmente no se soportan las peticiones directas a /collections o .../items.",
+    "authFailed": "La petición falló, puede que los datos de autenticación sean incorrectos.",
+    "badRequest": "La petición es inválida. Esto puede deberse a parámetros incorrectos, por ejemplo, en la búsqueda, o puede ser un bug en STAC Browser.",
+    "contactProvider": "Por favor contacte al proveedor de servicio para resolver este problema.",
+    "default": "La página solicitada no se pudo cargar.",
+    "forbidden": "Las credenciales especificadas en esta solicitud son inválidas, por ejemplo, un token de la API caducado o inválido. Por favor proporcione otras credenciales y pruebe de nuevo.",
+    "invalidJsonObject": "La respuesta no es un objeto JSON válido.",
+    "invalidStacCollections": "La respuesta de la API no es una lista válida de Colecciones STAC.",
+    "invalidStacItems": "La respuesta de la API no es una lista válida de Elementos STAC.",
+    "labels": {
+      "cause": "Causa:",
+      "code": "Código de error:",
+      "reason": "Razón:",
+      "requestURL": "URL de la petición:"
+    },
+    "loadApiCollectionsFailed": "Las colecciones de la API no se pudieron cargar.",
+    "loadApiItemsFailed": "Los elementos de la API no se pudieron cargar.",
+    "loadFilteredItems": "Perdón, la carga de una lista de elementos filtrada falló.",
+    "loadItems": "Perdón, falló la carga de la lista de elementos STAC.",
+    "missingPermissions": "Las credenciales especificadas para esta solicitud no tienen los permisos requeridos.",
+    "networkError": "Este problema puede ocurrir cuando los servidores no permiten acceso externo desde navegadores web (por ejemplo, cuando no hay encabezados CORS). @:errors.contactProvider",
+    "noExternalAccess": "¡El acceso a catálogos externos no está permitido!",
+    "notFound": "El recurso solicitado no existe. @:errors.contactProvider",
+    "serverError": "El servidor encontró un problema. @:errors.contactProvider",
+    "title": "Error",
+    "unauthorized": "La petición no tiene credenciales, por ejemplo, un token de la API. Por favor introduzca sus credenciales y pruebe de nuevo."
+  },
+  "exampleCode": {
+    "title": "Código de Ejemplo",
+    "storeAs": "Guardar código como:",
+    "installDependencies": "Instala las dependencias:"
+  },
+  "externalInfo": "Este {type} es proporcionado por una fuente de datos externa.",
+  "favorites": {
+    "add": "Añadir a favoritos",
+    "empty": "Todavía no se ha añadido ningún favorito. Para añadir favoritos, use el botón de 'Favorito' en la página de un catálogo, colección, o artículo.",
+    "export": "Exportar",
+    "exportDescription": "Exportar los favoritos a un archivo, por ejemplo, para importarlos en otro navegador.",
+    "exportFormats": {
+      "csv": "CSV",
+      "excel": "Excel",
+      "json": "JSON",
+      "stac": "Catálogo STAC"
+    },
+    "import": "Importar",
+    "importDescription": "Importar favoritos desde un archivo previamente exportado.",
+    "importInvalid": "El archivo seleccionado no contiene favoritos.",
+    "imported": "Se importaron {count} nuevos favoritos.",
+    "label": "Favorito",
+    "localOnly": "Los favoritos se almacenan sólo localmente en este navegador web. No se sincronizan entre dispositivos o navegadores.",
+    "remove": "Eliminar de favoritos",
+    "title": "Favoritos"
+  },
+  "featureExperimental": "¡Esta funcionalidad es experimental y puede producir resultados inesperados!",
+  "features": {
+    "empty": "No hay elementos disponibles.",
+    "noProperties": "No se enviaron propiedades.",
+    "title": "Elemento | Elementos"
+  },
+  "fullscreen": {
+    "exit": "Salir de pantalla completa",
+    "exitLabel": "✕",
+    "show": "Ver en pantalla completa",
+    "showLabel": "⛶"
+  },
+  "goBack": {
+    "description": "Volver al {type}",
+    "label": "Volver",
+    "refererDescription": "Volver a la última página visitada en el catálogo"
+  },
+  "goToCollection": {
+    "description": "Ir a la colección asociada",
+    "descriptionWithTitle": "@:goToCollection.description: {title}",
+    "label": "Colección"
+  },
+  "goToParent": {
+    "description": "Ir al padre",
+    "descriptionWithTitle": "@:goToParent.description: {title}",
+    "label": "Arriba"
+  },
+  "in": "en {catalog}",
+  "index": {
+    "portolanRegistry": "Registro de Portolan",
+    "registryCollections": "{count} colección | {count} colecciones",
+    "registryCountsPartial": "{counts} hasta ahora",
+    "registryFeatures": "{count} entidad | {count} entidades",
+    "registryLoading": "Cargando el registro de Portolan…",
+    "registryUnavailable": "No se pudo cargar el registro de Portolan. Puede introducir la URL de un catálogo arriba.",
+    "selectFromRegistry": "... o seleccione un catálogo del {registry}:",
+    "searchRegistry": "Buscar en el registro por nombre o URL",
+    "searchRegistryNoMatch": "Ningún catálogo registrado coincide con \"{query}\".",
+    "api": "API",
+    "catalog": "Catálogo Estático",
+    "load": "Cargar",
+    "selectStacIndex": "... o selecciona uno de {stacIndex}:",
+    "specifyCatalog": "Por favor especifique un catálogo o una API STAC...",
+    "urlInvalid": "La URL no es válida.",
+    "urlMissingHost": "La URL no tiene host.",
+    "urlMissingProtocol": "La URL no tiene protocolo."
+  },
+  "items": {
+    "filter": "Filtros",
+    "filterChangesNotApplied": "Los filtros fueron cambiados, pero los cambios aún no se han aplicado.",
+    "hideFilter": "Ocultar Filtros",
+    "noTime": "No se indicó un tiempo",
+    "noneAvailableForCollection": "No hay elementos disponibles para esta colección.",
+    "showFilter": "Mostrar Filtros"
+  },
+  "loading": "Cargando...",
+  "manage": {
+    "addCollection": "Añadir colección",
+    "addItem": "Añadir elemento",
+    "confirmDeleteTitle": "Confirmar borrado",
+    "confirmDeleteMessage": "¿Estás seguro de que quieres borrar este recurso STAC?",
+    "create": "Crear",
+    "delete": "Borrar",
+    "discardDraft": "Descartar cambios restaurados",
+    "draftRestored": "Los cambios no guardados de una sesión anterior fueron restaurados.",
+    "edit": "Editar",
+    "leavePage": "Salir de la página",
+    "save": "Guardar",
+    "noUndo": "Esta acción no se puede deshacer.",
+    "unsavedChangesLeave": "Tiene cambios sin guardar. ¿Seguro que quiere salir de esta página?",
+    "unsavedChangesTitle": "Cambios sin guardar",
+    "validate": "Validar"
+  },
+  "map": "Mapa",
+  "mapping": {
+    "attribution": {
+      "collapseLabel": "✕",
+      "description": "Atribuciones",
+      "label": "i"
+    },
+    "bboxSelect": {
+      "add": "Haz clic en el mapa para añadir un rectángulo delimitador.",
+      "eastLon": "Longitud Este",
+      "error": {
+        "incomplete": "Coordenada faltante",
+        "invalidLat": "Debe estar entre -90 y 90",
+        "invalidLon": "Debe estar entre -180 y 180",
+        "latOrder": "Latitud Sur debe ser menor que Latitud Norte",
+        "lonOrder": "Longitud Oeste debe ser menor que Longitud Este"
+      },
+      "northLat": "Latitud Norte",
+      "remove": "Haz clic dentro del rectángulo para eliminarlo.",
+      "southLat": "Latitud Sur",
+      "westLon": "Longitud Oeste"
+    },
+    "close": "Cerrar",
+    "displayLimit": {
+      "message": "Este conjunto de datos es muy grande y mostrarlo puede ralentizar o bloquear el navegador.",
+      "showAnyway": "Ver de todas maneras",
+      "title": "Conjunto de datos grande"
+    },
+    "fit": "Encajar en la extensión",
+    "focusHint": "Haz clic o toca el mapa para acercar y desplazar",
+    "layers": {
+      "base": "Capas base",
+      "footprint": "Huella",
+      "overflow": "{count} capas más no mostradas",
+      "title": "Capas",
+      "unnamed": "Sin nombre #{id}"
+    },
+    "location": {
+      "description": "Ve a tu ubicación"
+    },
+    "nobasemap": "No hay mapas base disponibles.",
+    "nodata": "No hay información espacial en los metadatos.",
+    "styles": {
+      "legend": "Leyenda",
+      "select": "Seleccionar estilo del mapa"
+    },
+    "vectorFallback": {
+      "loadError": "No se pudieron cargar los datos GeoParquet para mostrarlos.",
+      "reprojectionFailed": "No se pudo colocar ninguna entidad en el mapa. El archivo declara {crs}, pero sus coordenadas están fuera de ese sistema; el CRS declarado puede no corresponder a los datos.",
+      "tooBig": "El archivo GeoParquet es demasiado grande para cargarlo en el mapa ({size} MB, límite {maxSize} MB).",
+      "tooLarge": "Los datos GeoParquet tienen {count} entidades, demasiadas para mostrarlas directamente en el mapa (límite: {max})."
+    },
+    "zarr": {
+      "chunkShape": "{title} no está fragmentado para mostrarlo en el mapa. Una tesela leería {factor} veces los datos que dibuja, por lo que el navegador no lo muestra.",
+      "codec": "{title} está comprimido con {codecs}. El navegador no puede descodificarlo.",
+      "crs": "{title} usa la proyección {projection}. El navegador no puede reproyectarla.",
+      "loadError": "No se pudieron cargar los datos Zarr para mostrarlos.",
+      "noGeo": "{title} no declara ninguna referencia espacial, por lo que el navegador no puede situarlo en el mapa.",
+      "orderAxes": "{title} no almacena sus dimensiones espaciales {y} y {x} como sus dos últimos ejes, en ese orden. El navegador no puede transponer una matriz, así que no puede mostrarla.",
+      "orderColumnMajor": "{title} se almacena columna por columna (orden Fortran). El navegador solo puede dibujar una matriz almacenada fila por fila.",
+      "orderTranspose": "{title} tiene un códec de transposición que reordena sus ejes a {order}. El navegador solo puede dibujar una matriz almacenada fila por fila.",
+      "zoomIn": "Acerca el zoom hasta el nivel {zoom} para ver estos datos Zarr.",
+      "zoomInNoOverviews": "Este almacén Zarr no tiene vistas generales, por lo que solo se dibuja desde el nivel de zoom {zoom}. Acerca el zoom para verlo."
+    },
+    "zoom": {
+      "in": {
+        "description": "Acercar el zoom",
+        "label": "+"
+      },
+      "out": {
+        "description": "Alejar el zoom",
+        "label": "–"
+      }
+    }
+  },
+  "messageForSchemaError": "{message}, para el esquema {schemaPath}",
+  "metadata": {
+    "additional": "Metadatos adicionales",
+    "general": "General",
+    "title": "Metadatos"
+  },
+  "multiselect": {
+    "andMore": "y {count} más",
+    "deselectLabel": "Presione enter para quitar",
+    "keywordsPlaceholder": "Seleccionar palabras clave",
+    "placeholder": "Seleccionar opción",
+    "selectLabel": "Presione enter para seleccionar",
+    "selectedLabel": "Seleccionado"
+  },
+  "open": "Abrir",
+  "pagination": {
+    "first": "« Primero",
+    "last": "Último »",
+    "next": "Siguiente ›",
+    "previous": "‹ Anterior"
+  },
+  "parquet": {
+    "allColumns": "Todas las columnas",
+    "dataPreview": "Vista previa de datos",
+    "filterPlaceholder": "Filtrar filas...",
+    "globUnresolved": "No se puede mostrar la vista previa: el href es un patrón sobre muchos archivos y los metadatos de los elementos de la colección no nombran un archivo para él.",
+    "loadFailed": "No se pudieron cargar los datos parquet: {message}",
+    "loadedRowCount": "{loaded} / {total} fila | {loaded} / {total} filas",
+    "loadingMetadata": "Cargando metadatos...",
+    "loadingRows": "Cargando fila ({count})... | Cargando filas ({count})...",
+    "networkError": "No se puede mostrar la vista previa: el acceso entre orígenes no está permitido o hay un error de red.",
+    "pageRows": "Fila {from}–{to} de {total} | Filas {from}–{to} de {total}",
+    "partitionedData": "Datos particionados | Datos particionados ({count} archivo) | Datos particionados ({count} archivos)",
+    "partitionPreview": "Vista previa de la única partición: {name}. | Vista previa de la primera de {count} particiones: {name}.",
+    "partitionLoadedRowCount": "{loaded} de {total} fila en esta partición | {loaded} de {total} filas en esta partición",
+    "partitionRowCount": "{count} fila en esta partición | {count} filas en esta partición",
+    "retry": "Reintentar",
+    "rowCount": "{count} fila | {count} filas",
+    "showingOf": "Mostrando la primera {loaded} de {total} fila | Mostrando las primeras {loaded} de {total} filas",
+    "zoomToFeature": "Acercar a la entidad"
+  },
+  "poweredBy": "Ofrecido por {link}",
+  "programming": {
+    "csharp": "C#",
+    "curl": "cURL",
+    "go": "Go",
+    "java": "Java",
+    "javascript": "JavaScript",
+    "python": "Python",
+    "r": "R",
+    "rust": "Rust"
+  },
+  "protocol": {
+    "azure": "Microsoft Azure",
+    "file": "sistema de archivos (local)",
+    "ftp": "FTP",
+    "gcs": "Google Cloud",
+    "oss": "Alibaba Cloud",
+    "s3": {
+      "amazonaws.com": "Amazon S3",
+      "default": "S3"
+    }
+  },
+  "providers": {
+    "email": "Enviar e-mail",
+    "homepage": "Ir a página de inicio",
+    "role": {
+      "host": "Host",
+      "licensor": "Licenciatario",
+      "processor": "Elaborador",
+      "producer": "Productor"
+    },
+    "title": "Proveedor | Proveedores"
+  },
+  "read": {
+    "less": "Leer menos",
+    "more": "Leer más"
+  },
+  "reset": "Restablecer",
+  "search": {
+    "collectionsRequired": "Seleccione al menos una colección para buscar elementos.",
+    "addCollections": "Presione enter para añadir una colección",
+    "addDate": "Añadir fecha",
+    "addFilter": "Añadir filtro",
+    "additionalFilters": "Filtros adicionales",
+    "addItemIds": "Presione enter para añadir el ID de un elemento",
+    "addSearchTerm": "Presione Enter para añadir un término de búsqueda",
+    "arrayInput": {
+      "addValue": "Presiona enter para añadir un valor",
+      "helpText": "Introduce valor(es)"
+    },
+    "arrayContains": "Contiene todos",
+    "arrayContainsDescription": "El arreglo contiene todos los valores especificados",
+    "arrayContainedBy": "Es un subconjunto de",
+    "arrayContainedByDescription": "El arreglo es un subconjunto de",
+    "arrayEquals": "Coincide exactamente",
+    "arrayEqualsDescription": "El arreglo coincide con los valores especificados (mismos elementos, cualquier orden)",
+    "arrayOverlaps": "Contiene cualquiera",
+    "arrayOverlapsDescription": "El arreglo contiene al menos uno de los valores especificados",
+    "between": "entre",
+    "betweenOperatorDescription": "Prueba si el valor de un campo numérico está dentro del rango indicado. El rango es inclusivo.",
+    "dateDescription": "Todas las horas en Coordinated Universal Time (UTC).",
+    "disabledDueToSingleDate": "El filtro está desactivado porque la colección tiene una única fecha y hora como extensión temporal.",
+    "droppedFilters": "Los siguientes filtros no están soportados aquí y fueron eliminados: {filters}.",
+    "enterCollections": "Introduzca una o varias colecciones...",
+    "enterItemIds": "Introduzca una o varias IDs de Elemento...",
+    "enterSearchTerms": "Introduzca uno o más términos de búsqueda...",
+    "equalTo": "igual a",
+    "filterBySpatialExtent": "Filtra por extensión espacial",
+    "filterCollection": "Filtrar colección",
+    "freeText": "Términos de Búsqueda",
+    "freeTextDescription": "Buscar al menos uno de los términos proporcionados en campos como el título y la descripción.",
+    "greaterThan": "mayor que",
+    "greaterThanEqual": "igual o mayor que",
+    "in": "incluido en",
+    "inOperatorDescription": "Comprueba si el valor del campo es alguno de los valores indicados.",
+    "itemIds": "IDs de Elementos",
+    "itemsPerPage": "Elementos por página",
+    "itemsPerPageDescription": "Número de elementos solicitados por página, máx. {maxItems} elementos.",
+    "lessThan": "menor que",
+    "lessThanEqual": "igual o menor que",
+    "likeOperatorDescription": "Puede usar carácteres comodín. `_` representa un solo carácter, `%` representa cualquier número de carácteres. Para buscar por un carácter comodín en específico, necesita añadir `\\` antes del carácter.",
+    "logical": {
+      "and": "Coincidencia con todos los filtros (and)",
+      "or": "Coincidencia con algún filtro (or)",
+      "not": "Negar filtro"
+    },
+    "matches": "coincidencia",
+    "metaDescription": "Buscar en los datos ofrecidos por {title}.",
+    "modifyCriteria": "Por favor modifique los criterios de búsqueda.",
+    "noFurtherItemsFound": "No hay más elementos disponibles.",
+    "noItemsFound": "No se encontró ningún elemento para los filtros seleccionados.",
+    "noOperatorsError": "STAC Browser no soporta ningún operador para el filtro {queryable}.",
+    "noOptions": "Aún no se ha introducido nada",
+    "notEqualTo": "no igual a",
+    "notFullySupported": "Puede que no todas las opciones estén soportadas.",
+    "notSupported": "La API no soporta la Búsqueda por Elementos.",
+    "placeholder": "Búsqueda...",
+    "removeDate": "Eliminar fecha",
+    "selectCollections": "Seleccione una o varias colecciones...",
+    "selectDateRange": "Seleccionar el rango de fechas",
+    "selectForItemSearch": "Seleccionar para Búsqueda de Elementos",
+    "spatialExtent": "Extensión espacial",
+    "tabs": {
+      "collections": "Buscar colecciones",
+      "items": "Buscar elementos"
+    },
+    "temporalExtent": "Extensión temporal",
+    "title": "Buscar",
+    "useInItemSearch": "Abrir colección en Búsqueda de Elementos | Abrir {count} Colecciones en Búsqueda de Elementos"
+  },
+  "showMore": "Mostrar más...",
+  "sidebar": {
+    "switchCatalog": "Cambiar catálogo"
+  },
+  "sort": {
+    "asc": {
+      "label": "Ascendente",
+      "title": "Ordenar en orden ascendente (A-Z)"
+    },
+    "desc": {
+      "label": "Descendente",
+      "title": "Ordenar en orden descendente (Z-A)"
+    },
+    "title": "Ordenar"
+  },
+  "source": {
+    "conformanceClasses": "Clases de conformidad",
+    "detailsAboutSource": "Detalles sobre la fuente STAC",
+    "extension": "Extensión",
+    "externalData": "Fuente de datos externa",
+    "fileFormat": "Formato de archivo",
+    "id": "ID",
+    "invalid": "Ínvalido",
+    "label": "Fuente",
+    "language": {
+      "label": "Idioma: {currentLanguage}",
+      "onlyData": "¡Los datos sólo están disponibles en este idioma!",
+      "onlyUI": "¡El interfaz de usuario sólo está disponible en este idioma!",
+      "switch": "Cambiar el idioma"
+    },
+    "locatedAt": "El archivo de metadatos STAC se encuentra en:",
+    "manage": "Administrar",
+    "share": {
+      "bsky": "Bluesky",
+      "email": "E-mail",
+      "label": "Compartir",
+      "mastodon": "Mastodon.social",
+      "message": "{title} está disponible en {url}",
+      "sharePageWithOthers": "Comparta la URL de está página donde guste:",
+      "title": "Compartir",
+      "withOthers": "Comparta esta página con otros",
+      "x": "X (Twitter)"
+    },
+    "stacExtension": "Extensión STAC",
+    "stacVersion": "Versión STAC",
+    "statistics": "Estadísticas",
+    "title": "Fuente de datos",
+    "valid": "Valida",
+    "validating": "Validando...",
+    "validationNA": "n/a",
+    "validationParams": {
+      "additionalProperty": "propiedad adicional",
+      "allowedValue": "valor permitido",
+      "allowedValues": "valores permitidos",
+      "comparison": "comparación",
+      "depsCount": "cantidad",
+      "exclusive": "excluir el límite",
+      "failingKeyword": "palabra clave fallida",
+      "format": "formato",
+      "i": "primer elemento",
+      "j": "segundo elemento",
+      "limit": "límite",
+      "maxContains": "contiene como mucho",
+      "minContains": "contiene al menos",
+      "missingProperty": "propiedad faltante",
+      "multipleOf": "multiplo de",
+      "passingSchemas": "esquemas aprobados",
+      "pattern": "patrón",
+      "property": "propiedad",
+      "propertyName": "nombre de la propiedad",
+      "type": "tipo"
+    },
+    "validationReport": {
+      "disclaimer": "El informe de la validación se genera en base a esquemas, que frecuentemente no son exaustivos. Por lo que puede no cubrir todos los aspectos de la especificación STAC y sus extensiones. El informe de validación no es una garantía de que la entidad STAC se ajuste completamente a la especificación y sus exetensiones.",
+      "result": "Resultado",
+      "title": "Informe de Validación"
+    }
+  },
+  "stacAssets": "Recurso | Recursos",
+  "stacCatalog": "Catálogo | Catálogos",
+  "stacCollection": "Colección | Colecciones",
+  "stacEntity": "recurso | recursos",
+  "stacItem": "Elemento | Elementos",
+  "submit": "Enviar",
+  "switchToDarkMode": "Cambiar a modo oscuro",
+  "switchToLightMode": "Cambiar a modo claro",
+  "table": {
+    "emptyFilteredText": "No hay ningún registro que concuerde con su búsqueda",
+    "emptyText": "No hay registros para mostrar",
+    "sort": {
+      "asc": "Click para ordenar en orden ascendente",
+      "clear": "Click para restablecer el orden",
+      "desc": "Click para ordenar en orden descendente"
+    }
+  },
+  "thumbnails": "Miniaturas",
+  "tree": {
+    "moreCollectionPagesAvailable": "más páginas disponibles para la colección",
+    "noChildren": "No hay hijos disponibles."
+  },
+  "view": {
+    "list": {
+      "label": "Lista",
+      "title": "Mostrar como lista"
+    },
+    "tiles": {
+      "label": "Teselas",
+      "title": "Mostrar como teselas"
+    },
+    "title": "Opciones de visualización"
+  },
+  "widgets": {
+    "featured": "Destacados"
+  }
+}

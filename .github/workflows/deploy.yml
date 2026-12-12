@@ -1,0 +1,38 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      # Production custom domain https://956maps.com/ (overridable via repo vars).
+      SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://956maps.com' }}
+      SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH || '/' }}
+      SB_pathPrefix: ${{ vars.SITE_BASE_PATH || '/' }}
+      SB_historyMode: "hash"
+      CATALOG_BASE_URL: "https://data.source.coop/isaaccorley/956maps"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: dist
+          cname: ${{ vars.CUSTOM_DOMAIN || '956maps.com' }}
+          force_orphan: true
+          user_name: Isaac Corley
+          user_email: isaac.a.corley@gmail.com
+          exclude_assets: 'report.html'

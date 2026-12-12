@@ -1,0 +1,205 @@
+// ─────────────────────────────────────────────────────────
+// 956maps — City Hall Modern Civic Tokens
+//
+// Single source of truth for municipal navy chrome, civic cobalt primary
+// accents, cool steel surfaces, flat 1px borders, 4px radii, and Public Sans
+// typography. Every foreground/background pair is verified WCAG AA (>= 4.5:1).
+// ─────────────────────────────────────────────────────────
+
+@import "bootstrap/scss/_functions";
+
+// Municipal masthead & regional stripe
+$sa-navy-deep:      #091f3a;  // Top public-utility bar
+$sa-navy:           #112e51;  // Solid municipal masthead (13.6:1 with white)
+$sa-header-stripe:  #0d9488;  // Gulf coastal teal accent stripe (956maps)
+
+// Primary & secondary civic accents
+$sa-clay:           #005ea2;  // Civic cobalt primary (6.69:1 on paper, 6.13:1 on canvas)
+$sa-clay-dark:      #00487d;  // Hover / active civic blue (9.48:1 on paper)
+$sa-clay-tint:      #e6f1fa;  // Soft civic blue wash (badges, location highlights)
+
+$sa-teal:           #0d6e6e;  // Secondary coastal teal (6.03:1 on paper)
+$sa-teal-dark:      #094f52;  // Hover / active teal (9.04:1 on paper)
+$sa-teal-tint:      #e6f4f4;  // Soft teal wash ("Interactive map" badge, address pills)
+
+$sa-ochre:          #b45309;  // Civic amber accent (never body text on light without contrast check)
+
+// Grounds & structural borders (cool municipal steel neutrals)
+$sa-canvas:         #f4f6f9;  // Crisp cool-steel stage canvas
+$sa-paper:          #ffffff;  // Cards, dataset directory, report panels
+$sa-sand:           #eef2f6;  // Recessed tracks (segmented control, kbd, table headers)
+$sa-sand-hover:     #e2e8f0;  // Recessed hover state
+$sa-line:           #cbd5e1;  // Crisp 1px structural border
+$sa-line-strong:    #64748b;  // High-contrast form input & button border (4.76:1 on paper)
+
+// Typography ink
+$sa-ink:            #111827;  // Headings and primary text (17.7:1 on paper)
+$sa-ink-soft:       #334155;  // Secondary body copy (10.3:1 on paper)
+$sa-muted:          #475569;  // Metadata, counts, captions (7.58:1 on paper, 6.95:1 on canvas)
+
+// Semantic status (AA-safe)
+$sa-success:        #15803d;
+$sa-warning:        #92400e;
+$sa-danger:         #b91c1c;
+
+// Code block surface (tucked inside collapsible developer disclosure)
+$sa-code-bg:        #0f172a;
+$sa-code-bar:       #1e293b;
+$sa-code-fg:        #f8fafc;
+$sa-code-muted:     #94a3b8;
+
+// Risk ramp: calm teal -> ochre -> orange -> floodway rust (ordered by severity)
+$sa-risk-0:         #cfe1dd;  // minimal
+$sa-risk-1:         #e6c27a;  // moderate
+$sa-risk-2:         #cf7440;  // high
+$sa-risk-3:         #a84220;  // very high / floodway
+
+// Data visualization bar tokens
+$sa-bar:            rgba($sa-clay, 0.88);
+$sa-bar-hover:      $sa-clay-dark;
+$sa-bar-other:      $sa-sand;
+$sa-bar-height:     8px;
+
+// Brand header accent stripe
+$sa-rule:           $sa-header-stripe;
+
+// Crisp civic radii (tight 2-4px corners, flat utility tags)
+$sa-radius-xs:      2px;      // kbd hints
+$sa-radius-sm:      3px;      // chips, segmented active thumb, compact items
+$sa-radius:         4px;      // buttons, thumbnails, form controls
+$sa-radius-md:      4px;      // segmented track, dropdown items
+$sa-radius-lg:      4px;      // cards, dataset list shell, snapshot panel
+$sa-radius-xl:      4px;      // search outer frame
+$sa-radius-pill:    4px;      // filter tags & civic badges
+
+// Flat structural borders (motivated elevation only on floating menus)
+$sa-ring-hairline:  0 0 0 1px $sa-line;
+$sa-ring-inset:     inset 0 0 0 1px $sa-line;
+$sa-shadow-control: 0 0 0 1px $sa-line;
+$sa-shadow-control-hover: 0 0 0 1px $sa-line-strong;
+$sa-shadow-card:    0 0 0 1px $sa-line;
+$sa-shadow-menu:    0 0 0 1px $sa-line-strong, 0 8px 20px -4px rgba($sa-ink, 0.14);
+$sa-shadow-accent:  none;
+$sa-shadow-teal:    none;
+$sa-focus-ring:     0 0 0 3px rgba($sa-clay, 0.3);
+$sa-shadow-focus:   0 0 0 2px $sa-clay;
+$sa-focus-ring-teal: 0 0 0 3px rgba($sa-teal, 0.28);
+
+// Restrained motion timings
+$sa-dur-quick:      120ms;
+$sa-dur-fast:       180ms;
+$sa-dur-mid:        220ms;
+$sa-dur-panel:      260ms;
+$sa-ease-out:       cubic-bezier(0.22, 1, 0.36, 1);
+$sa-ease-ui:        cubic-bezier(0.2, 0, 0, 1);
+$sa-ease-spring:    cubic-bezier(0.2, 0, 0, 1);
+
+// Layout & typography (USWDS civic grotesque sans)
+$sa-head-height:    3.5rem;
+$sa-page-width:     1160px;
+$sa-gutter:         clamp(16px, 3vw, 32px);
+$sa-font-display:   "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+$sa-font-sans:      "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+$sa-font-mono:      "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+$sa-takeaway-size:  clamp(1.125rem, 0.9rem + 0.8vw, 1.375rem);
+$sa-place-size:     clamp(1.5rem, 1.1rem + 1.4vw, 1.875rem);
+
+// Home list columns: thumbnail, dataset, (topic), updated, chevron.
+$sa-row-columns:       72px minmax(0, 1fr) 12rem 5.5rem 1rem;
+$sa-row-columns-nocat: 72px minmax(0, 1fr) 5.5rem 1rem;
+
+// ─────────────────────────────────────────────────────────
+// GENERAL — STAC Browser & Bootstrap color-neutral settings
+// ─────────────────────────────────────────────────────────
+
+$logo-height: 2.5rem;
+$block-gap: 1rem;
+$code-padding: 1rem;
+$header-margin: 0px;
+$max-icon-size: 32px;
+$min-contrast-ratio: 4.5;
+
+$grid-breakpoints: (
+  xs: 0,
+  sm: 576px,
+  md: 768px,
+  lg: 992px,
+  xl: 1140px,
+  xxl: 1600px,
+  xxxl: 2500px
+);
+
+$font-size-base: 0.95rem;
+$font-family-sans-serif: $sa-font-sans;
+$headings-font-family: $sa-font-sans;
+$font-family-monospace: $sa-font-mono;
+
+$h1-font-size: 1.75rem;
+$h1-font-weight: 700;
+$h2-font-size: 1.25rem;
+$h2-font-weight: 700;
+$h3-font-size: 1.1rem;
+$h4-font-size: 1rem;
+
+$link-decoration: none;
+$link-hover-decoration: underline;
+$border-radius: $sa-radius;
+
+// ─────────────────────────────────────────────────────────
+// LIGHT MODE — colors and color-derived values
+// ─────────────────────────────────────────────────────────
+
+$body-bg: $sa-canvas;
+$body-color: $sa-ink;
+
+$primary:   $sa-clay;
+$secondary: $sa-teal;
+$success:   $sa-success;
+$info:      $sa-teal;
+$warning:   $sa-warning;
+$danger:    $sa-danger;
+$light:     $sa-sand;
+$dark:      $sa-ink;
+
+$headings-color: $sa-ink;
+$h1-color: $sa-ink;
+$subheadings-color: $sa-ink-soft;
+
+$link-color: $sa-clay;
+$link-hover-color: $sa-clay-dark;
+
+$card-bg: $sa-paper;
+$card-border-color: $sa-line;
+
+@import 'bootstrap/scss/_variables';
+
+// Upstream header bar variables (for any inherited .btn-header buttons).
+$header: $sa-paper;
+$header-background: $header;
+$header-position: sticky;
+$header-font-size: 1.4rem;
+$header-font-weight: 600;
+$header-text-shadow: none;
+
+$header-contrast: color-contrast($header);
+$header-color: $sa-ink;
+$header-hover-color: $sa-clay;
+
+$header-button-background: transparent;
+$header-button-border-color: $sa-line-strong;
+$header-hover-button-border-color: $sa-clay;
+$header-button-hover-background: rgba($header-contrast, 0.08);
+$header-button-active-background: rgba($header-contrast, 0.14);
+
+// ─────────────────────────────────────────────────────────
+// DARK MODE
+// Unreachable: config.js enforces light mode. Kept defined so upstream Sass compiles.
+// ─────────────────────────────────────────────────────────
+
+$body-bg-dark: #0f172a;
+$body-color-dark: #f1f5f9;
+$h1-color-dark: inherit;
+$subheadings-color-dark: #cbd5e1;
+$link-hover-color-dark: $body-color-dark;
+
+@import 'bootstrap/scss/_variables-dark';

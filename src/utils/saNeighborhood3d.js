@@ -1,0 +1,1832 @@
+// Live 1 km 3D pixel-art neighborhood engine:
+// - Parallel HTTP/2 range reads via hyparquet against live Source Coop GeoParquets
+//   (USA Structures buildings, CCAD parcels, BMetro stops, RGVMPO collisions, fire/EMS, permits)
+// - z14 PMTiles MVT decoding for pre-clipped FEMA floodplains, resacas/waterbodies, and parks/refuges
+// - Zero-dep WKB decode + even-odd scanline polygon voxelizer onto a fixed 160x160 grid
+// - Adaptive 0.8 / 1.0 / 1.2 km window from built coverage, <1ms lens switching,
+//   activity column binning, and municipal/county coverage detection.
+
+import { VectorTile } from '@mapbox/vector-tile';
+import { asyncBufferFromUrl, parquetMetadataAsync, parquetReadObjects } from 'hyparquet';
+import { compressors } from 'hyparquet-compressors';
+import Pbf from 'pbf';
+import { PMTiles } from 'pmtiles';
+import { getCachedCatalogGroups } from './saCatalogIndex';
+import { callTypePlain, humanCase } from './saPlainLanguage';
+import { isInCameron, projectPoint } from './saProjections';
+
+export const NB_BASE = 'https://data.source.coop/isaaccorley/956maps';
+
+export const NB_PATHS = {
+  buildings: 'parcels-and-property/usa-structures-buildings/usa-structures-buildings.parquet',
+  parcels: 'parcels-and-property/cameron-cad-parcels-2026/cameron-cad-parcels-2026.parquet',
+  flood: 'environment-and-water/fema-nfhl-flood-zones/fema-nfhl-flood-zones.parquet',
+  creeks: 'environment-and-water/nhdplus-waterbodies/nhdplus-waterbodies.parquet',
+  creeksLines: 'environment-and-water/nhdplus-flowlines/nhdplus-flowlines.parquet',
+  resacas: 'environment-and-water/cob-resacas/cob-resacas.parquet',
+  parks: 'environment-and-water/cob-parks-boundaries/cob-parks-boundaries.parquet',
+  harlingenParks: 'environment-and-water/harlingen-parks/harlingen-parks.parquet',
+  refuges: 'environment-and-water/usfws-wildlife-refuges/usfws-wildlife-refuges.parquet',
+  via: 'transportation-and-borders/cob-bmetro-stops/cob-bmetro-stops.parquet',
+  calls311: 'safety-and-emergency/rgvmpo-collisions-severity/rgvmpo-collisions-severity.parquet',
+  sapd7d: 'safety-and-emergency/cameron-fire-ems-stations/cameron-fire-ems-stations.parquet',
+  permits: 'civic-and-boundaries/cob-building-permits/cob-building-permits.parquet'
+};
+
+// Default byte lengths from the finalized 262-collection Cameron County index
+export const DEFAULT_BYTES = {
+  buildings: 20436337,
+  parcels: 30598272,
+  via: 33136,
+  calls311: 639876,
+  sapd7d: 9503,
+  permits: 993973
+};
+
+const NB_ID_BY_KEY = {
+  buildings: 'usa-structures-buildings',
+  parcels: 'cameron-cad-parcels-2026',
+  via: 'cob-bmetro-stops',
+  calls311: 'rgvmpo-collisions-severity',
+  sapd7d: 'cameron-fire-ems-stations',
+  permits: 'cob-building-permits'
+};
+
+const INITIAL_FETCH_BY_FILE = {
+  'usa-structures-buildings.parquet': 512 * 1024,
+  'cameron-cad-parcels-2026.parquet': 512 * 1024,
+  'rgvmpo-collisions-severity.parquet': 128 * 1024,
+  'cob-building-permits.parquet': 128 * 1024,
+  'cameron-fire-ems-stations.parquet': 16 * 1024,
+  'cob-bmetro-stops.parquet': 32 * 1024
+};
+
+export function buildBytesByKey(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) {
+    return {};
+  }
+  const byId = new Map();
+  for (const e of entries) {
+    if (e?.id && Number.isFinite(e.bytes) && e.bytes > 0) {
+      byId.set(e.id, e.bytes);
+    }
+  }
+  const out = {};
+  for (const [key, id] of Object.entries(NB_ID_BY_KEY)) {
+    const b = byId.get(id);
+    if (b) {
+      out[key] = b;
+    }
+  }
+  return out;
+}
+
+function resolveBytesByKey(base, bytesByKey) {
+  if (bytesByKey && Object.keys(bytesByKey).length > 0) {
+    return bytesByKey;
+  }
+  const groups = getCachedCatalogGroups(base);
+  if (Array.isArray(groups) && groups.length > 0) {
+    const entries = groups.flatMap(g => g?.entries || []);
+    return buildBytesByKey(entries);
+  }
+  return {};
+}
+
+function initialFetchSizeFor(url, byteLength, explicitSize) {
+  if (Number.isFinite(explicitSize) && explicitSize > 0) {
+    return Number.isFinite(byteLength) && byteLength > 0
+      ? Math.min(byteLength, explicitSize)
+      : explicitSize;
+  }
+  if (Number.isFinite(byteLength) && byteLength > 0 && byteLength <= 65536) {
+    return byteLength;
+  }
+  const fileName = String(url || '').split('/').pop()?.split('?')[0] || '';
+  const hinted = INITIAL_FETCH_BY_FILE[fileName] || 128 * 1024;
+  return Number.isFinite(byteLength) && byteLength > 0
+    ? Math.min(byteLength, hinted)
+    : hinted;
+}
+
+export const GRID = 160;
+const M_PER_LEVEL = 3;
+const MAX_LEVEL = 46;
+const FT_PER_M = 3.280833333;
+const M_TO_FT = 3.280839895;
+
+// Ground classes (0-5 match existing renderer, 6-10 are neighborhood + flood drape)
+export const G_LOT = 0;
+export const G_STREET = 1;
+export const G_PLAZA = 2;
+export const G_PARK = 3;
+export const G_WATER = 4;
+export const G_BRIDGE = 5;
+export const G_VACANT = 6;
+export const G_UNKNOWN = 7;
+
+// Flood classes
+export const F_NONE = 0;
+export const F_MODERATE = 1;
+export const F_HIGH = 2;
+export const F_FLOODWAY = 3;
+
+export const FLOOD_ZONE_NAMES = ['none', 'moderate', 'high', 'floodway'];
+
+// Occupancy classes
+export const OCC = {
+  Residential: 1,
+  Commercial: 2,
+  Government: 3,
+  Education: 3,
+  Assembly: 3,
+  Industrial: 4,
+  'Utility and Misc': 4,
+  Agriculture: 5,
+  Unclassified: 6
+};
+
+const H_FALLBACK = {
+  'Single Family Dwelling': 4.5,
+  'Multi - Family Dwelling': 9,
+  'Manufactured Home': 3.5,
+  'Retail Trade': 6,
+  'Professional/Technical Services': 7,
+  'Entertainment and Recreation': 7.5,
+  'Personal and Repair Services': 5.5,
+  'Wholesale Trade': 7,
+  'Medical Office/Clinic': 8,
+  'Hotel/Motel': 12,
+  Light: 6.5,
+  Heavy: 9,
+  Government: 9,
+  'Church/Membership Organization': 8,
+  Agriculture: 4,
+  'Pre-K - 12 Schools': 7,
+  'Other Educational Buildings': 7.5,
+  'Colleges/Universities': 12,
+  Hospital: 18
+};
+
+function estimateBuildingHeightM(occ, prim, sqft, sqmeters) {
+  if (prim && Object.prototype.hasOwnProperty.call(H_FALLBACK, prim)) {
+    return H_FALLBACK[prim];
+  }
+  const areaSqft = Number(sqft) > 0
+    ? Number(sqft)
+    : Number(sqmeters) > 0
+      ? Number(sqmeters) * 10.7639
+      : 0;
+  if (occ === 'Residential') {
+    if (areaSqft >= 6000) return 9;
+    if (areaSqft >= 3200) return 6.5;
+    return 4.5;
+  }
+  if (occ === 'Commercial' || occ === 'Government' || occ === 'Education' || occ === 'Assembly') {
+    if (areaSqft >= 40000) return 12;
+    if (areaSqft >= 15000) return 9;
+    if (areaSqft >= 5000) return 6.5;
+    return 5.5;
+  }
+  if (occ === 'Industrial' || occ === 'Utility and Misc') {
+    if (areaSqft >= 15000) return 8.5;
+    return 6;
+  }
+  if (occ === 'Agriculture') {
+    return 4;
+  }
+  if (areaSqft >= 15000) return 8;
+  if (areaSqft >= 4500) return 6;
+  return 5;
+}
+
+function parcelLandUseFromStateCd(statecd) {
+  const code = String(statecd || '').trim().toUpperCase();
+  if (!code) return '';
+  if (/^(?:C|D|E)/.test(code)) return 'Vacant';
+  if (/^(?:F|J|X)/.test(code)) return 'Commercial';
+  return 'Residential';
+}
+
+// Material ids: 1-12 existing, 13 civic teal, 14 industrial slate, 15 flood-high,
+// 16 flood-moderate, 17 muted context, 18 target address terracotta glow.
+const OCC_MAT = [0, 1, 4, 13, 14, 5, 2];
+
+const ACTIVITY_COLORS = {
+  via: { color: '#1b5e63', capColor: '#ffffff' },
+  311: { color: '#c88a2e', capColor: '#f5d79e' },
+  permit: { color: '#5a7d68', capColor: '#b5d4bf' },
+  sapd: { color: '#7e2f15', capColor: '#e4987a' }
+};
+
+const KIND_OFFSETS = {
+  via: [1, 1],
+  311: [2, 1],
+  permit: [1, 2],
+  sapd: [2, 2]
+};
+
+const SUBURBAN_CITIES = [
+  'Harlingen', 'San Benito', 'Los Fresnos', 'La Feria', 'Port Isabel',
+  'South Padre Island', 'Laguna Vista', 'Rancho Viejo', 'Palm Valley',
+  'Rio Hondo', 'Primera', 'Combes', 'Santa Rosa', 'Los Indios',
+  'Bayview', 'Indian Lake', 'Starbase', 'Cameron Park', 'Laguna Heights',
+  'Olmito', 'Laureles', 'Boca Chica'
+];
+
+const SUBURBAN_RE = new RegExp(`\\b(${SUBURBAN_CITIES.map(c => c.replace(/\./g, '\\.')).join('|')})\\b`, 'i');
+
+// ---------------------------------------------------------------- Bounded LRU AsyncBuffer
+
+const MAX_CACHE_BYTES = 40 * 1024 * 1024;
+let globalCacheBytes = 0;
+const globalLru = []; // [{ map, key, bytes }]
+
+function evictLruIfNeeded() {
+  while (globalCacheBytes > MAX_CACHE_BYTES && globalLru.length > 0) {
+    const oldest = globalLru.shift();
+    if (oldest.map.has(oldest.key)) {
+      oldest.map.delete(oldest.key);
+      globalCacheBytes = Math.max(0, globalCacheBytes - oldest.bytes);
+    }
+  }
+}
+
+function makeAbortError() {
+  if (typeof DOMException !== 'undefined') {
+    return new DOMException('Aborted', 'AbortError');
+  }
+  const err = new Error('Aborted');
+  err.name = 'AbortError';
+  return err;
+}
+
+function createBoundedAsyncBuffer(raw) {
+  const byteLength = raw.byteLength;
+  const pinned = []; // footer suffix slices kept for session
+  const cache = new Map(); // "start:end" -> Promise<ArrayBuffer>
+
+  return {
+    byteLength,
+    slice(start, end = byteLength) {
+      const s = start < 0 ? Math.max(0, byteLength + start) : start;
+      const e = Math.min(byteLength, end);
+      const len = Math.max(0, e - s);
+
+      // Serve sub-ranges from already-fetched pinned footer buffers
+      for (const entry of pinned) {
+        if (s >= entry.start && e <= entry.end) {
+          return entry.promise.then(buf => buf.slice(s - entry.start, e - entry.start));
+        }
+      }
+
+      const key = `${s}:${e}`;
+      if (cache.has(key)) {
+        return cache.get(key);
+      }
+
+      const promise = Promise.resolve(raw.slice(s, e)).catch(err => {
+        cache.delete(key);
+        throw err;
+      });
+
+      const isFooterSuffix = e === byteLength && len <= 1536 * 1024;
+      if (isFooterSuffix) {
+        pinned.push({ start: s, end: e, promise });
+      } else {
+        cache.set(key, promise);
+        globalCacheBytes += len;
+        globalLru.push({ map: cache, key, bytes: len });
+        evictLruIfNeeded();
+      }
+      return promise;
+    }
+  };
+}
+
+function withSignalFile(file, signal) {
+  if (!signal) {
+    return file;
+  }
+  return {
+    byteLength: file.byteLength,
+    slice(start, end) {
+      if (signal.aborted) {
+        return Promise.reject(makeAbortError());
+      }
+      return new Promise((resolve, reject) => {
+        const onAbort = () => reject(makeAbortError());
+        signal.addEventListener('abort', onAbort, { once: true });
+        Promise.resolve(file.slice(start, end)).then(
+          val => {
+            signal.removeEventListener('abort', onAbort);
+            resolve(val);
+          },
+          err => {
+            signal.removeEventListener('abort', onAbort);
+            reject(err);
+          }
+        );
+      });
+    }
+  };
+}
+
+// ---------------------------------------------------------------- GeoParquet & PMTiles Fetch
+
+const pqCache = new Map();
+const pmCache = new Map();
+const fullTableCache = new Map();
+const sharedLayerCache = new Map();
+const MAX_SHARED_CACHE = 32;
+let prefetchedBases = new Set();
+
+function statNum(v) {
+  if (typeof v === 'number') return v;
+  if (typeof v === 'bigint') return Number(v);
+  return NaN;
+}
+
+function rowGroupBoxes(metadata) {
+  const boxes = new Float64Array(metadata.row_groups.length * 4);
+  const starts = new Float64Array(metadata.row_groups.length + 1);
+  let start = 0;
+  metadata.row_groups.forEach((rg, i) => {
+    starts[i] = start;
+    start += Number(rg.num_rows);
+    const box = [-Infinity, Infinity, -Infinity, Infinity];
+    for (const col of rg.columns) {
+      const path = col.meta_data?.path_in_schema?.join('.');
+      const s = col.meta_data?.statistics;
+      if (!s) continue;
+      if (path === 'bbox.xmin') {
+        const n = statNum(s.min_value ?? s.min);
+        if (!Number.isNaN(n)) box[0] = n;
+      } else if (path === 'bbox.xmax') {
+        const n = statNum(s.max_value ?? s.max);
+        if (!Number.isNaN(n)) box[1] = n;
+      } else if (path === 'bbox.ymin') {
+        const n = statNum(s.min_value ?? s.min);
+        if (!Number.isNaN(n)) box[2] = n;
+      } else if (path === 'bbox.ymax') {
+        const n = statNum(s.max_value ?? s.max);
+        if (!Number.isNaN(n)) box[3] = n;
+      }
+    }
+    boxes.set(box, i * 4);
+  });
+  starts[metadata.row_groups.length] = start;
+  return { boxes, starts };
+}
+
+function existingColumns(metadata, requested) {
+  if (!Array.isArray(requested) || !Array.isArray(metadata?.schema)) {
+    return requested;
+  }
+  const available = new Set(metadata.schema.slice(1).map(s => s?.name).filter(Boolean));
+  const filtered = requested.filter(col => available.has(col));
+  return filtered.length > 0 ? filtered : requested;
+}
+
+export function openParquet(url, byteLength, { initialFetchSize = null } = {}) {
+  if (!pqCache.has(url)) {
+    const req = (async () => {
+      const opts = Number.isFinite(byteLength) && byteLength > 0 ? { url, byteLength } : { url };
+      const raw = await asyncBufferFromUrl(opts);
+      const file = createBoundedAsyncBuffer(raw);
+      const fetchSize = initialFetchSizeFor(url, file.byteLength, initialFetchSize);
+      const metadata = await parquetMetadataAsync(file, { geoparquet: false, initialFetchSize: fetchSize });
+      return { file, metadata, ...rowGroupBoxes(metadata) };
+    })().catch(err => {
+      pqCache.delete(url);
+      throw err;
+    });
+    pqCache.set(url, req);
+  }
+  return pqCache.get(url);
+}
+
+export async function readParquetTable(url, byteLength, columns, { signal = null, cacheFullTable = false } = {}) {
+  if (signal?.aborted) {
+    throw makeAbortError();
+  }
+  const cacheKey = cacheFullTable ? `${url}|${(columns || []).join(',')}` : null;
+  if (cacheKey && fullTableCache.has(cacheKey)) {
+    return fullTableCache.get(cacheKey);
+  }
+  const run = (async () => {
+    const pq = await openParquet(url, byteLength);
+    if (signal?.aborted) {
+      throw makeAbortError();
+    }
+    const cols = columns ? existingColumns(pq.metadata, columns) : undefined;
+    const rows = await parquetReadObjects({
+      file: withSignalFile(pq.file, signal),
+      metadata: pq.metadata,
+      columns: cols,
+      compressors,
+      utf8: false
+    });
+    return rows;
+  })();
+  if (cacheKey) {
+    const cached = run.catch(err => {
+      fullTableCache.delete(cacheKey);
+      throw err;
+    });
+    fullTableCache.set(cacheKey, cached);
+    return cached;
+  }
+  return run;
+}
+
+export async function queryParquetBBox(url, byteLength, box, columns, { where = null, signal = null } = {}) {
+  if (signal?.aborted) {
+    throw makeAbortError();
+  }
+  const pq = await openParquet(url, byteLength);
+  if (signal?.aborted) {
+    throw makeAbortError();
+  }
+  const { boxes, starts, metadata } = pq;
+  const ranges = [];
+  for (let i = 0; i < metadata.row_groups.length; i++) {
+    const o = i * 4;
+    if (boxes[o] > box.xmax || boxes[o + 1] < box.xmin || boxes[o + 2] > box.ymax || boxes[o + 3] < box.ymin) {
+      continue;
+    }
+    const last = ranges[ranges.length - 1];
+    if (last && last[1] === starts[i]) last[1] = starts[i + 1];
+    else ranges.push([starts[i], starts[i + 1]]);
+  }
+  const baseCols = columns.includes('bbox') ? columns : [...columns, 'bbox'];
+  const cols = existingColumns(metadata, baseCols);
+  const file = withSignalFile(pq.file, signal);
+  const chunks = await Promise.all(
+    ranges.map(([rowStart, rowEnd]) =>
+      parquetReadObjects({ file, metadata, columns: cols, rowStart, rowEnd, compressors, utf8: false })
+    )
+  );
+  if (signal?.aborted) {
+    throw makeAbortError();
+  }
+  const out = [];
+  for (const rows of chunks) {
+    for (const r of rows) {
+      const b = r.bbox;
+      if (!b || b.xmin > box.xmax || b.xmax < box.xmin || b.ymin > box.ymax || b.ymax < box.ymin) continue;
+      if (where && !where(r)) continue;
+      out.push(r);
+    }
+  }
+  return {
+    rows: out,
+    rowGroups: ranges.reduce((a, [s, e]) => a + (e - s), 0),
+    rgCount: metadata.row_groups.length
+  };
+}
+
+const SHARED_LAYER_COLS = {
+  calls311: ['Crash_Seve', 'Crash_Year', 'Street_Nam', 'bbox'],
+  permits: ['PermitType', 'PermitCategory', 'IssuedDate', 'JobValue', 'Address', 'bbox'],
+  sapd7d: ['name', 'facility_type', 'address', 'bbox'],
+  via: ['stop_name', 'stop_code', 'stop_id', 'bbox']
+};
+
+export function readViaStopsTable(url, byteLength, { signal = null } = {}) {
+  return readParquetTable(url, byteLength, SHARED_LAYER_COLS.via, { signal, cacheFullTable: true });
+}
+
+export function querySharedNeighborhoodParquet(key, lon, lat, {
+  catalogBaseUrl = NB_BASE,
+  bytesByKey = null,
+  urlOverride = null,
+  byteLengthOverride = null,
+  signal = null
+} = {}) {
+  const base = String(catalogBaseUrl || NB_BASE).replace(/\/+$/, '');
+  const resolvedBytes = resolveBytesByKey(base, bytesByKey);
+  const url = urlOverride || `${base}/${NB_PATHS[key]}`;
+  const byteLength = byteLengthOverride ?? resolvedBytes[key];
+
+  if (key === 'via') {
+    return readViaStopsTable(url, byteLength, { signal }).then(rows => ({ rows, rowGroups: rows.length, rgCount: 1 }));
+  }
+
+  const cacheKey = `${url}|${Number(lon).toFixed(5)},${Number(lat).toFixed(5)}`;
+  if (sharedLayerCache.has(cacheKey)) {
+    const hit = sharedLayerCache.get(cacheKey);
+    if (!signal) {
+      return hit;
+    }
+    return new Promise((resolve, reject) => {
+      if (signal.aborted) {
+        reject(makeAbortError());
+        return;
+      }
+      const onAbort = () => reject(makeAbortError());
+      signal.addEventListener('abort', onAbort, { once: true });
+      hit.then(
+        val => {
+          signal.removeEventListener('abort', onAbort);
+          resolve(val);
+        },
+        err => {
+          signal.removeEventListener('abort', onAbort);
+          reject(err);
+        }
+      );
+    });
+  }
+
+  const proj = projectPoint(lon, lat);
+  const win = nbWindow(lon, lat, proj.x2279, proj.y2279, 600);
+  const cols = SHARED_LAYER_COLS[key];
+  const req = queryParquetBBox(url, byteLength, win.g, cols, { signal }).catch(err => {
+    sharedLayerCache.delete(cacheKey);
+    throw err;
+  });
+
+  sharedLayerCache.set(cacheKey, req);
+  if (sharedLayerCache.size > MAX_SHARED_CACHE) {
+    const oldest = sharedLayerCache.keys().next().value;
+    sharedLayerCache.delete(oldest);
+  }
+  return req;
+}
+
+function lon2tile(lon, z) {
+  return ((lon + 180) / 360) * 2 ** z;
+}
+
+function lat2tile(lat, z) {
+  const r = (lat * Math.PI) / 180;
+  return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z;
+}
+
+export function openPMTiles(url) {
+  if (!pmCache.has(url)) {
+    pmCache.set(url, new PMTiles(url));
+  }
+  return pmCache.get(url);
+}
+
+export async function queryPMTilesBBox(url, box, { zoom = 14, signal = null } = {}) {
+  if (signal?.aborted) {
+    throw makeAbortError();
+  }
+  const pm = openPMTiles(url);
+  const header = await pm.getHeader();
+  if (signal?.aborted) {
+    throw makeAbortError();
+  }
+  const z = Math.min(zoom, header?.maxZoom ?? zoom);
+  const x0 = Math.floor(lon2tile(box.xmin, z));
+  const x1 = Math.floor(lon2tile(box.xmax, z));
+  const y0 = Math.floor(lat2tile(box.ymax, z));
+  const y1 = Math.floor(lat2tile(box.ymin, z));
+  const jobs = [];
+  for (let x = x0; x <= x1; x++) {
+    for (let y = y0; y <= y1; y++) {
+      jobs.push([x, y]);
+    }
+  }
+  const n = 2 ** z;
+  const tiles = await Promise.all(
+    jobs.map(async ([x, y]) => {
+      if (signal?.aborted) return null;
+      const t = await pm.getZxy(z, x, y, signal || undefined);
+      return t?.data ? { x, y, vt: new VectorTile(new Pbf(new Uint8Array(t.data))) } : null;
+    })
+  );
+  const rows = [];
+  for (const t of tiles) {
+    if (!t) continue;
+    for (const name of Object.keys(t.vt.layers)) {
+      const layer = t.vt.layers[name];
+      const ext = layer.extent;
+      for (let i = 0; i < layer.length; i++) {
+        const f = layer.feature(i);
+        const rings = f.loadGeometry().map(ring => {
+          const a = new Float64Array(ring.length * 2);
+          for (let k = 0; k < ring.length; k++) {
+            a[2 * k] = ((t.x + ring[k].x / ext) / n) * 360 - 180;
+            const yy = Math.PI * (1 - (2 * (t.y + ring[k].y / ext)) / n);
+            a[2 * k + 1] = (Math.atan(Math.sinh(yy)) * 180) / Math.PI;
+          }
+          return a;
+        });
+        if (f.type === 3) rows.push({ ...f.properties, polys: [rings] });
+        else if (f.type === 2) rows.push({ ...f.properties, lines: rings });
+      }
+    }
+  }
+  return { rows, tiles: jobs.length, z };
+}
+
+/**
+ * Prefetches the 6 Parquet footers and 3 PMTiles headers on search box focus or idle
+ * so cold first searches paint at warm speed (~0.8-1.2 s). Safe to call repeatedly.
+ */
+export function prefetchNeighborhoodFooters({ catalogBaseUrl = NB_BASE, bytesByKey = null } = {}) {
+  const base = String(catalogBaseUrl || NB_BASE).replace(/\/+$/, '');
+  if (prefetchedBases.has(base)) {
+    return Promise.resolve();
+  }
+  prefetchedBases.add(base);
+  const pqUrl = k => `${base}/${NB_PATHS[k]}`;
+  const pmUrl = k => pqUrl(k).replace(/\.parquet$/, '.pmtiles');
+  const bytes = resolveBytesByKey(base, bytesByKey);
+
+  const jobs = [
+    ...['buildings', 'parcels', 'via', 'calls311', 'sapd7d', 'permits'].map(k =>
+      openParquet(pqUrl(k), bytes[k]).catch(() => null)
+    ),
+    ...['flood', 'creeks', 'parks'].map(k =>
+      openPMTiles(pmUrl(k)).getHeader().catch(() => null)
+    )
+  ];
+  return Promise.all(jobs).then(() => undefined);
+}
+
+export function clearNeighborhoodCache() {
+  pqCache.clear();
+  pmCache.clear();
+  fullTableCache.clear();
+  sharedLayerCache.clear();
+  prefetchedBases = new Set();
+  globalLru.length = 0;
+  globalCacheBytes = 0;
+}
+
+// ---------------------------------------------------------------- Window & Geometry Math
+
+export function metersPerDegree(lat) {
+  const p = (lat * Math.PI) / 180;
+  return {
+    lat: 111132.92 - 559.82 * Math.cos(2 * p) + 1.175 * Math.cos(4 * p),
+    lon: 111412.84 * Math.cos(p) - 93.5 * Math.cos(3 * p)
+  };
+}
+
+export function nbWindow(lon, lat, x2278, y2278, fetchHalfM = 600) {
+  const m = metersPerDegree(lat);
+  const dLon = fetchHalfM / m.lon;
+  const dLat = fetchHalfM / m.lat;
+  const hf = fetchHalfM * FT_PER_M + 50;
+  return {
+    lon,
+    lat,
+    fetchHalfM,
+    g: { xmin: lon - dLon, xmax: lon + dLon, ymin: lat - dLat, ymax: lat + dLat },
+    f: { xmin: x2278 - hf, xmax: x2278 + hf, ymin: y2278 - hf, ymax: y2278 + hf }
+  };
+}
+
+// Zero-dep WKB decoder (LE/BE, ISO 1000/2000/3000, EWKB Z/M/SRID, Point/Line/Poly/Multi*)
+export function parseWKB(bytes) {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const dv = new DataView(view.buffer, view.byteOffset, view.byteLength);
+  let o = 0;
+  const out = [];
+
+  function geom() {
+    const le = dv.getUint8(o) === 1;
+    o += 1;
+    let t = dv.getUint32(o, le);
+    o += 4;
+    let dims = 2;
+    if (t & 0x80000000) dims++;
+    if (t & 0x40000000) dims++;
+    if (t & 0x20000000) o += 4;
+    t &= 0xffff;
+    if (t >= 3000) {
+      dims = 4;
+      t -= 3000;
+    } else if (t >= 2000) {
+      dims = 3;
+      t -= 2000;
+    } else if (t >= 1000) {
+      dims = 3;
+      t -= 1000;
+    }
+
+    const readPts = () => {
+      const n = dv.getUint32(o, le);
+      o += 4;
+      const a = new Float64Array(n * 2);
+      for (let i = 0; i < n; i++) {
+        a[2 * i] = dv.getFloat64(o, le);
+        a[2 * i + 1] = dv.getFloat64(o + 8, le);
+        o += 8 * dims;
+      }
+      return a;
+    };
+
+    if (t === 1) {
+      const a = new Float64Array([dv.getFloat64(o, le), dv.getFloat64(o + 8, le)]);
+      o += 8 * dims;
+      out.push(a);
+    } else if (t === 2) {
+      out.push(readPts());
+    } else if (t === 3) {
+      const nr = dv.getUint32(o, le);
+      o += 4;
+      const rings = [];
+      for (let r = 0; r < nr; r++) rings.push(readPts());
+      out.push(rings);
+    } else if (t >= 4 && t <= 7) {
+      const n = dv.getUint32(o, le);
+      o += 4;
+      for (let i = 0; i < n; i++) geom();
+    }
+  }
+
+  geom();
+  return out;
+}
+
+const hasGeom = r => Boolean(r && (r.wkb || r.polys || r.lines));
+
+function clonePolys(polys) {
+  return polys.map(poly => poly.map(ring => new Float64Array(ring)));
+}
+
+function cloneLines(lines) {
+  return lines.map(line => new Float64Array(line));
+}
+
+function geomOf(r) {
+  if (r.polys) return clonePolys(r.polys);
+  if (r.lines) return cloneLines(r.lines);
+  return parseWKB(r.wkb);
+}
+
+export function makeFrame(lon, lat, halfM, grid = GRID) {
+  const m = metersPerDegree(lat);
+  const cell = (2 * halfM) / grid;
+  const sx = m.lon / cell;
+  const sy = m.lat / cell;
+  const ox = halfM / cell;
+  return {
+    lon,
+    lat,
+    halfM,
+    cell,
+    W: grid,
+    H: grid,
+    gx: x => (x - lon) * sx + ox,
+    gy: y => ox - (y - lat) * sy,
+    ringToGrid(a) {
+      for (let i = 0; i < a.length; i += 2) {
+        a[i] = (a[i] - lon) * sx + ox;
+        a[i + 1] = ox - (a[i + 1] - lat) * sy;
+      }
+      return a;
+    }
+  };
+}
+
+export function make2278ToGrid(frame, proj = (lo, la) => {
+  const p = projectPoint(lo, la);
+  return [p.x2279, p.y2279];
+}) {
+  const d = 0.002;
+  const [x0, y0] = proj(frame.lon, frame.lat);
+  const [xe, ye] = proj(frame.lon + d, frame.lat);
+  const [xn, yn] = proj(frame.lon, frame.lat + d);
+  const gx0 = frame.gx(frame.lon);
+  const gy0 = frame.gy(frame.lat);
+  const gxe = frame.gx(frame.lon + d) - gx0;
+  const gyn = frame.gy(frame.lat + d) - gy0;
+  const a = (xe - x0) / gxe;
+  const c = (ye - y0) / gxe;
+  const b = (xn - x0) / gyn;
+  const e = (yn - y0) / gyn;
+  const det = a * e - b * c;
+  return (X, Y) => {
+    const dx = X - x0;
+    const dy = Y - y0;
+    return [gx0 + (e * dx - b * dy) / det, gy0 + (-c * dx + a * dy) / det];
+  };
+}
+
+// ---------------------------------------------------------------- Scanline Rasterizer
+
+let keyBuf = new Float64Array(4096);
+
+export function fillPolygon(rings, W, H, cb) {
+  let n = 0;
+  const stride = W + 4;
+  let k = 0;
+  for (const r of rings) {
+    const len = r.length;
+    for (let i = 0; i < len - 2; i += 2) {
+      let x1 = r[i];
+      let y1 = r[i + 1];
+      let x2 = r[i + 2];
+      let y2 = r[i + 3];
+      if (y1 === y2) continue;
+      if (y1 > y2) {
+        let t = x1; x1 = x2; x2 = t;
+        t = y1; y1 = y2; y2 = t;
+      }
+      let j0 = Math.ceil(y1 - 0.5);
+      let j1 = Math.ceil(y2 - 0.5) - 1;
+      if (j1 < 0 || j0 > H - 1) continue;
+      if (j0 < 0) j0 = 0;
+      if (j1 > H - 1) j1 = H - 1;
+      const slope = (x2 - x1) / (y2 - y1);
+      for (let j = j0; j <= j1; j++) {
+        let x = x1 + (j + 0.5 - y1) * slope;
+        if (x < -1) x = -1;
+        else if (x > W + 1) x = W + 1;
+        if (k >= keyBuf.length) {
+          const nb = new Float64Array(keyBuf.length * 2);
+          nb.set(keyBuf);
+          keyBuf = nb;
+        }
+        keyBuf[k++] = j * stride + (x + 2);
+      }
+    }
+  }
+  if (k < 2) return 0;
+  const keys = keyBuf.subarray(0, k).sort();
+  for (let i = 0; i + 1 < k; i += 2) {
+    const ka = keys[i];
+    const j = Math.floor(ka / stride);
+    const xa = ka - j * stride - 2;
+    const xb = keys[i + 1] - j * stride - 2;
+    let i0 = Math.ceil(xa - 0.5);
+    let i1 = Math.ceil(xb - 0.5) - 1;
+    if (i0 < 0) i0 = 0;
+    if (i1 > W - 1) i1 = W - 1;
+    const row = j * W;
+    for (let x = i0; x <= i1; x++) {
+      cb(row + x);
+      n++;
+    }
+  }
+  return n;
+}
+
+export function strokeLine(a, W, H, radius, cb) {
+  const r2 = radius * radius;
+  const ir = Math.ceil(radius);
+  for (let i = 0; i < a.length - 2; i += 2) {
+    const x1 = a[i];
+    const y1 = a[i + 1];
+    const x2 = a[i + 2];
+    const y2 = a[i + 3];
+    if (
+      (x1 < -ir && x2 < -ir) ||
+      (x1 > W + ir && x2 > W + ir) ||
+      (y1 < -ir && y2 < -ir) ||
+      (y1 > H + ir && y2 > H + ir)
+    ) {
+      continue;
+    }
+    const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 0.4));
+    for (let s = 0; s <= steps; s++) {
+      const x = x1 + ((x2 - x1) * s) / steps;
+      const y = y1 + ((y2 - y1) * s) / steps;
+      const cx = Math.floor(x);
+      const cy = Math.floor(y);
+      for (let dy = -ir; dy <= ir; dy++) {
+        const yy = cy + dy;
+        if (yy < 0 || yy >= H) continue;
+        for (let dx = -ir; dx <= ir; dx++) {
+          const xx = cx + dx;
+          if (xx < 0 || xx >= W) continue;
+          const ddx = xx + 0.5 - x;
+          const ddy = yy + 0.5 - y;
+          if (ddx * ddx + ddy * ddy <= r2) cb(yy * W + xx);
+        }
+      }
+    }
+  }
+}
+
+function pointInRings(rings, x, y) {
+  let inside = false;
+  for (const r of rings) {
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      const xi = r[i];
+      const yi = r[i + 1];
+      const xj = r[j];
+      const yj = r[j + 1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+        inside = !inside;
+      }
+    }
+  }
+  return inside;
+}
+
+function ringArea(r) {
+  let s = 0;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+    s += (r[j] + r[i]) * (r[j + 1] - r[i + 1]);
+  }
+  return Math.abs(s / 2);
+}
+
+// ---------------------------------------------------------------- Adaptive Window
+
+export function pickHalfSize(bRaw, lon, lat) {
+  const p = (lat * Math.PI) / 180;
+  const mLon = 111412.84 * Math.cos(p);
+  const mLat = 110860;
+  let area = 0;
+  for (const b of bRaw) {
+    const dx = (b.cx - lon) * mLon;
+    const dy = (b.cy - lat) * mLat;
+    if (Math.abs(dx) <= 500 && Math.abs(dy) <= 500) {
+      area += (Number(b.r.sqft) || 0) / 10.7639;
+    }
+  }
+  const coverage = area / 1e6;
+  if (coverage >= 0.22) return { halfM: 400, coverage };
+  if (coverage < 0.07) return { halfM: 600, coverage };
+  return { halfM: 500, coverage };
+}
+
+// ---------------------------------------------------------------- Voxelizer
+
+export function voxelizeNeighborhood(rows, opts) {
+  const nowFn = typeof performance !== 'undefined' ? () => performance.now() : () => Date.now();
+  const t0 = nowFn();
+  const { lon, lat } = opts;
+
+  const bRaw = [];
+  for (const r of rows.buildings || []) {
+    if (!hasGeom(r)) continue;
+    const polys = geomOf(r);
+    let sx = 0;
+    let sy = 0;
+    let n = 0;
+    for (const poly of polys) {
+      const ring = poly[0];
+      if (!ring) continue;
+      for (let i = 0; i < ring.length - 2; i += 2) {
+        sx += ring[i];
+        sy += ring[i + 1];
+        n++;
+      }
+    }
+    if (!n) continue;
+    bRaw.push({ r, polys, cx: sx / n, cy: sy / n });
+  }
+  const tDecode = nowFn();
+
+  const picked = pickHalfSize(bRaw, lon, lat);
+  const halfM = opts.halfM || picked.halfM;
+  const F = makeFrame(lon, lat, halfM, opts.grid || GRID);
+  const { W, H } = F;
+  const N = W * H;
+  const to2278 = opts.proj2278 ? make2278ToGrid(F, opts.proj2278) : null;
+
+  const ground = new Uint8Array(N).fill(rows.parcels ? G_STREET : G_UNKNOWN);
+  const flood = new Uint8Array(N);
+  const bIdx = new Int32Array(N).fill(-1);
+  const topZ = new Uint8Array(N);
+  const featId = new Uint16Array(N);
+
+  // Parcels -> lots vs streets (streets emerge as gaps between parcels)
+  for (const r of rows.parcels || []) {
+    if (!hasGeom(r)) continue;
+    const lu = r.lu || '';
+    const cls = /Vacant|Agricultural|Rural/i.test(lu)
+      ? G_VACANT
+      : /Exempt|Commercial|Utility/i.test(lu)
+        ? G_PLAZA
+        : G_LOT;
+    for (const poly of geomOf(r)) {
+      for (const ring of poly) F.ringToGrid(ring);
+      fillPolygon(poly, W, H, i => {
+        ground[i] = cls;
+      });
+    }
+  }
+
+  // Parks and creeks
+  const features = [];
+  for (const r of rows.parks || []) {
+    if (!hasGeom(r)) continue;
+    const ft = Boolean(r.wkb);
+    if (ft && !to2278) continue;
+    const name = r.adtn_nam || r.City_Parks || r.ORGNAME || r.name || r.ParkName || 'Park';
+    const id = features.push({ kind: 'park', name, type: r.RSL_TYPE || r.type || r.ParkType || '' });
+    for (const poly of geomOf(r)) {
+      for (const ring of poly) {
+        if (!ft) {
+          F.ringToGrid(ring);
+          continue;
+        }
+        for (let i = 0; i < ring.length; i += 2) {
+          const g = to2278(ring[i], ring[i + 1]);
+          ring[i] = g[0];
+          ring[i + 1] = g[1];
+        }
+      }
+      fillPolygon(poly, W, H, i => {
+        ground[i] = G_PARK;
+        featId[i] = id;
+      });
+    }
+  }
+
+  for (const r of rows.creeks || []) {
+    if (!hasGeom(r)) continue;
+    const name = r.Name || r.NAME || r.GNIS_NAME || r.gnis_name || r.GNIS_Name || r.name || 'Resaca / Waterway';
+    const id = features.push({ kind: 'creek', name });
+    if (r.polys) {
+      for (const poly of r.polys) {
+        for (const ring of poly) F.ringToGrid(ring);
+        fillPolygon(poly, W, H, i => {
+          ground[i] = ground[i] === G_STREET ? G_BRIDGE : G_WATER;
+          featId[i] = id;
+        });
+      }
+      continue;
+    }
+    const widthM = /Rio Grande|Arroyo Colorado/i.test(name) ? 14 : /Resaca|Creek|River/i.test(name) ? 7 : 5;
+    const rad = Math.max(0.6, widthM / 2 / F.cell);
+    for (const line of geomOf(r)) {
+      F.ringToGrid(line);
+      strokeLine(line, W, H, rad, i => {
+        ground[i] = ground[i] === G_STREET ? G_BRIDGE : G_WATER;
+        featId[i] = id;
+      });
+    }
+  }
+
+  // Flood zones
+  for (const r of rows.flood || []) {
+    if (!hasGeom(r)) continue;
+    const sfha = r.sfha ?? r.SFHA_TF;
+    const subty = r.subty ?? r.ZONE_SUBTY ?? '';
+    const zone = String(r.zone ?? r.FLD_ZONE ?? '').toUpperCase();
+    const cls =
+      sfha === 'T' || /^(?:A|AE|AH|AO|AR|V|VE)$/.test(zone)
+        ? /FLOODWAY/.test(subty) || zone === 'V' || zone === 'VE'
+          ? F_FLOODWAY
+          : F_HIGH
+        : /0\.2 PCT|1 PCT FUTURE|1 PCT DEPTH/.test(subty)
+          ? F_MODERATE
+          : F_NONE;
+    if (!cls) continue;
+    for (const poly of geomOf(r)) {
+      for (const ring of poly) F.ringToGrid(ring);
+      fillPolygon(poly, W, H, i => {
+        if (cls > flood[i]) flood[i] = cls;
+      });
+    }
+  }
+
+  // Buildings (taller wins on shared cells; landmark tower height capped within 22 m)
+  const mLonCell = F.cell;
+  const tgx = F.gx(lon);
+  const tgy = F.gy(lat);
+  const buildings = [];
+  let target = -1;
+  let targetDist = Infinity;
+  const marks = opts.landmarks || [];
+
+  for (const b of bRaw) {
+    const gcx = F.gx(b.cx);
+    const gcy = F.gy(b.cy);
+    if (gcx < -8 || gcy < -8 || gcx > W + 8 || gcy > H + 8) continue;
+    const r = b.r;
+    let hM = Number(r.h);
+    let hEst = false;
+    if (!(hM > 0)) {
+      hM = estimateBuildingHeightM(r.occ, r.prim, r.sqft, r.sqm);
+      hEst = true;
+    }
+    for (const p of b.polys) {
+      for (const ring of p) F.ringToGrid(ring);
+    }
+
+    let name = null;
+    let tower = null;
+    for (const m of marks) {
+      if (!Number.isFinite(m.lon) || !Number.isFinite(m.lat)) continue;
+      const mx = F.gx(m.lon);
+      const my = F.gy(m.lat);
+      if (Math.abs(mx - gcx) < 40 && Math.abs(my - gcy) < 40 && b.polys.some(p => pointInRings(p, mx, my))) {
+        name = m.name;
+        const mh = (Number(m.height_ft) || 0) / 3.2808;
+        if (mh > hM) {
+          tower = {
+            mx,
+            my,
+            r2: (22 / F.cell) ** 2,
+            z: Math.min(MAX_LEVEL, Math.round(mh / M_PER_LEVEL)),
+            hM: mh
+          };
+        }
+      }
+    }
+
+    const z = Math.max(1, Math.min(MAX_LEVEL, Math.round(hM / M_PER_LEVEL)));
+    const idx = buildings.length;
+    const occ = OCC[r.occ] || 6;
+    let cells = 0;
+    let fMax = 0;
+    let areaG = 0;
+
+    for (const p of b.polys) {
+      areaG += ringArea(p[0]);
+      cells += fillPolygon(p, W, H, i => {
+        let zc = z;
+        if (tower) {
+          const dx = (i % W) + 0.5 - tower.mx;
+          const dy = Math.floor(i / W) + 0.5 - tower.my;
+          if (dx * dx + dy * dy <= tower.r2) zc = tower.z;
+        }
+        if (zc >= topZ[i]) {
+          topZ[i] = zc;
+          bIdx[i] = idx;
+        }
+        if (flood[i] > fMax) fMax = flood[i];
+      });
+    }
+
+    if (cells === 0) {
+      const ci = Math.floor(gcx);
+      const cj = Math.floor(gcy);
+      if (ci < 0 || cj < 0 || ci >= W || cj >= H || areaG * F.cell * F.cell < 12) continue;
+      const i = cj * W + ci;
+      if (bIdx[i] < 0) {
+        topZ[i] = z;
+        bIdx[i] = idx;
+        cells = 1;
+        fMax = flood[i];
+      } else {
+        continue;
+      }
+    }
+
+    const distM = Math.hypot(gcx - tgx, gcy - tgy) * mLonCell;
+    if (b.polys.some(p => pointInRings(p, tgx, tgy))) {
+      target = idx;
+      targetDist = -1;
+    } else if (targetDist >= 0 && distM < targetDist && distM < 35) {
+      target = idx;
+      targetDist = distM;
+    }
+
+    buildings.push({
+      id: r.id,
+      occ,
+      occLabel: r.occ || 'Unclassified',
+      prim: r.prim || '',
+      addr: r.addr || '',
+      name,
+      hM: Math.round((tower ? tower.hM : hM) * 10) / 10,
+      hEst: tower ? false : hEst,
+      z: tower ? tower.z : z,
+      sqft: Math.round(Number(r.sqft) || 0),
+      distM: Math.round(distM),
+      flood: fMax,
+      gx: gcx,
+      gy: gcy
+    });
+  }
+
+  // Activity pins (auto-detect EPSG:4326 degrees vs EPSG:2279 feet)
+  const pins = [];
+  const addPts = (list, kind) => {
+    for (const r of list || []) {
+      const rx = Number(r.x);
+      const ry = Number(r.y);
+      if (!Number.isFinite(rx) || !Number.isFinite(ry)) continue;
+      let gx;
+      let gy;
+      const isFeet = Math.abs(rx) > 180 || Math.abs(ry) > 90;
+      if (isFeet) {
+        if (!to2278) continue;
+        [gx, gy] = to2278(rx, ry);
+      } else {
+        gx = F.gx(rx);
+        gy = F.gy(ry);
+      }
+      if (gx < 0 || gy < 0 || gx >= W || gy >= H) continue;
+      pins.push({ kind, gx, gy, row: r });
+    }
+  };
+  addPts(rows.via, 'via');
+  addPts(rows.calls311, '311');
+  addPts(rows.sapd7d, 'sapd');
+  addPts(rows.permits, 'permit');
+
+  const stats = {
+    halfM,
+    coverage: Math.round(picked.coverage * 1000) / 1000,
+    cell: F.cell,
+    buildings: buildings.length,
+    buildingCells: 0,
+    floodHighBuildings: 0,
+    floodModBuildings: 0,
+    msDecode: tDecode - t0,
+    msTotal: 0
+  };
+  for (let i = 0; i < N; i++) {
+    if (bIdx[i] >= 0) stats.buildingCells++;
+  }
+  for (const b of buildings) {
+    if (b.flood >= F_HIGH) stats.floodHighBuildings++;
+    else if (b.flood === F_MODERATE) stats.floodModBuildings++;
+  }
+  stats.msTotal = nowFn() - t0;
+
+  return {
+    W,
+    H,
+    cell: F.cell,
+    halfM,
+    center: { lon, lat },
+    target: { gx: tgx, gy: tgy, building: target },
+    ground,
+    flood,
+    bIdx,
+    topZ,
+    featId,
+    buildings,
+    features,
+    pins,
+    stats
+  };
+}
+
+// ---------------------------------------------------------------- Lenses & Activity Columns
+
+export function sceneForLens(scene, lens = 'neighborhood') {
+  const { W, H, bIdx, topZ, buildings, ground, flood, target } = scene;
+  const N = W * H;
+  const cols = new Array(N);
+  const g = new Uint8Array(ground);
+  const groundLid = new Uint32Array(N);
+
+  for (let i = 0; i < N; i++) {
+    const bi = bIdx[i];
+    if (lens === 'flood' && flood[i]) {
+      // Flood drape: 8 floodway (#a84220), 9 SFHA (#cf7440), 10 moderate (#e6c27a).
+      // Minimal flood leaves ground untouched; creeks remain teal water.
+      if (g[i] !== G_WATER) {
+        g[i] = flood[i] === F_FLOODWAY ? 8 : flood[i] === F_HIGH ? 9 : 10;
+      }
+    }
+    if (scene.featId[i]) {
+      groundLid[i] = 0x10000 + scene.featId[i];
+    }
+    if (bi < 0) continue;
+    const b = buildings[bi];
+    let mat;
+    if (bi === target.building) mat = 18;
+    else if (lens === 'flood') mat = b.flood >= F_HIGH ? 15 : b.flood === F_MODERATE ? 16 : 17;
+    else if (lens === 'activity') mat = 17;
+    else mat = OCC_MAT[b.occ] || 2;
+    cols[i] = [[0, topZ[i], mat, bi + 1]];
+  }
+
+  return {
+    W,
+    H,
+    ground: g,
+    groundLid,
+    cols,
+    topZ,
+    targetLid: target.building >= 0 ? target.building + 1 : 0
+  };
+}
+
+export function normalizeHighlightKind(kind) {
+  const k = String(kind || '').toLowerCase();
+  if (k === 'police' || k === 'sapd') return 'sapd';
+  if (k === 'permits' || k === 'permit') return 'permit';
+  if (k === 'bus' || k === 'via' || k === 'transit') return 'via';
+  if (k === '311') return '311';
+  return '';
+}
+
+function pinMatchesCategory(pin, category) {
+  if (!category) return true;
+  const needle = String(category).trim().toLowerCase();
+  if (!needle || needle === 'everything else' || needle === 'other') return true;
+  const r = pin.row || {};
+  const candidates = [
+    r.TYPENAME,
+    r.Category,
+    r.ProblemType,
+    r['PERMIT TYPE'],
+    r['WORK TYPE'],
+    r.stop_name,
+    r.routes_served,
+    r.type,
+    r.cat
+  ].filter(Boolean);
+  for (const c of candidates) {
+    const raw = String(c).toLowerCase();
+    if (raw.includes(needle) || needle.includes(raw)) return true;
+    const plain = callTypePlain(c).toLowerCase();
+    if (plain.includes(needle) || needle.includes(plain)) return true;
+  }
+  return false;
+}
+
+/**
+ * Bins pins into 4x4-cell columns for the Activity lens.
+ * Returns renderer-ready columns [{ gx, gy, levels, color, capColor, kind, count, highlighted, dimmed }].
+ */
+export function binActivityPins(scene, { highlight = null } = {}) {
+  if (!scene || !Array.isArray(scene.pins) || scene.pins.length === 0) return [];
+  const hlKind = highlight?.kind ? normalizeHighlightKind(highlight.kind) : '';
+  const hlCat = highlight?.category || '';
+  const hasHighlight = Boolean(hlKind);
+
+  const bins = new Map();
+  for (const pin of scene.pins) {
+    const bx = Math.floor(pin.gx / 4);
+    const by = Math.floor(pin.gy / 4);
+    const key = `${bx}:${by}:${pin.kind}`;
+    let entry = bins.get(key);
+    if (!entry) {
+      entry = { bx, by, kind: pin.kind, count: 0, matchCount: 0, maxRoutes: 0 };
+      bins.set(key, entry);
+    }
+    entry.count++;
+    if (pin.kind === 'via') {
+      const nr = Number(pin.row?.route_count ?? pin.row?.nroutes) || 0;
+      if (nr > entry.maxRoutes) entry.maxRoutes = nr;
+    }
+    if (hasHighlight && pin.kind === hlKind && pinMatchesCategory(pin, hlCat)) {
+      entry.matchCount++;
+    }
+  }
+
+  const columns = [];
+  for (const entry of bins.values()) {
+    const [ox, oy] = KIND_OFFSETS[entry.kind] || [1, 1];
+    const gx = Math.min(scene.W - 1, entry.bx * 4 + ox);
+    const gy = Math.min(scene.H - 1, entry.by * 4 + oy);
+    const palette = ACTIVITY_COLORS[entry.kind] || ACTIVITY_COLORS['311'];
+    const activeCount = hasHighlight && entry.matchCount > 0 ? entry.matchCount : entry.count;
+    const levels = Math.min(12, Math.max(2, Math.ceil(Math.log2(activeCount + 1)) * 2));
+    const highlighted = hasHighlight && entry.matchCount > 0;
+    const dimmed = hasHighlight && !highlighted;
+    columns.push({
+      gx,
+      gy,
+      levels,
+      color: palette.color,
+      capColor: palette.capColor,
+      kind: entry.kind,
+      count: entry.count,
+      routeCount: entry.maxRoutes,
+      highlighted,
+      dimmed
+    });
+  }
+  return columns;
+}
+
+// ---------------------------------------------------------------- Legacy Format Encoder
+
+export function toLegacyDioramaJSON(scene, lens = 'neighborhood') {
+  const { W, H, bIdx, topZ, buildings, ground, flood, target } = scene;
+  const LEGACY_OCC = [0, 1, 4, 12, 9, 5, 2];
+  const g = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    let v = ground[i];
+    if (v === G_VACANT || v === G_UNKNOWN) v = G_LOT;
+    if (lens === 'flood' && flood[i] >= F_HIGH && v !== G_WATER) v = G_WATER;
+    g[i] = v;
+  }
+  let rle = '';
+  for (let i = 0; i < g.length;) {
+    let j = i;
+    while (j < g.length && g[j] === g[i]) j++;
+    const run = j - i;
+    rle += (run > 1 ? run : '') + String.fromCharCode(97 + g[i]);
+    i = j;
+  }
+  const spans = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W;) {
+      const i = y * W + x;
+      const bi = bIdx[i];
+      if (bi < 0) {
+        x++;
+        continue;
+      }
+      const b = buildings[bi];
+      let mat = LEGACY_OCC[b.occ] || 2;
+      if (lens === 'flood') mat = b.flood >= F_HIGH ? 6 : 9;
+      if (bi === target.building) mat = 5;
+      const z = topZ[i];
+      let run = 1;
+      while (x + run < W && bIdx[i + run] >= 0 && topZ[i + run] === z) {
+        const b2 = buildings[bIdx[i + run]];
+        let m2 = LEGACY_OCC[b2.occ] || 2;
+        if (lens === 'flood') m2 = b2.flood >= F_HIGH ? 6 : 9;
+        if (bIdx[i + run] === target.building) m2 = 5;
+        if (m2 !== mat) break;
+        run++;
+      }
+      spans.push([y, x, run, z, mat]);
+      x += run;
+    }
+  }
+  return { v: 1, w: W, h: H, zm: M_PER_LEVEL, bbox: [], sources: [], ground: rle, spans, landmarks: [] };
+}
+
+// ---------------------------------------------------------------- Coverage, Summaries & Tooltips
+
+export function countPinsByKind(pins, center = null, maxDistCells = Infinity) {
+  const counts = { via: 0, 311: 0, sapd: 0, permit: 0 };
+  for (const p of pins || []) {
+    if (center && Number.isFinite(maxDistCells)) {
+      const d = Math.hypot(p.gx - center.gx, p.gy - center.gy);
+      if (d > maxDistCells) continue;
+    }
+    if (p.kind in counts) counts[p.kind]++;
+  }
+  return counts;
+}
+
+const STREET_SUFFIX_RE = new RegExp(
+  `\\b(${SUBURBAN_CITIES.map(c => c.replace(/\./g, '\\.')).join('|')})\\s+(?:rd|road|dr|drive|st|street|ln|lane|ave|avenue|blvd|boulevard|pkwy|parkway|way|ct|court|pl|place|trl|trail|cir|circle|loop|hwy|highway)\\b`,
+  'gi'
+);
+
+export function detectCoverage(scene, label = '', { briefingCoverage = null } = {}) {
+  const rawText = String(label || '');
+  const strippedText = rawText.replace(STREET_SUFFIX_RE, '');
+  const textMatch = strippedText.match(SUBURBAN_RE);
+  const city = textMatch ? textMatch[1] : null;
+
+  if (briefingCoverage === 'cosa') {
+    return { coverage: 'cosa', city: null };
+  }
+  if (briefingCoverage === 'suburban') {
+    return { coverage: 'suburban', city };
+  }
+
+  const pinCounts = countPinsByKind(scene?.pins);
+  const cosaTotal = pinCounts['311'] + pinCounts.sapd + pinCounts.permit;
+  const targetAddr = scene?.target?.building >= 0 ? scene.buildings[scene.target.building]?.addr || '' : '';
+  const combined = `${strippedText} ${targetAddr.replace(STREET_SUFFIX_RE, '')}`;
+  const combinedMatch = combined.match(SUBURBAN_RE);
+  const matchedCity = combinedMatch ? combinedMatch[1] : null;
+
+  if (matchedCity && !/,\s*Brownsville\b/i.test(rawText) && cosaTotal <= 8) {
+    return { coverage: 'suburban', city: matchedCity };
+  }
+  if ((scene?.stats?.buildings || 0) >= 20 && cosaTotal <= 4 && !/,\s*Brownsville\b/i.test(rawText)) {
+    return { coverage: 'suburban', city: matchedCity };
+  }
+  return { coverage: 'county', city: null };
+}
+
+export function buildReadyPayload(scene, label = '', { briefingCoverage = null } = {}) {
+  const cov = detectCoverage(scene, label, { briefingCoverage });
+  const pinCounts = countPinsByKind(scene?.pins);
+  return {
+    halfM: scene.halfM,
+    buildings: scene.stats.buildings,
+    floodHighBuildings: scene.stats.floodHighBuildings,
+    pins: pinCounts,
+    coverage: cov.coverage,
+    suburbanCity: cov.city
+  };
+}
+
+export function formatBuildingSelection(b) {
+  if (!b) return null;
+  return {
+    occCls: b.occLabel || 'Unclassified',
+    primOcc: b.prim || '',
+    heightFt: Math.max(1, Math.round(b.hM * M_TO_FT)),
+    heightEstimated: Boolean(b.hEst),
+    sqft: b.sqft || 0,
+    distanceM: b.distM || 0,
+    floodZone: FLOOD_ZONE_NAMES[b.flood] || 'none',
+    address: b.addr || ''
+  };
+}
+
+export function describeNeighborhoodEntity(scene, id) {
+  if (!scene || !id) return null;
+  if (id >= 0x10000) {
+    const feat = scene.features[id - 0x10000 - 1];
+    if (!feat) return null;
+    if (feat.kind === 'park') {
+      return {
+        category: 'Park',
+        title: humanCase(feat.name),
+        subtitle: feat.type ? humanCase(feat.type) : 'City park & green space',
+        chips: [],
+        address: ''
+      };
+    }
+    return {
+      category: 'Waterway',
+      title: humanCase(feat.name),
+      subtitle: 'Cameron County resaca, creek, or coastal channel',
+      chips: [],
+      address: ''
+    };
+  }
+
+  const b = scene.buildings[id - 1];
+  if (!b) return null;
+  const sel = formatBuildingSelection(b);
+  const heightText = sel.heightEstimated ? `~${sel.heightFt} ft est.` : `${sel.heightFt} ft`;
+  const parts = [];
+  if (sel.primOcc) parts.push(sel.primOcc);
+  parts.push(heightText);
+  if (sel.sqft > 0) parts.push(`${sel.sqft.toLocaleString('en-US')} sq ft`);
+  parts.push(sel.distanceM <= 10 ? 'Your selected pin' : `${sel.distanceM} m from your pin`);
+
+  const chips = [];
+  if (sel.floodZone === 'floodway') chips.push('FEMA floodway');
+  else if (sel.floodZone === 'high') chips.push('100-yr floodplain');
+  else if (sel.floodZone === 'moderate') chips.push('500-yr floodplain');
+
+  return {
+    category: b.name ? 'Landmark' : sel.occCls,
+    stat: heightText,
+    title: b.name || sel.occCls,
+    subtitle: parts.join(' · '),
+    chips,
+    address: sel.address ? humanCase(sel.address) : '',
+    gx: b.gx,
+    gy: b.gy,
+    gz: b.z
+  };
+}
+
+export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, coverage = 'cosa', suburbanCity = null } = {}) {
+  if (!scene) return '';
+  const total = scene.stats.buildings;
+  const spanKm = ((scene.halfM * 2) / 1000).toFixed(1).replace(/\.0$/, '');
+
+  if (total === 0) {
+    return 'No mapped structures within 600 m';
+  }
+
+  if (lens === 'flood') {
+    const high = scene.stats.floodHighBuildings;
+    const tb = scene.target.building >= 0 ? scene.buildings[scene.target.building] : null;
+    const yours = tb
+      ? tb.flood >= F_HIGH
+        ? 'yours touches it'
+        : 'yours does not'
+      : '';
+    const base = `${high.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} buildings here touch FEMA's 100-year floodplain`;
+    return yours ? `${base} · ${yours}` : base;
+  }
+
+  if (lens === 'activity') {
+    const rCells = Math.min(scene.halfM - 20, radiusM) / scene.cell;
+    const counts = countPinsByKind(scene.pins, scene.target, rCells);
+    if (coverage === 'suburban') {
+      const place = suburbanCity || 'this community';
+      return `Municipal permits and service layers vary by city; countywide, state, and federal layers apply in ${place}`;
+    }
+    const near311 = scene.pins.filter(p => {
+      if (p.kind !== '311') return false;
+      return Math.hypot(p.gx - scene.target.gx, p.gy - scene.target.gy) <= rCells;
+    });
+    const topMap = new Map();
+    for (const p of near311) {
+      const t = p.row?.TYPENAME || p.row?.Category;
+      if (t) topMap.set(t, (topMap.get(t) || 0) + 1);
+    }
+    let topType = '';
+    let topCount = 0;
+    for (const [k, v] of topMap.entries()) {
+      if (v > topCount) {
+        topType = k;
+        topCount = v;
+      }
+    }
+    const base = `${counts['311'].toLocaleString('en-US')} city service requests in 90 days within ¼ mi`;
+    return topType ? `${base} · most common: ${callTypePlain(topType)}` : base;
+  }
+
+  // Neighborhood lens takeaway
+  const primCounts = new Map();
+  let maxFt = 0;
+  for (const b of scene.buildings) {
+    const key = b.prim || b.occLabel || 'Mixed';
+    primCounts.set(key, (primCounts.get(key) || 0) + 1);
+    const ft = Math.round(b.hM * M_TO_FT);
+    if (ft > maxFt) maxFt = ft;
+  }
+  let dom = 'mixed buildings';
+  let domN = 0;
+  for (const [k, v] of primCounts.entries()) {
+    if (v > domN) {
+      domN = v;
+      dom = k;
+    }
+  }
+  const domLabel =
+    /Single Family/i.test(dom) ? 'Mostly single-family homes'
+    : /Multi.*Family/i.test(dom) ? 'Mostly multifamily buildings'
+    : /Retail|Commercial/i.test(dom) ? 'Mostly commercial buildings'
+    : `Mostly ${dom.toLowerCase()}`;
+
+  return `${domLabel} · ${total.toLocaleString('en-US')} buildings in this ${spanKm} km · tallest ${maxFt.toLocaleString('en-US')} ft`;
+}
+
+// ---------------------------------------------------------------- Live Orchestrator
+
+function withTimeout(promise, ms, label) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    promise.then(
+      val => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      err => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+function mapRawToVoxelRows(res) {
+  const pt = r => ({ ...r, x: r.bbox.xmin, y: r.bbox.ymin });
+  const mergedCreeks = [
+    ...(res.creeks?.rows || []),
+    ...(res.resacas?.rows || []),
+    ...(res.creeksLines?.rows || [])
+  ];
+  const mergedParks = [
+    ...(res.parks?.rows || []),
+    ...(res.harlingenParks?.rows || []),
+    ...(res.refuges?.rows || [])
+  ];
+  return {
+    buildings: (res.buildings?.rows || []).map(r => ({
+      id: r.BUILD_ID,
+      occ: r.OCC_CLS,
+      prim: r.PRIM_OCC,
+      addr: r.PROP_ADDR,
+      h: r.HEIGHT ?? null,
+      sqft: r.SQFEET,
+      sqm: r.SQMETERS,
+      wkb: r.geometry
+    })),
+    parcels: res.parcels?.rows?.map(r => ({
+      lu: r.land_use_group || parcelLandUseFromStateCd(r.statecd),
+      wkb: r.geometry
+    })),
+    flood: res.flood?.rows,
+    creeks: mergedCreeks,
+    parks: mergedParks,
+    via: res.via?.rows?.map(pt),
+    sapd7d: res.sapd7d?.rows?.map(pt),
+    calls311: res.calls311?.rows?.map(pt),
+    permits: res.permits?.rows?.map(pt)
+  };
+}
+
+export function fetchNeighborhoodLayers(lon, lat, {
+  catalogBaseUrl = NB_BASE,
+  bytesByKey = null,
+  signal = null,
+  now = new Date()
+} = {}) {
+  const base = String(catalogBaseUrl || NB_BASE).replace(/\/+$/, '');
+  const bytes = resolveBytesByKey(base, bytesByKey);
+  const pqUrl = k => `${base}/${NB_PATHS[k]}`;
+  const pmUrl = k => pqUrl(k).replace(/\.parquet$/, '.pmtiles');
+
+  const proj = projectPoint(lon, lat);
+  const win = nbWindow(lon, lat, proj.x2279, proj.y2279, 600);
+  const sincePermitsMs = now.getTime() - 730 * 864e5;
+
+  const timed = async (k, p) => {
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    try {
+      const r = await p;
+      const ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
+      return [k, { ...r, ms, err: null }];
+    } catch (e) {
+      const ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
+      return [k, { rows: [], ms, err: String(e?.message || e).slice(0, 200) }];
+    }
+  };
+
+  const tier1 = timed(
+    'buildings',
+    withTimeout(
+      queryParquetBBox(pqUrl('buildings'), bytes.buildings, win.g, [
+        'BUILD_ID', 'OCC_CLS', 'PRIM_OCC', 'PROP_ADDR', 'SQMETERS', 'SQFEET', 'geometry'
+      ], { signal }),
+      4000,
+      'buildings'
+    )
+  );
+
+  const sharedOpts = { catalogBaseUrl: base, bytesByKey: bytes, signal };
+  const tier2 = [
+    timed('parcels', queryParquetBBox(pqUrl('parcels'), bytes.parcels, win.g, ['statecd', 'proptype', 'geometry'], { signal })),
+    timed('flood', queryPMTilesBBox(pmUrl('flood'), win.g, { signal })),
+    timed('creeks', queryPMTilesBBox(pmUrl('creeks'), win.g, { signal })),
+    timed('resacas', queryPMTilesBBox(pmUrl('resacas'), win.g, { signal })),
+    timed('creeksLines', queryPMTilesBBox(pmUrl('creeksLines'), win.g, { signal })),
+    timed('parks', queryPMTilesBBox(pmUrl('parks'), win.g, { signal })),
+    timed('harlingenParks', queryPMTilesBBox(pmUrl('harlingenParks'), win.g, { signal })),
+    timed('refuges', queryPMTilesBBox(pmUrl('refuges'), win.g, { signal })),
+    timed('via', querySharedNeighborhoodParquet('via', lon, lat, sharedOpts).then(res => ({
+      ...res,
+      rows: (res.rows || []).filter(r => {
+        const b = r.bbox;
+        return b && b.xmin <= win.g.xmax && b.xmax >= win.g.xmin && b.ymin <= win.g.ymax && b.ymax >= win.g.ymin;
+      })
+    }))),
+    timed('sapd7d', querySharedNeighborhoodParquet('sapd7d', lon, lat, sharedOpts)),
+    timed('calls311', querySharedNeighborhoodParquet('calls311', lon, lat, sharedOpts)),
+    timed('permits', querySharedNeighborhoodParquet('permits', lon, lat, sharedOpts).then(res => ({
+      ...res,
+      rows: (res.rows || []).filter(r => {
+        const raw = r.IssuedDate || r['DATE ISSUED'];
+        if (!raw) return true;
+        const ts = raw instanceof Date ? raw.getTime() : Date.parse(String(raw));
+        return !Number.isFinite(ts) || ts >= sincePermitsMs;
+      })
+    })))
+  ];
+
+  return { tier1, tier2, win };
+}
+
+/**
+ * Full 2-tier progressive neighborhood load:
+ * - Tier 1 (USA Structures buildings) triggers onFirstPaint() as soon as ready
+ * - Tier 2 (CCAD parcels, FEMA flood, resacas/waterbodies, parks/refuges, transit, collisions, fire/EMS, permits) resolves full scene
+ */
+export async function loadNeighborhood3d(center, {
+  label = '',
+  briefingCoverage = null,
+  catalogBaseUrl = NB_BASE,
+  bytesByKey = null,
+  landmarks = [],
+  signal = null,
+  onFirstPaint = null
+} = {}) {
+  const lon = Number(center?.lon);
+  const lat = Number(center?.lat);
+  if (!isInCameron(lon, lat)) {
+    return { outOfBounds: true, scene: null, ready: null, unavailable: {} };
+  }
+
+  const isAborted = () => Boolean(signal?.aborted);
+  const proj2278 = (lo, la) => {
+    const p = projectPoint(lo, la);
+    return [p.x2279, p.y2279];
+  };
+  const voxOpts = { lon, lat, proj2278, landmarks };
+
+  const { tier1, tier2 } = fetchNeighborhoodLayers(lon, lat, { catalogBaseUrl, bytesByKey, signal });
+  const [, bRes] = await tier1;
+  if (isAborted()) return { aborted: true, scene: null, ready: null, unavailable: {} };
+  if (bRes.err) {
+    throw new Error(bRes.err);
+  }
+
+  const firstRows = mapRawToVoxelRows({ buildings: bRes });
+  const firstScene = voxelizeNeighborhood(firstRows, voxOpts);
+  if (typeof onFirstPaint === 'function') {
+    onFirstPaint(firstScene);
+  }
+
+  const tier2Entries = await Promise.all(tier2);
+  if (isAborted()) return { aborted: true, scene: null, ready: null, unavailable: {} };
+
+  const res = { buildings: bRes, ...Object.fromEntries(tier2Entries) };
+  const unavailable = {};
+  for (const [k, v] of Object.entries(res)) {
+    if (v.err) unavailable[k] = v.err;
+  }
+
+  const fullRows = mapRawToVoxelRows(res);
+  const fullScene = voxelizeNeighborhood(fullRows, voxOpts);
+  const ready = buildReadyPayload(fullScene, label, { briefingCoverage });
+
+  return {
+    outOfBounds: false,
+    aborted: false,
+    scene: fullScene,
+    ready,
+    unavailable
+  };
+}

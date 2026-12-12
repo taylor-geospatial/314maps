@@ -1,0 +1,421 @@
+/* 956maps — Cameron County Voxel Diorama Styles */
+:root {
+  --sa-clay: #005ea2;
+  --sa-clay-dark: #00487d;
+  --sa-clay-tint: #e6f1fa;
+  --sa-teal: #0d6e6e;
+  --sa-teal-dark: #094f52;
+  --sa-teal-tint: #e6f4f4;
+  --sa-ochre: #b45309;
+  --sa-canvas: #f4f6f9;
+  --sa-paper: #ffffff;
+  --sa-sand: #eef2f6;
+  --sa-line: #cbd5e1;
+  --sa-ink: #111827;
+  --sa-ink-soft: #334155;
+  --sa-muted: #475569;
+  --sa-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sa-ease-ui: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sa-voxel-root {
+  position: relative;
+  width: 100%;
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.sa-voxel-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1192 / 754;
+  border-radius: 4px;
+  background: #eef2f6;
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.sa-voxel-compact .sa-voxel-stage {
+  border-radius: 4px;
+}
+
+.sa-voxel-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  transition: transform 280ms var(--sa-ease-out);
+  will-change: transform;
+}
+
+/* Floating landmark callout pins */
+.sa-voxel-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform 280ms var(--sa-ease-out);
+}
+
+.sa-voxel-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.1);
+  color: var(--sa-ink);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--sa-ease-ui),
+    opacity 160ms var(--sa-ease-ui),
+    background-color 160ms var(--sa-ease-ui),
+    box-shadow 160ms var(--sa-ease-ui);
+}
+
+.sa-voxel-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 1px;
+  height: 6px;
+  background: rgba(30, 36, 38, 0.28);
+  transform: translateX(-50%);
+}
+
+.sa-voxel-pin-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sa-ochre);
+  flex-shrink: 0;
+}
+
+.sa-voxel-pin.is-terracotta .sa-voxel-pin-dot {
+  background: var(--sa-clay);
+}
+
+.sa-voxel-pin.is-teal .sa-voxel-pin-dot {
+  background: var(--sa-teal);
+}
+
+.sa-voxel-pin:hover,
+.sa-voxel-pin.is-active {
+  z-index: 6;
+  transform: translate(-50%, -108%) scale(1.03);
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(168, 66, 32, 0.35),
+    0 4px 12px rgba(30, 36, 38, 0.16);
+}
+
+.sa-voxel-pin.is-right-edge {
+  transform: translate(-84%, -100%);
+}
+
+.sa-voxel-pin.is-right-edge::after {
+  left: 84%;
+}
+
+.sa-voxel-pin.is-right-edge:hover,
+.sa-voxel-pin.is-right-edge.is-active {
+  transform: translate(-84%, -108%) scale(1.03);
+}
+
+.sa-voxel-pin.is-left-edge {
+  transform: translate(-18%, -100%);
+}
+
+.sa-voxel-pin.is-left-edge::after {
+  left: 18%;
+}
+
+.sa-voxel-pin.is-left-edge:hover,
+.sa-voxel-pin.is-left-edge.is-active {
+  transform: translate(-18%, -108%) scale(1.03);
+}
+
+.sa-voxel-pin.is-dim {
+  opacity: 0.42;
+}
+
+.sa-voxel-pin.is-hidden-by-tooltip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sa-voxel-pin.is-dot-only {
+  padding: 4px;
+  gap: 0;
+  transform: translate(-50%, -50%);
+}
+
+.sa-voxel-pin.is-dot-only::after {
+  display: none;
+}
+
+.sa-voxel-pin.is-dot-only .sa-voxel-pin-label {
+  display: none;
+}
+
+.sa-voxel-pin.is-dot-only:hover,
+.sa-voxel-pin.is-dot-only.is-active {
+  padding: 3px 8px 3px 6px;
+  gap: 5px;
+  transform: translate(-50%, -100%);
+}
+
+.sa-voxel-pin.is-dot-only:hover .sa-voxel-pin-label,
+.sa-voxel-pin.is-dot-only.is-active .sa-voxel-pin-label {
+  display: inline;
+}
+
+.sa-voxel-compact .sa-voxel-pin {
+  padding: 2px 7px 2px 5px;
+  font-size: 10px;
+}
+
+.sa-voxel-compact .sa-voxel-pin.is-dot-only {
+  padding: 3.5px;
+}
+
+/* Voxel map controls */
+.sa-voxel-controls {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.sa-voxel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--sa-ink-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  pointer-events: auto;
+}
+
+.sa-voxel-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--sa-teal);
+}
+
+.sa-voxel-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.sa-voxel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--sa-ink);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 120ms var(--sa-ease-ui), border-color 120ms var(--sa-ease-ui);
+}
+
+.sa-voxel-btn-icon {
+  padding: 5px 7px;
+}
+
+.sa-voxel-btn:hover {
+  background: #eef2f6;
+  border-color: #64748b;
+}
+
+.sa-voxel-btn[aria-pressed="true"] {
+  background: var(--sa-clay-tint);
+  border-color: var(--sa-clay);
+  color: var(--sa-clay-dark);
+}
+
+.sa-voxel-btn:focus-visible,
+.sa-voxel-pin:focus-visible,
+.sa-voxel-tt-cta:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(0, 94, 162, 0.3);
+}
+
+/* Landmark Tooltip Card */
+.sa-voxel-tooltip {
+  position: absolute;
+  z-index: 12;
+  width: 232px;
+  padding: 10px 11px 9px;
+  border: 1px solid #64748b;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 8px 20px -4px rgba(17, 24, 39, 0.16);
+  transform: translate(12px, -104%);
+  transition: opacity 140ms var(--sa-ease-ui);
+  text-align: left;
+}
+
+.sa-voxel-tooltip.align-right {
+  transform: translate(calc(-100% - 12px), -104%);
+}
+
+.sa-voxel-tooltip.align-bottom {
+  transform: translate(12px, 14px);
+}
+
+.sa-voxel-tooltip.align-right.align-bottom {
+  transform: translate(calc(-100% - 12px), 14px);
+}
+
+/* Mobile bottom-sheet clamp: never let the landmark tooltip overflow a 390px viewport */
+@media (max-width: 640px) {
+  .sa-voxel-tooltip,
+  .sa-voxel-tooltip.align-right,
+  .sa-voxel-tooltip.align-bottom,
+  .sa-voxel-tooltip.align-right.align-bottom {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    top: auto !important;
+    width: auto !important;
+    max-width: calc(100% - 16px);
+    transform: none !important;
+  }
+}
+
+.sa-voxel-tt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.sa-voxel-tt-cat {
+  display: inline-flex;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--sa-clay-tint);
+  color: var(--sa-clay-dark);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.sa-voxel-tt-stat {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sa-muted);
+}
+
+.sa-voxel-tt-title {
+  color: var(--sa-ink);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.sa-voxel-tt-sub {
+  margin-top: 2px;
+  color: var(--sa-ink-soft);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.sa-voxel-tt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.sa-voxel-tt-chip {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--sa-sand);
+  color: var(--sa-ink-soft);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.sa-voxel-tt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(30, 36, 38, 0.08);
+}
+
+.sa-voxel-tt-addr {
+  color: var(--sa-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sa-voxel-tt-cta {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--sa-clay);
+  border-radius: 4px;
+  background: var(--sa-clay);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms var(--sa-ease-ui);
+}
+
+.sa-voxel-tt-cta:hover {
+  background: var(--sa-clay-dark);
+  border-color: var(--sa-clay-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-voxel-canvas,
+  .sa-voxel-pins,
+  .sa-voxel-pin,
+  .sa-voxel-btn {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,233 @@
+@import "variables";
+
+html,
+body {
+  background-color: $sa-canvas;
+  color: $sa-ink;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  // Full-bleed header & grid elements use calc(50% - 50vw); clip prevents horizontal scroll.
+  overflow-x: clip;
+}
+
+body #stac-browser {
+  --bs-gutter-x: calc(#{$sa-gutter} * 2);
+  max-width: $sa-page-width;
+  position: relative;
+  isolation: isolate;
+
+  > header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: transparent;
+    border-bottom: 0;
+
+    // Solid white surface behind subpage header bar (masthead renders its own full-bleed navy).
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      bottom: 0;
+      left: calc(50% - 50vw);
+      width: 100vw;
+      background: $sa-paper;
+      border-bottom: 1px solid $sa-line;
+    }
+
+    &.scrolled {
+      box-shadow: none;
+    }
+
+    .page {
+      padding-top: 0.7rem;
+      padding-bottom: 0.65rem;
+      border-top: 0;
+
+      h1 {
+        color: $sa-ink;
+        letter-spacing: -0.02em;
+        font-weight: 700;
+      }
+    }
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: $sa-ink;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  a {
+    text-underline-offset: 2px;
+  }
+
+  .btn:focus-visible,
+  a:focus-visible {
+    outline: none;
+    box-shadow: $sa-focus-ring;
+  }
+
+  .card {
+    background-color: $sa-paper;
+    border: 1px solid $sa-line;
+    border-radius: $sa-radius-lg;
+    box-shadow: none;
+    transition: border-color $sa-dur-quick $sa-ease-ui;
+
+    &:hover {
+      border-color: $sa-line-strong;
+      box-shadow: none;
+    }
+  }
+
+  .catalog-card .card-title {
+    font-weight: 600;
+    font-size: 0.98rem;
+    color: $sa-ink;
+    letter-spacing: -0.01em;
+  }
+
+  .catalog-card .intro {
+    color: $sa-ink-soft;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  .btn-primary,
+  .sa-btn-primary {
+    border: 1px solid $sa-clay;
+    border-radius: $sa-radius;
+    background-color: $sa-clay;
+    color: $sa-paper;
+    font-weight: 600;
+    box-shadow: none;
+    transition:
+      background-color $sa-dur-quick $sa-ease-ui,
+      border-color $sa-dur-quick $sa-ease-ui;
+
+    &:hover {
+      background-color: $sa-clay-dark;
+      border-color: $sa-clay-dark;
+      color: $sa-paper;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: $sa-focus-ring;
+    }
+  }
+
+  // Secondary civic outline button.
+  .btn-outline-primary {
+    border: 1px solid $sa-clay;
+    border-radius: $sa-radius;
+    background-color: $sa-paper;
+    color: $sa-clay-dark;
+    font-weight: 600;
+    box-shadow: none;
+    transition:
+      background-color $sa-dur-quick $sa-ease-ui,
+      color $sa-dur-quick $sa-ease-ui,
+      border-color $sa-dur-quick $sa-ease-ui;
+
+    &:hover,
+    &.active,
+    &[aria-pressed="true"] {
+      background-color: $sa-clay;
+      border-color: $sa-clay;
+      color: $sa-paper;
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: $sa-focus-ring;
+    }
+  }
+
+  .btn-outline-secondary,
+  .sa-btn {
+    border: 1px solid $sa-line-strong;
+    border-radius: $sa-radius;
+    background-color: $sa-paper;
+    color: $sa-ink;
+    font-weight: 600;
+    box-shadow: none;
+    transition:
+      background-color $sa-dur-quick $sa-ease-ui,
+      color $sa-dur-quick $sa-ease-ui,
+      border-color $sa-dur-quick $sa-ease-ui;
+
+    &:hover {
+      background-color: $sa-sand;
+      border-color: $sa-ink;
+      color: $sa-ink;
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: $sa-focus-ring;
+    }
+  }
+
+  > footer {
+    border-top: 1px solid $sa-line;
+    padding-top: 1.75rem;
+    margin-top: 2.5rem;
+    background-color: transparent;
+  }
+
+  .description {
+    color: $sa-ink-soft;
+    line-height: 1.65;
+  }
+
+  .metadata .label,
+  .text-body-secondary {
+    color: $sa-muted !important;
+  }
+
+  // Keep dataset maps full-bleed inside rounded card frame below sticky header.
+  .cc .hero-map {
+    margin-top: 0.75rem;
+
+    .map {
+      height: min(520px, 62vh);
+      border-radius: $sa-radius-lg;
+      box-shadow: $sa-shadow-card;
+      overflow: hidden;
+    }
+
+    .maplibregl-ctrl-top-right {
+      top: 0;
+    }
+
+    .map-textcontrol {
+      top: 10px;
+    }
+  }
+
+  .parquet-viewer {
+    border-radius: $sa-radius-lg;
+    box-shadow: $sa-shadow-card;
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stac-browser *,
+  #stac-browser *::before,
+  #stac-browser *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

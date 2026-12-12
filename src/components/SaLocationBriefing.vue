@@ -1,0 +1,1381 @@
+<template>
+  <section class="sa-snapshot" aria-labelledby="sa-snap-title">
+    <header class="sa-snap-head">
+      <div class="sa-snap-ident">
+        <h2 id="sa-snap-title" class="sa-snap-place">{{ location.label }}</h2>
+        <p class="sa-snap-meta">
+          <template v-if="metaSegments.length > 0">
+            <template v-for="(seg, idx) in metaSegments" :key="seg.key">
+              <span v-if="idx > 0" class="sa-snap-sep" aria-hidden="true">&middot;</span>
+              <StacLink
+                v-if="seg.entry"
+                :data="seg.entry.link"
+                :title="seg.entry.title"
+                :state="seg.spatial ? mapState : null"
+                class="sa-snap-meta-link"
+                hideIcon
+              >
+                {{ seg.text }}
+              </StacLink>
+              <span v-else>{{ seg.text }}</span>
+            </template>
+          </template>
+          <span v-else>{{ statusText }}</span>
+        </p>
+      </div>
+
+      <div class="sa-snap-actions">
+        <button
+          type="button"
+          class="sa-snap-btn sa-snap-copy"
+          :class="{ 'is-copied': copiedLink }"
+          :aria-label="copiedLink ? 'Link copied to clipboard' : 'Copy link to this address'"
+          @click="copyShareLink"
+        >
+          <BIconCheck2 v-if="copiedLink" class="sa-snap-btn-icon" aria-hidden="true" />
+          <BIconLink45deg v-else class="sa-snap-btn-icon" aria-hidden="true" />
+          <span aria-live="polite">{{ copiedLink ? 'Copied' : 'Copy link' }}</span>
+        </button>
+
+        <div ref="exportWrap" class="sa-export-wrap">
+          <button
+            type="button"
+            class="sa-snap-btn sa-snap-export"
+            :class="{ 'is-open': exportMenuOpen, 'is-busy': Boolean(exportingFormat) }"
+            :aria-expanded="exportMenuOpen ? 'true' : 'false'"
+            aria-haspopup="dialog"
+            :disabled="Boolean(exportingFormat)"
+            @click="toggleExportMenu"
+          >
+            <span v-if="exportingFormat" class="sa-export-spinner" aria-hidden="true" />
+            <BIconDownload v-else class="sa-snap-btn-icon" aria-hidden="true" />
+            <span>{{ exportingFormat ? 'Exporting…' : 'Export' }}</span>
+            <BIconChevronDown class="sa-export-caret" :class="{ 'is-open': exportMenuOpen }" aria-hidden="true" />
+          </button>
+
+          <div
+            v-if="exportMenuOpen"
+            class="sa-export-popover"
+            role="dialog"
+            aria-label="Export address report"
+          >
+            <div class="sa-export-head">
+              <span class="sa-export-title">Export briefing</span>
+              <span class="sa-export-sub">Choose a report template</span>
+            </div>
+
+            <div class="sa-export-templates" role="radiogroup" aria-label="Report template">
+              <button
+                v-for="tpl in reportTemplates"
+                :key="tpl.id"
+                type="button"
+                role="radio"
+                class="sa-export-tpl"
+                :class="{ 'is-selected': selectedTemplate === tpl.id }"
+                :aria-checked="selectedTemplate === tpl.id ? 'true' : 'false'"
+                :disabled="Boolean(exportingFormat)"
+                @click="selectedTemplate = tpl.id"
+              >
+                <span class="sa-export-radio" aria-hidden="true" />
+                <span class="sa-export-tpl-body">
+                  <span class="sa-export-tpl-name">{{ tpl.title }}</span>
+                  <span class="sa-export-tpl-desc">{{ tpl.description }}</span>
+                </span>
+              </button>
+            </div>
+
+            <p v-if="exportError" class="sa-export-error" role="alert">{{ exportError }}</p>
+
+            <div class="sa-export-foot">
+              <button
+                type="button"
+                class="sa-export-action is-primary"
+                :disabled="Boolean(exportingFormat)"
+                @click="runExport('pptx')"
+              >
+                <span v-if="exportingFormat === 'pptx'" class="sa-export-spinner is-light" aria-hidden="true" />
+                <span>{{ exportingFormat === 'pptx' ? 'Building PPTX…' : 'PowerPoint (.pptx)' }}</span>
+              </button>
+              <button
+                type="button"
+                class="sa-export-action"
+                :disabled="Boolean(exportingFormat)"
+                @click="runExport('pdf')"
+              >
+                <span v-if="exportingFormat === 'pdf'" class="sa-export-spinner" aria-hidden="true" />
+                <span>{{ exportingFormat === 'pdf' ? 'Building PDF…' : 'PDF (.pdf)' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="sa-snap-btn sa-snap-close"
+          :aria-label="$t('sa.home.location.clear')"
+          @click="$emit('clear')"
+        >
+          &times;
+        </button>
+      </div>
+    </header>
+
+    <p v-if="error" class="sa-snap-error" role="status">{{ error }}</p>
+
+    <div class="sa-snap-takeaway-wrap">
+      <p v-if="takeawayText" class="sa-snap-takeaway">{{ takeawayText }}</p>
+      <div v-else-if="loading" class="sa-snap-takeaway-skel" aria-busy="true">
+        <span class="sa-skel sa-skel-line-1" />
+        <span class="sa-skel sa-skel-line-2" />
+      </div>
+    </div>
+
+    <div class="sa-snap-main">
+      <div class="sa-snap-visual">
+        <SaNeighborhood3d
+          ref="nb3d"
+          :center="centerPoint"
+          :label="location.label"
+          :lens="currentLens"
+          :highlight="effectiveHighlight"
+          :radiusM="400"
+          :catalogBaseUrl="catalogBaseUrl"
+          :bytesByKey="bytesByKey"
+          :briefingCoverage="briefing?.coverage || ''"
+          @lens-change="onLensChange"
+          @ready="onModelReady"
+        />
+      </div>
+
+      <div class="sa-snap-land">
+        <h3 class="sa-band-title">{{ $t('sa.home.location.bands.land') }}</h3>
+
+        <div v-if="showLandSkeleton" class="sa-land-skel" aria-busy="true">
+          <span v-for="n in 3" :key="n" class="sa-skel sa-skel-meter" />
+          <span class="sa-skel sa-skel-zoning" />
+        </div>
+
+        <template v-else>
+          <div class="sa-meters-group">
+            <SaRiskMeter
+              label="Flood"
+              :level="floodInfo.level"
+              :word="floodInfo.word"
+              :code="floodInfo.code"
+              :meaning="floodInfo.meaning"
+              :extraNote="floodInfo.insurance"
+              :linkData="entryMap.get('fema-nfhl-flood-zones')?.link || null"
+              :linkTitle="entryMap.get('fema-nfhl-flood-zones')?.title || 'FEMA flood hazard zones'"
+              :mapState="mapState"
+              :clickableLens="true"
+              @select-lens="activateFloodLens"
+            />
+            <SaRiskMeter
+              label="Storm surge"
+              :level="stormSurgeInfo.level"
+              :word="stormSurgeInfo.word"
+              :code="stormSurgeInfo.short"
+              :meaning="stormSurgeInfo.meaning"
+              :linkData="entryMap.get('noaa-slr-inundation')?.link || entryMap.get('noaa-slosh-storm-surge')?.link || null"
+              :linkTitle="entryMap.get('noaa-slr-inundation')?.title || 'Coastal inundation & storm surge'"
+              :mapState="mapState"
+            />
+            <SaRiskMeter
+              label="Soil & clay"
+              :level="soilInfo.level"
+              :word="soilInfo.word"
+              :code="soilInfo.displayName || soilInfo.short"
+              :meaning="soilInfo.meaning"
+              :extraNote="soilExtraNote"
+              :linkData="entryMap.get('usda-ssurgo-soils')?.link || null"
+              :linkTitle="entryMap.get('usda-ssurgo-soils')?.title || 'USDA soil survey'"
+              :mapState="mapState"
+            />
+          </div>
+
+          <SaZoningSummary
+            v-if="briefing?.zoning?.zoning"
+            :parsed="parsedZoning"
+            :rawCode="briefing.zoning.zoning"
+            :fallbackMeaning="briefing.zoning.baseDescription || briefing.zoning.specDistrictDescription || ''"
+            :entry="zoningEntry"
+            :mapState="mapState"
+          />
+        </template>
+      </div>
+    </div>
+
+    <div v-if="civicRows.length > 0" class="sa-snap-band">
+      <div class="sa-civic-desktop">
+        <h3 class="sa-band-title">{{ $t('sa.home.location.bands.civic') }}</h3>
+        <SaCivicList :rows="civicRows" :mapState="mapState" />
+      </div>
+
+      <details class="sa-civic-mobile">
+        <summary class="sa-band-summary">
+          {{ $t('sa.home.location.bands.civic') }} ({{ civicRows.length }})
+        </summary>
+        <SaCivicList :rows="civicRows" :mapState="mapState" />
+      </details>
+    </div>
+
+    <div v-if="showActivityBand" class="sa-snap-band">
+      <h3 class="sa-band-title">{{ $t('sa.home.location.bands.activity') }}</h3>
+
+      <p v-if="isSuburbanCoverage && !hasAnyActivity" class="sa-snap-suburban-note">
+        {{ $t('sa.home.location.cityOnly', { city: suburbanCityName }) }}
+      </p>
+
+      <div v-else-if="showActivitySkeleton" class="sa-activity-grid" aria-busy="true">
+        <div v-for="n in 3" :key="n" class="sa-activity-skel">
+          <span class="sa-skel sa-skel-bar-head" />
+          <span class="sa-skel sa-skel-bar-row" />
+          <span class="sa-skel sa-skel-bar-row" />
+          <span class="sa-skel sa-skel-bar-row" />
+        </div>
+      </div>
+
+      <div v-else class="sa-activity-grid">
+        <SaCategoryBars
+          v-if="policeBars"
+          title="Police calls"
+          :windowLabel="policeBars.windowLabel"
+          :total="policeBars.total"
+          :items="policeBars.items"
+          :other="policeBars.other"
+          kind="police"
+          :activeCategory="pinnedHighlight?.kind === 'police' ? pinnedHighlight.category : null"
+          :entry="entryMap.get('cameron-fire-ems-stations') || null"
+          :mapState="mapState"
+          @highlight="onBarHover"
+          @pin-highlight="onBarPin"
+        />
+        <SaCategoryBars
+          v-if="calls311Bars"
+          title="311 requests"
+          :windowLabel="calls311Bars.windowLabel"
+          :total="calls311Bars.total"
+          :items="calls311Bars.items"
+          :other="calls311Bars.other"
+          kind="311"
+          :activeCategory="pinnedHighlight?.kind === '311' ? pinnedHighlight.category : null"
+          :entry="entryMap.get('rgvmpo-collisions-severity') || null"
+          :mapState="mapState"
+          @highlight="onBarHover"
+          @pin-highlight="onBarPin"
+        />
+        <SaCategoryBars
+          v-if="permitsBars"
+          title="Building permits"
+          :windowLabel="permitsBars.windowLabel"
+          :total="permitsBars.total"
+          :totalDetail="permitsBars.valuationLabel"
+          :items="permitsBars.items"
+          :other="permitsBars.other"
+          kind="permits"
+          :activeCategory="pinnedHighlight?.kind === 'permits' ? pinnedHighlight.category : null"
+          :entry="entryMap.get('cob-building-permits') || null"
+          :mapState="mapState"
+          @highlight="onBarHover"
+          @pin-highlight="onBarPin"
+        />
+      </div>
+    </div>
+
+    <SaSnapshotSources
+      :location="location"
+      :briefing="briefing"
+      :entries="entries"
+    />
+  </section>
+</template>
+
+<script>
+import { defineComponent } from 'vue';
+import BIconCheck2 from '~icons/bi/check2';
+import BIconChevronDown from '~icons/bi/chevron-down';
+import BIconDownload from '~icons/bi/download';
+import BIconLink45deg from '~icons/bi/link-45deg';
+import homeConfig from '../../config/home.config';
+import { buildBytesByKey } from '../utils/saNeighborhood3d';
+import {
+  buildTakeaway,
+  callTypePlain,
+  floodPlain,
+  humanCase,
+  soilPlain,
+  stationPlain,
+  stormSurgePlain,
+  zoningPlain
+} from '../utils/saPlainLanguage';
+import { DEFAULT_REPORT_TEMPLATE, REPORT_TEMPLATES } from '../utils/saReportMeta';
+import SaCategoryBars from './SaCategoryBars.vue';
+import SaCivicList from './SaCivicList.vue';
+import SaNeighborhood3d from './SaNeighborhood3d.vue';
+import SaRiskMeter from './SaRiskMeter.vue';
+import SaSnapshotSources from './SaSnapshotSources.vue';
+import SaZoningSummary from './SaZoningSummary.vue';
+import StacLink from './StacLink.vue';
+
+const CAMERON_MEDIAN_INCOME = 49515;
+const INCOME_SCALE_MAX = 150000;
+
+function formatMoney(amount) {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return '';
+  }
+  if (amount >= 1e9) {
+    return `$${(amount / 1e9).toFixed(1)}B valuation`;
+  }
+  if (amount >= 1e6) {
+    return `$${(amount / 1e6).toFixed(1)}M valuation`;
+  }
+  if (amount >= 1e3) {
+    return `$${Math.round(amount / 1e3).toLocaleString()}K valuation`;
+  }
+  return `$${Math.round(amount).toLocaleString()} valuation`;
+}
+
+export default defineComponent({
+  name: 'SaLocationBriefing',
+  components: {
+    BIconCheck2,
+    BIconChevronDown,
+    BIconDownload,
+    BIconLink45deg,
+    SaCategoryBars,
+    SaCivicList,
+    SaNeighborhood3d,
+    SaRiskMeter,
+    SaSnapshotSources,
+    SaZoningSummary,
+    StacLink
+  },
+  props: {
+    location: {
+      type: Object,
+      required: true
+    },
+    briefing: {
+      type: Object,
+      default: null
+    },
+    loading: {
+      type: Boolean,
+      default: false
+    },
+    error: {
+      type: String,
+      default: ''
+    },
+    entries: {
+      type: Array,
+      default: () => []
+    },
+    mapState: {
+      type: Object,
+      default: null
+    },
+    catalogBaseUrl: {
+      type: String,
+      default: homeConfig.catalogBaseUrl
+    },
+    lens: {
+      type: String,
+      default: 'neighborhood'
+    },
+    shareUrl: {
+      type: String,
+      default: ''
+    }
+  },
+  emits: ['clear', 'lensChange'],
+  data() {
+    return {
+      currentLens: this.lens || 'neighborhood',
+      hoverHighlight: null,
+      pinnedHighlight: null,
+      nb3dReady: null,
+      copiedLink: false,
+      exportMenuOpen: false,
+      selectedTemplate: DEFAULT_REPORT_TEMPLATE,
+      exportingFormat: '',
+      exportError: '',
+      reportTemplates: REPORT_TEMPLATES
+    };
+  },
+  computed: {
+    centerPoint() {
+      return {
+        lat: Number(this.location?.lat),
+        lon: Number(this.location?.lon)
+      };
+    },
+    entryMap() {
+      const map = new Map();
+      for (const entry of this.entries || []) {
+        if (entry?.id) {
+          map.set(entry.id, entry);
+        }
+      }
+      return map;
+    },
+    bytesByKey() {
+      return buildBytesByKey(this.entries);
+    },
+    zoningEntry() {
+      const city = String(this.briefing?.zoning?.municipality || '').toLowerCase();
+      if (city.includes('harlingen')) {
+        return this.entryMap.get('harlingen-zoning') || null;
+      }
+      if (city.includes('padre')) {
+        return this.entryMap.get('spi-zoning') || null;
+      }
+      if (city.includes('feria')) {
+        return this.entryMap.get('la-feria-zoning') || null;
+      }
+      return this.entryMap.get('cob-zoning-districts') || null;
+    },
+    statusText() {
+      return this.loading
+        ? this.$t('sa.home.location.checking')
+        : this.$t('sa.home.location.ready');
+    },
+    effectiveHighlight() {
+      return this.hoverHighlight || this.pinnedHighlight || null;
+    },
+    metaSegments() {
+      const b = this.briefing;
+      if (!b) {
+        return [];
+      }
+      const segs = [];
+      if (b.municipality) {
+        const entry = this.entryMap.get('cameron-cities-2026') || null;
+        segs.push({
+          key: 'muni',
+          text: humanCase(b.municipality),
+          entry,
+          spatial: Boolean(entry?.spatial)
+        });
+      }
+      if (b.zip) {
+        const entry = this.entryMap.get('census-tiger-cameron-zctas') || null;
+        segs.push({
+          key: 'zip',
+          text: `ZIP ${b.zip}`,
+          entry,
+          spatial: Boolean(entry?.spatial)
+        });
+      }
+      const pct = b.commissionerPrecinct || b.councilDistrict;
+      if (pct) {
+        const entry = this.entryMap.get('cameron-commissioner-precincts') || null;
+        const rep = pct.name ? ` (${humanCase(pct.name)})` : '';
+        segs.push({
+          key: 'dist',
+          text: `Precinct ${pct.number}${rep}`,
+          entry,
+          spatial: Boolean(entry?.spatial)
+        });
+      }
+      if (b.schoolDistrict?.name) {
+        const entry = this.entryMap.get('tea-cameron-school-districts-2026') || null;
+        segs.push({
+          key: 'school',
+          text: humanCase(b.schoolDistrict.name),
+          entry,
+          spatial: Boolean(entry?.spatial)
+        });
+      }
+      return segs;
+    },
+    takeawayText() {
+      if (!this.briefing || (this.briefing.stage || 0) < 1) {
+        return '';
+      }
+      return buildTakeaway(this.briefing, this.nb3dReady);
+    },
+    showLandSkeleton() {
+      return this.loading && (!this.briefing || (this.briefing.stage || 0) < 1);
+    },
+    floodInfo() {
+      const f = this.briefing?.floodZone;
+      return f ? floodPlain(f.zone, f.subtype, f.highRisk ? 'T' : '') : floodPlain('');
+    },
+    stormSurgeInfo() {
+      return stormSurgePlain(this.briefing?.stormSurge || this.briefing?.aquiferZone || '');
+    },
+    soilInfo() {
+      const s = this.briefing?.soilType;
+      return s
+        ? soilPlain({ name: s.name, hydroGroup: s.hydroGroup, drainage: s.drainage, lep: s.lep })
+        : soilPlain(null);
+    },
+    soilExtraNote() {
+      const parts = [this.soilInfo.drainageMeaning, this.soilInfo.hydroMeaning, this.soilInfo.slope].filter(Boolean);
+      return parts.join(' · ');
+    },
+    parsedZoning() {
+      const z = this.briefing?.zoning;
+      if (!z?.zoning) {
+        return null;
+      }
+      return zoningPlain(z.zoning, {
+        baseDescription: z.baseDescription || '',
+        specDistrict: z.specDistrict || '',
+        municipality: z.municipality || ''
+      });
+    },
+    civicRows() {
+      const b = this.briefing;
+      if (!b || (b.stage || 0) < 1) {
+        return [];
+      }
+      const rows = [];
+      const add = (key, datasetId, label, value, detail = '', extra = {}) => {
+        if (!value) {
+          return;
+        }
+        const entry = datasetId ? (this.entryMap.get(datasetId) || null) : null;
+        rows.push({
+          key,
+          label,
+          value,
+          detail,
+          entry,
+          spatial: Boolean(entry?.spatial),
+          ...extra
+        });
+      };
+
+      if (b.municipality) {
+        add('muni', 'cameron-cities-2026', 'Jurisdiction', humanCase(b.municipality));
+      }
+      else {
+        add('muni', 'cameron-cities-2026', 'Jurisdiction', 'Unincorporated Cameron County');
+      }
+      if (b.colonia?.name) {
+        add('colonia', 'tx-oag-colonias-2020', 'Colonia', humanCase(b.colonia.name), b.colonia.classification || '');
+      }
+      if (b.nearestFireStation?.name) {
+        add('fire', 'cameron-fire-ems-stations', 'Nearest fire stn.', stationPlain(b.nearestFireStation.name), `${b.nearestFireStation.miles} mi`);
+      }
+      if (b.nearestHospital?.name) {
+        add('hospital', 'cameron-hospitals', 'Nearest hospital', humanCase(b.nearestHospital.name), `${b.nearestHospital.miles} mi`);
+      }
+      if (b.nearbyCrashes?.total > 0) {
+        add('crashes', 'rgvmpo-collisions-severity', 'Injury/fatal crashes (1 mi)', `${b.nearbyCrashes.total.toLocaleString()} recorded`);
+      }
+      if (b.equityTract?.name) {
+        const tractNum = b.equityTract.name.replace(/^census\s+tract\s+/i, '');
+        const inc = Number(b.equityTract.medianIncome);
+        const incomeScale = Number.isFinite(inc) && inc > 0
+          ? {
+            dotPct: Math.max(2, Math.min(98, Math.round((inc / INCOME_SCALE_MAX) * 100))),
+            medianPct: Math.round((CAMERON_MEDIAN_INCOME / INCOME_SCALE_MAX) * 100),
+            medianLabel: '$50k',
+            title: `Tract median $${Math.round(inc).toLocaleString()} vs Cameron County median $49,515`
+          }
+          : null;
+        add(
+          'tract',
+          'census-acs5-cameron-2024',
+          `Census tract ${tractNum}`,
+          Number.isFinite(inc) && inc > 0 ? `Median income $${Math.round(inc).toLocaleString()}` : `Tract ${tractNum}`,
+          '',
+          { incomeScale }
+        );
+      }
+      return rows;
+    },
+    isSuburbanCoverage() {
+      return (this.briefing?.coverage || this.nb3dReady?.coverage) === 'suburban';
+    },
+    suburbanCityName() {
+      if (this.briefing?.municipality) {
+        return humanCase(this.briefing.municipality);
+      }
+      const sub = this.location?.subtitle || '';
+      if (sub) {
+        return sub.split(',')[0].trim();
+      }
+      return this.location?.label || 'this community';
+    },
+    policeBars() {
+      const p = this.briefing?.recentPoliceCalls;
+      if (!p || !p.total) {
+        return null;
+      }
+      return {
+        total: p.total,
+        windowLabel: p.windowLabel || this.$t('sa.home.location.window7d'),
+        items: (p.items || []).map(it => ({
+          label: callTypePlain(it.label),
+          rawLabel: it.label,
+          n: it.n
+        })),
+        other: p.other || 0
+      };
+    },
+    calls311Bars() {
+      const c = this.briefing?.nearby311;
+      if (!c || !c.total) {
+        return null;
+      }
+      return {
+        total: c.total,
+        windowLabel: c.windowLabel || this.$t('sa.home.location.window12m'),
+        items: (c.items || []).map(it => ({
+          label: callTypePlain(it.label),
+          rawLabel: it.label,
+          n: it.n
+        })),
+        other: c.other || 0
+      };
+    },
+    permitsBars() {
+      const p = this.briefing?.nearbyPermits;
+      if (!p || !p.total) {
+        return null;
+      }
+      return {
+        total: p.total,
+        windowLabel: p.windowLabel || this.$t('sa.home.location.window12m'),
+        valuationLabel: formatMoney(p.valuation),
+        items: (p.items || []).map(it => ({
+          label: callTypePlain(it.label),
+          rawLabel: it.label,
+          n: it.n
+        })),
+        other: p.other || 0
+      };
+    },
+    hasAnyActivity() {
+      return Boolean(this.policeBars || this.calls311Bars || this.permitsBars);
+    },
+    showActivitySkeleton() {
+      return this.loading && !this.hasAnyActivity && !this.isSuburbanCoverage;
+    },
+    showActivityBand() {
+      return this.showActivitySkeleton || this.hasAnyActivity || this.isSuburbanCoverage;
+    }
+  },
+  watch: {
+    lens(nextLens) {
+      const normalized = nextLens || 'neighborhood';
+      if (normalized !== this.currentLens) {
+        this.currentLens = normalized;
+        if (normalized !== 'activity') {
+          this.pinnedHighlight = null;
+          this.hoverHighlight = null;
+        }
+      }
+    },
+    location() {
+      this.currentLens = this.lens || 'neighborhood';
+      this.hoverHighlight = null;
+      this.pinnedHighlight = null;
+      this.nb3dReady = null;
+      this.copiedLink = false;
+      this.closeExportMenu();
+    }
+  },
+  beforeUnmount() {
+    clearTimeout(this._copyTimer);
+    this.detachExportListeners();
+  },
+  methods: {
+    setLens(nextLens) {
+      this.currentLens = nextLens;
+      this.$emit('lensChange', nextLens);
+      if (nextLens !== 'activity') {
+        this.pinnedHighlight = null;
+        this.hoverHighlight = null;
+      }
+    },
+    onLensChange(nextLens) {
+      this.setLens(nextLens);
+    },
+    activateFloodLens() {
+      this.setLens(this.currentLens === 'flood' ? 'neighborhood' : 'flood');
+    },
+    onBarHover(payload) {
+      this.hoverHighlight = payload;
+      if (payload && this.currentLens !== 'activity') {
+        this.setLens('activity');
+      }
+    },
+    onBarPin(payload) {
+      if (
+        this.pinnedHighlight
+        && this.pinnedHighlight.kind === payload.kind
+        && this.pinnedHighlight.category === payload.category
+      ) {
+        this.pinnedHighlight = null;
+      }
+      else {
+        this.pinnedHighlight = payload;
+        this.setLens('activity');
+      }
+    },
+    onModelReady(payload) {
+      this.nb3dReady = payload;
+    },
+    async copyShareLink() {
+      if (typeof window === 'undefined') {
+        return;
+      }
+      const targetUrl = this.shareUrl || window.location.href;
+      let copied = false;
+      try {
+        if (navigator?.clipboard?.writeText) {
+          await navigator.clipboard.writeText(targetUrl);
+          copied = true;
+        }
+      }
+      catch {
+        copied = false;
+      }
+      if (!copied && typeof document !== 'undefined') {
+        try {
+          const area = document.createElement('textarea');
+          area.value = targetUrl;
+          area.setAttribute('readonly', '');
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(area);
+        }
+        catch {
+          copied = false;
+        }
+      }
+      if (copied) {
+        this.copiedLink = true;
+        clearTimeout(this._copyTimer);
+        this._copyTimer = setTimeout(() => {
+          this.copiedLink = false;
+        }, 2000);
+      }
+    },
+    toggleExportMenu() {
+      if (this.exportMenuOpen) {
+        this.closeExportMenu();
+      }
+      else {
+        this.exportError = '';
+        this.exportMenuOpen = true;
+        this.attachExportListeners();
+      }
+    },
+    closeExportMenu() {
+      this.exportMenuOpen = false;
+      this.exportError = '';
+      this.detachExportListeners();
+    },
+    attachExportListeners() {
+      if (typeof document === 'undefined') {
+        return;
+      }
+      this.detachExportListeners();
+      this._onDocPointerDown = event => {
+        const wrap = this.$refs.exportWrap;
+        if (wrap && !wrap.contains(event.target)) {
+          this.closeExportMenu();
+        }
+      };
+      this._onDocKeyDown = event => {
+        if (event.key === 'Escape') {
+          this.closeExportMenu();
+        }
+      };
+      document.addEventListener('pointerdown', this._onDocPointerDown);
+      document.addEventListener('keydown', this._onDocKeyDown);
+    },
+    detachExportListeners() {
+      if (typeof document === 'undefined') {
+        return;
+      }
+      if (this._onDocPointerDown) {
+        document.removeEventListener('pointerdown', this._onDocPointerDown);
+        this._onDocPointerDown = null;
+      }
+      if (this._onDocKeyDown) {
+        document.removeEventListener('keydown', this._onDocKeyDown);
+        this._onDocKeyDown = null;
+      }
+    },
+    async runExport(format) {
+      if (this.exportingFormat) {
+        return;
+      }
+      this.exportingFormat = format;
+      this.exportError = '';
+      try {
+        const { exportBriefingPdf, exportBriefingPptx } = await import('../utils/saReportExport');
+        const opts = {
+          location: this.location,
+          briefing: this.briefing,
+          nb3dReady: this.nb3dReady,
+          nb3dSource: this.$refs.nb3d || null,
+          entries: this.entries,
+          shareUrl: this.shareUrl,
+          lens: this.currentLens,
+          templateId: this.selectedTemplate,
+          catalogBaseUrl: this.catalogBaseUrl
+        };
+        if (format === 'pdf') {
+          await exportBriefingPdf(opts);
+        }
+        else {
+          await exportBriefingPptx(opts);
+        }
+        this.closeExportMenu();
+      }
+      catch (err) {
+        console.warn('Report export failed:', err);
+        this.exportError = 'Could not generate report right now. Please try again.';
+      }
+      finally {
+        this.exportingFormat = '';
+      }
+    }
+  }
+});
+</script>
+
+<style lang="scss">
+@import 'bootstrap/scss/mixins';
+@import "../theme/variables.scss";
+
+.sa-snapshot {
+  margin: 0 0 1.75rem;
+  padding: 1.35rem 1.5rem 1.25rem;
+  border-radius: $sa-radius-lg;
+  background-color: $sa-paper;
+  border: 1px solid $sa-line;
+
+  @include media-breakpoint-down(sm) {
+    padding: 1rem 1rem 1rem;
+  }
+}
+
+.sa-snap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.sa-snap-ident {
+  min-width: 0;
+  flex: 1 1 20rem;
+}
+
+#stac-browser .sa-snap-place {
+  margin: 0;
+  color: $sa-ink;
+  font-family: $sa-font-display;
+  font-size: $sa-place-size;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.sa-snap-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.45rem;
+  margin: 0.35rem 0 0;
+  color: $sa-muted;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.sa-snap-sep {
+  color: $sa-line-strong;
+}
+
+.sa-snap-meta-link {
+  color: $sa-ink-soft;
+  text-decoration: none;
+
+  &:hover {
+    color: $sa-teal-dark;
+    text-decoration: underline;
+  }
+}
+
+.sa-snap-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.sa-snap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  height: 32px;
+  padding: 0 0.7rem;
+  border: 1px solid $sa-line;
+  border-radius: $sa-radius;
+  background-color: $sa-paper;
+  color: $sa-ink-soft;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color $sa-dur-quick $sa-ease-ui,
+    border-color $sa-dur-quick $sa-ease-ui,
+    color $sa-dur-quick $sa-ease-ui;
+
+  &:hover {
+    background-color: $sa-canvas;
+    color: $sa-ink;
+  }
+
+  &.is-copied {
+    border-color: rgba($sa-teal, 0.4);
+    background-color: $sa-teal-tint;
+    color: $sa-teal-dark;
+  }
+}
+
+.sa-snap-btn-icon {
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
+.sa-snap-close {
+  width: 32px;
+  padding: 0;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.sa-export-wrap {
+  position: relative;
+}
+
+.sa-snap-export {
+  &.is-open {
+    border-color: rgba($sa-clay, 0.45);
+    background-color: $sa-canvas;
+    color: $sa-ink;
+  }
+
+  &.is-busy {
+    cursor: progress;
+    opacity: 0.85;
+  }
+}
+
+.sa-export-caret {
+  font-size: 0.72rem;
+  color: $sa-muted;
+  transition: transform $sa-dur-quick $sa-ease-ui;
+
+  &.is-open {
+    transform: rotate(180deg);
+  }
+}
+
+.sa-export-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid $sa-line;
+  border-top-color: $sa-clay;
+  border-radius: 50%;
+  animation: sa-export-spin 0.75s linear infinite;
+  flex-shrink: 0;
+
+  &.is-light {
+    border-color: rgba($sa-paper, 0.35);
+    border-top-color: $sa-paper;
+  }
+}
+
+@keyframes sa-export-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sa-export-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: 332px;
+  max-width: calc(100vw - 24px);
+  padding: 0.75rem;
+  border-radius: $sa-radius-lg;
+  background-color: $sa-paper;
+  border: 1px solid $sa-line;
+  box-shadow: $sa-shadow-menu;
+
+  @include media-breakpoint-down(sm) {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+    max-height: 82vh;
+    overflow-y: auto;
+  }
+}
+
+.sa-export-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.15rem 0.5rem;
+  border-bottom: 1px solid $sa-line;
+}
+
+.sa-export-title {
+  color: $sa-ink;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.sa-export-sub {
+  color: $sa-muted;
+  font-size: 0.73rem;
+}
+
+.sa-export-templates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.55rem 0 0.65rem;
+}
+
+.sa-export-tpl {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: $sa-radius;
+  background-color: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color $sa-dur-quick $sa-ease-ui,
+    border-color $sa-dur-quick $sa-ease-ui;
+
+  &:hover:not(:disabled) {
+    background-color: $sa-canvas;
+  }
+
+  &.is-selected {
+    border-color: rgba($sa-clay, 0.45);
+    background-color: $sa-clay-tint;
+
+    .sa-export-radio {
+      border-color: $sa-clay;
+      box-shadow: inset 0 0 0 3px $sa-clay;
+    }
+
+    .sa-export-tpl-name {
+      color: $sa-clay-dark;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.sa-export-radio {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border-radius: $sa-radius-pill;
+  border: 1.5px solid $sa-line-strong;
+  background-color: $sa-paper;
+  flex-shrink: 0;
+}
+
+.sa-export-tpl-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.sa-export-tpl-name {
+  color: $sa-ink;
+  font-size: 0.81rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.sa-export-tpl-desc {
+  color: $sa-muted;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.sa-export-error {
+  margin: 0 0 0.55rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: $sa-radius-sm;
+  background-color: $sa-clay-tint;
+  color: $sa-clay-dark;
+  font-size: 0.75rem;
+}
+
+.sa-export-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid $sa-line;
+}
+
+.sa-export-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 34px;
+  padding: 0 0.55rem;
+  border: 1px solid $sa-line;
+  border-radius: $sa-radius;
+  background-color: $sa-paper;
+  color: $sa-ink;
+  font-size: 0.77rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color $sa-dur-quick $sa-ease-ui,
+    border-color $sa-dur-quick $sa-ease-ui,
+    color $sa-dur-quick $sa-ease-ui;
+
+  &:hover:not(:disabled) {
+    background-color: $sa-canvas;
+    border-color: $sa-line-strong;
+  }
+
+  &.is-primary {
+    border-color: $sa-clay-dark;
+    background-color: $sa-clay;
+    color: $sa-paper;
+
+    &:hover:not(:disabled) {
+      background-color: $sa-clay-dark;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.sa-snap-error {
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: $sa-radius;
+  background-color: $sa-clay-tint;
+  color: $sa-clay-dark;
+  font-size: 0.84rem;
+}
+
+.sa-snap-takeaway-wrap {
+  margin: 0.9rem 0 1.25rem;
+  min-height: 2.2rem;
+}
+
+.sa-snap-takeaway {
+  margin: 0;
+  max-width: 68ch;
+  color: $sa-ink-soft;
+  font-family: $sa-font-display;
+  font-size: $sa-takeaway-size;
+  font-weight: 400;
+  line-height: 1.42;
+}
+
+.sa-snap-main {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid $sa-line;
+
+  @include media-breakpoint-down(lg) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+.sa-snap-visual,
+.sa-snap-land {
+  min-width: 0;
+}
+
+#stac-browser .sa-band-title {
+  margin: 0 0 0.65rem;
+  color: $sa-muted;
+  font-family: $sa-font-sans;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+}
+
+.sa-snap-band {
+  margin-top: 1.35rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid $sa-line;
+}
+
+.sa-civic-mobile {
+  display: none;
+}
+
+@include media-breakpoint-down(md) {
+  .sa-civic-desktop {
+    display: none;
+  }
+
+  .sa-civic-mobile {
+    display: block;
+  }
+
+  .sa-band-summary {
+    cursor: pointer;
+    color: $sa-ink;
+    font-size: 0.88rem;
+    font-weight: 600;
+    list-style: none;
+    padding: 0.15rem 0;
+
+    &::before {
+      content: "▸ ";
+      color: $sa-muted;
+    }
+  }
+
+  .sa-civic-mobile[open] .sa-band-summary {
+    margin-bottom: 0.5rem;
+
+    &::before {
+      content: "▾ ";
+    }
+  }
+}
+
+.sa-snap-suburban-note {
+  margin: 0;
+  color: $sa-muted;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.sa-activity-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+
+  @include media-breakpoint-down(md) {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 1rem;
+    padding-bottom: 0.35rem;
+
+    > * {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+    }
+  }
+}
+
+// Mirror-shaped skeletons (only place shimmer gradient appears)
+.sa-skel {
+  display: block;
+  border-radius: 4px;
+  background: linear-gradient(90deg, $sa-sand 25%, $sa-canvas 50%, $sa-sand 75%);
+  background-size: 200% 100%;
+  animation: sa-shimmer 1.4s ease-in-out infinite;
+}
+
+.sa-snap-takeaway-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.sa-skel-line-1 {
+  width: 82%;
+  height: 18px;
+}
+
+.sa-skel-line-2 {
+  width: 54%;
+  height: 18px;
+}
+
+.sa-land-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sa-skel-meter {
+  width: 100%;
+  height: 36px;
+}
+
+.sa-skel-zoning {
+  width: 100%;
+  height: 76px;
+  margin-top: 0.35rem;
+}
+
+.sa-activity-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.sa-skel-bar-head {
+  width: 55%;
+  height: 28px;
+}
+
+.sa-skel-bar-row {
+  width: 100%;
+  height: 14px;
+}
+
+@keyframes sa-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+</style>
