@@ -1,7 +1,7 @@
 // Live 1 km 3D pixel-art neighborhood engine:
 // - Parallel HTTP/2 range reads via hyparquet against live Source Coop GeoParquets
-//   (Overture buildings, city parcels, CSB 311 requests, SLMPD crime incidents)
-// - z14 PMTiles MVT decoding for pre-clipped city floodplain, Overture water, and city parks
+//   (Overture buildings, city parcels, Overture water, CSB 311 requests, SLMPD crime incidents)
+// - z14 PMTiles MVT decoding for pre-clipped city floodplain and city parks
 // - Zero-dep WKB decode + even-odd scanline polygon voxelizer onto a fixed 160x160 grid
 // - Adaptive 0.8 / 1.0 / 1.2 km window from built coverage, <1ms lens switching,
 //   activity column binning, and municipal/county coverage detection.
@@ -29,6 +29,10 @@ export const NB_PATHS = {
   buildings: 'urban-development-and-planning/overture-buildings/overture-buildings.parquet',
   parcels: 'urban-development-and-planning/parcels/parcels.parquet',
   flood: 'environment/floodplain/floodplain.parquet',
+  // Unlike every other PMTiles-backed layer here, the mirror's overture-water collection
+  // does not publish a local .pmtiles sibling (its STAC `pmtiles` link instead points at
+  // Overture's own externally-versioned global tile build) -- so this layer is read from
+  // its GeoParquet only, same as buildings/parcels.
   water: 'environment/overture-water/overture-water.parquet',
   parks: 'leisure-and-culture/parks/parks.parquet',
   calls311: 'government/csb-311-requests/csb-311-requests.parquet',
@@ -77,11 +81,15 @@ export function buildBytesByKey(entries) {
   return out;
 }
 
-function resolveBytesByKey(base, bytesByKey) {
+// bytesByKey falls back to whatever catalog groups are cached under the 314maps root
+// catalog base (saCatalogIndex's own default -- the catalog/STAC base, used only to look
+// up byte-length hints for initial-fetch sizing). This is independent of NB_BASE, the
+// mirror base the parquet/pmtiles URLs below always resolve against.
+function resolveBytesByKey(bytesByKey) {
   if (bytesByKey && Object.keys(bytesByKey).length > 0) {
     return bytesByKey;
   }
-  const groups = getCachedCatalogGroups(base);
+  const groups = getCachedCatalogGroups();
   if (Array.isArray(groups) && groups.length > 0) {
     const entries = groups.flatMap(g => g?.entries || []);
     return buildBytesByKey(entries);
@@ -369,7 +377,7 @@ const pmCache = new Map();
 const fullTableCache = new Map();
 const sharedLayerCache = new Map();
 const MAX_SHARED_CACHE = 32;
-let prefetchedBases = new Set();
+let footersPrefetched = false;
 
 function statNum(v) {
   if (typeof v === 'number') return v;
@@ -558,15 +566,13 @@ const SHARED_LAYER_COLS = {
 export { SHARED_LAYER_COLS };
 
 export function querySharedNeighborhoodParquet(key, lon, lat, {
-  catalogBaseUrl = NB_BASE,
   bytesByKey = null,
   urlOverride = null,
   byteLengthOverride = null,
   signal = null
 } = {}) {
-  const base = String(catalogBaseUrl || NB_BASE).replace(/\/+$/, '');
-  const resolvedBytes = resolveBytesByKey(base, bytesByKey);
-  const url = urlOverride || `${base}/${NB_PATHS[key]}`;
+  const resolvedBytes = resolveBytesByKey(bytesByKey);
+  const url = urlOverride || `${NB_BASE}/${NB_PATHS[key]}`;
   const byteLength = byteLengthOverride ?? resolvedBytes[key];
 
   const cacheKey = `${url}|${Number(lon).toFixed(5)},${Number(lat).toFixed(5)}`;
@@ -681,24 +687,24 @@ export async function queryPMTilesBBox(url, box, { zoom = 14, signal = null } = 
 }
 
 /**
- * Prefetches the 6 Parquet footers and 3 PMTiles headers on search box focus or idle
+ * Prefetches the 7 Parquet footers and 2 PMTiles headers on search box focus or idle
  * so cold first searches paint at warm speed (~0.8-1.2 s). Safe to call repeatedly.
+ * Always against NB_BASE (the City of St. Louis mirror) -- see AGENTS.md "Data wiring".
  */
-export function prefetchNeighborhoodFooters({ catalogBaseUrl = NB_BASE, bytesByKey = null } = {}) {
-  const base = String(catalogBaseUrl || NB_BASE).replace(/\/+$/, '');
-  if (prefetchedBases.has(base)) {
+export function prefetchNeighborhoodFooters({ bytesByKey = null } = {}) {
+  if (footersPrefetched) {
     return Promise.resolve();
   }
-  prefetchedBases.add(base);
-  const pqUrl = k => `${base}/${NB_PATHS[k]}`;
+  footersPrefetched = true;
+  const pqUrl = k => `${NB_BASE}/${NB_PATHS[k]}`;
   const pmUrl = k => pqUrl(k).replace(/\.parquet$/, '.pmtiles');
-  const bytes = resolveBytesByKey(base, bytesByKey);
+  const bytes = resolveBytesByKey(bytesByKey);
 
   const jobs = [
-    ...['buildings', 'parcels', 'calls311', 'crime'].map(k =>
+    ...['buildings', 'parcels', 'calls311', 'crime', 'water'].map(k =>
       openParquet(pqUrl(k), bytes[k]).catch(() => null)
     ),
-    ...['flood', 'water', 'parks'].map(k =>
+    ...['flood', 'parks'].map(k =>
       openPMTiles(pmUrl(k)).getHeader().catch(() => null)
     )
   ];
@@ -710,7 +716,7 @@ export function clearNeighborhoodCache() {
   pmCache.clear();
   fullTableCache.clear();
   sharedLayerCache.clear();
-  prefetchedBases = new Set();
+  footersPrefetched = false;
   globalLru.length = 0;
   globalCacheBytes = 0;
 }
@@ -1088,7 +1094,9 @@ export function voxelizeNeighborhood(rows, opts) {
 
   for (const r of rows.water || []) {
     if (!hasGeom(r)) continue;
-    const name = r.names || r.Name || r.NAME || r.name || (r.subtype ? humanCase(r.subtype) : 'Waterway');
+    // Overture's `names` is a struct ({ primary, common, rules }), not a plain string.
+    const namesPrimary = r.names && typeof r.names === 'object' ? r.names.primary : r.names;
+    const name = namesPrimary || r.Name || r.NAME || r.name || (r.subtype ? humanCase(r.subtype) : 'Waterway');
     const id = features.push({ kind: 'water', name });
     if (r.polys) {
       for (const poly of r.polys) {
@@ -1102,9 +1110,21 @@ export function voxelizeNeighborhood(rows, opts) {
     }
     const widthM = /Mississippi|Missouri/i.test(name) ? 24 : /River|Canal/i.test(name) ? 10 : /Creek|Branch|Stream/i.test(name) ? 6 : 5;
     const rad = Math.max(0.6, widthM / 2 / F.cell);
-    for (const line of geomOf(r)) {
-      F.ringToGrid(line);
-      strokeLine(line, W, H, rad, i => {
+    // The GeoParquet source (no local PMTiles for this layer, see NB_PATHS.water) can decode
+    // to either ring-arrays (Polygon/MultiPolygon water bodies -- the Mississippi near
+    // Soulard is one) or flat coordinate arrays (LineString/MultiLineString streams), so
+    // each WKB part is dispatched by shape rather than assumed to always be a line.
+    for (const part of geomOf(r)) {
+      if (Array.isArray(part)) {
+        for (const ring of part) F.ringToGrid(ring);
+        fillPolygon(part, W, H, i => {
+          ground[i] = ground[i] === G_STREET ? G_BRIDGE : G_WATER;
+          featId[i] = id;
+        });
+        continue;
+      }
+      F.ringToGrid(part);
+      strokeLine(part, W, H, rad, i => {
         ground[i] = ground[i] === G_STREET ? G_BRIDGE : G_WATER;
         featId[i] = id;
       });
@@ -1729,7 +1749,11 @@ function mapRawToVoxelRows(res) {
       wkb: r.geometry
     })),
     flood: res.flood?.rows,
-    water: res.water?.rows,
+    water: res.water?.rows?.map(r => ({
+      names: r.names,
+      subtype: r.subtype,
+      wkb: r.geometry
+    })),
     parks: res.parks?.rows,
     calls311: res.calls311?.rows?.map(pt),
     crime: res.crime?.rows?.map(pt)
@@ -1737,14 +1761,12 @@ function mapRawToVoxelRows(res) {
 }
 
 export function fetchNeighborhoodLayers(lon, lat, {
-  catalogBaseUrl = NB_BASE,
   bytesByKey = null,
   signal = null,
   now = new Date()
 } = {}) {
-  const base = String(catalogBaseUrl || NB_BASE).replace(/\/+$/, '');
-  const bytes = resolveBytesByKey(base, bytesByKey);
-  const pqUrl = k => `${base}/${NB_PATHS[k]}`;
+  const bytes = resolveBytesByKey(bytesByKey);
+  const pqUrl = k => `${NB_BASE}/${NB_PATHS[k]}`;
   const pmUrl = k => pqUrl(k).replace(/\.parquet$/, '.pmtiles');
 
   const proj = projectPoint(lon, lat);
@@ -1785,11 +1807,12 @@ export function fetchNeighborhoodLayers(lon, lat, {
     })
   });
 
-  const sharedOpts = { catalogBaseUrl: base, bytesByKey: bytes, signal };
+  const sharedOpts = { bytesByKey: bytes, signal };
   const tier2 = [
     timed('parcels', queryParquetBBox(pqUrl('parcels'), bytes.parcels, win.g, ['Zoning', 'VacantLot', 'SITEADDR', 'geometry'], { signal })),
     timed('flood', queryPMTilesBBox(pmUrl('flood'), win.g, { signal })),
-    timed('water', queryPMTilesBBox(pmUrl('water'), win.g, { signal })),
+    // No local .pmtiles for this layer (see NB_PATHS.water) -- read the GeoParquet instead.
+    timed('water', queryParquetBBox(pqUrl('water'), bytes.water, win.g, ['names', 'subtype', 'class', 'geometry'], { signal })),
     timed('parks', queryPMTilesBBox(pmUrl('parks'), win.g, { signal })),
     timed('calls311', querySharedNeighborhoodParquet('calls311', lon, lat, sharedOpts).then(sinceFilter('DATETIMEINIT'))),
     timed('crime', querySharedNeighborhoodParquet('crime', lon, lat, sharedOpts).then(sinceFilter('IncidentDate')))
@@ -1806,11 +1829,12 @@ export function fetchNeighborhoodLayers(lon, lat, {
  *
  * Any tier-2 layer that fails is reported in `unavailable` rather than thrown, so the
  * caller hides the affected lens instead of losing the whole diorama.
+ *
+ * Always reads from NB_BASE (the City of St. Louis mirror) -- see AGENTS.md "Data wiring".
  */
 export async function loadNeighborhood3d(center, {
   label = '',
   briefingCoverage = null,
-  catalogBaseUrl = NB_BASE,
   bytesByKey = null,
   landmarks = [],
   signal = null,
@@ -1829,7 +1853,7 @@ export async function loadNeighborhood3d(center, {
   };
   const voxOpts = { lon, lat, projMetric, landmarks };
 
-  const { tier1, tier2 } = fetchNeighborhoodLayers(lon, lat, { catalogBaseUrl, bytesByKey, signal });
+  const { tier1, tier2 } = fetchNeighborhoodLayers(lon, lat, { bytesByKey, signal });
   const [, bRes] = await tier1;
   if (isAborted()) return { aborted: true, scene: null, ready: null, unavailable: {} };
   if (bRes.err) {

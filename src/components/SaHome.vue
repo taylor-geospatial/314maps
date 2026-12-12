@@ -83,7 +83,6 @@
       :error="briefingError"
       :entries="entries"
       :mapState="mapLinkState"
-      :catalogBaseUrl="catalogBaseUrl"
       :lens="activeLens"
       :shareUrl="shareUrl"
       @lens-change="onLensChange"
@@ -587,13 +586,12 @@ export default defineComponent({
           if (typeof mod.locationRelevance === 'function') {
             this.locationRelevanceFn = mod.locationRelevance;
           }
-          mod.warmDuckDB?.(this.catalogBaseUrl);
+          mod.warmDuckDB?.();
         })
         .catch(() => null);
       import('../utils/saNeighborhood3d')
         .then(mod => {
           mod.prefetchNeighborhoodFooters?.({
-            catalogBaseUrl: this.catalogBaseUrl,
             bytesByKey: this.neighborhoodBytesByKey
           });
         })
@@ -748,7 +746,6 @@ export default defineComponent({
           this.locationRelevanceFn = duckdbMod.locationRelevance;
         }
         const result = await duckdbMod.lookupLocation(place, {
-          catalogBaseUrl: this.catalogBaseUrl,
           entries: this.entries,
           signal: controller.signal,
           onStage: stageData => {

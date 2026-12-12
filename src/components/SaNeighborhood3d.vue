@@ -76,7 +76,6 @@ import { defineComponent } from 'vue';
 import '../theme/saVoxel.css';
 import {
   ACTIVITY_COLORS,
-  NB_BASE,
   binActivityPins,
   describeNeighborhoodEntity,
   formatBuildingSelection,
@@ -143,10 +142,6 @@ export default defineComponent({
     compact: {
       type: Boolean,
       default: false
-    },
-    catalogBaseUrl: {
-      type: String,
-      default: NB_BASE
     },
     bytesByKey: {
       type: Object,
@@ -401,7 +396,6 @@ export default defineComponent({
           {
             label: this.label,
             briefingCoverage: this.briefingCoverage || null,
-            catalogBaseUrl: this.catalogBaseUrl,
             bytesByKey: this.bytesByKey,
             landmarks,
             signal: controller.signal,

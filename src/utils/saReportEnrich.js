@@ -361,10 +361,6 @@ function roundMiles(m) {
   return Math.round(m * 100) / 100;
 }
 
-function cleanBase(catalogBaseUrl) {
-  return String(catalogBaseUrl || DEFAULT_CATALOG_BASE).replace(/\/+$/, '');
-}
-
 function resolveUrl(base, entriesById, datasetId, fallbackRel, wantPm = false) {
   const entry = entriesById.get(datasetId);
   if (wantPm) {
@@ -1297,11 +1293,15 @@ async function runTasks(taskMap, timeoutMs) {
 /**
  * Fetches on-demand specialized datasets for the selected report template.
  * Always resolves cleanly (never throws on individual slow/offline datasets).
+ *
+ * Resolves against DEFAULT_CATALOG_BASE (the City of St. Louis mirror) only -- never
+ * against a caller-supplied base. The 314maps root catalog (config/home.config.js
+ * `catalogBaseUrl`) hosts metadata only, not data bytes, so it must never be plumbed
+ * in here. See AGENTS.md "Data wiring: base URLs".
  */
 export async function enrichReportData(templateId, {
   location,
   briefing = null,
-  catalogBaseUrl = DEFAULT_CATALOG_BASE,
   entries = [],
   timeoutMs = 4000,
   now = new Date()
@@ -1313,7 +1313,7 @@ export async function enrichReportData(templateId, {
     return { templateId: template.id, extras: {}, errors: {} };
   }
 
-  const base = cleanBase(catalogBaseUrl);
+  const base = DEFAULT_CATALOG_BASE;
   const entriesById = new Map((entries || []).filter(e => e?.id).map(e => [e.id, e]));
   void briefing;
 

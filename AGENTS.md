@@ -93,6 +93,31 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
   from the inherited `agriculture`) and `crime-safety`; `TEMPLATE_SOURCE_IDS` in
   `saReportEnrich.js` must only name ids that exist in the published index — the
   `saPerfFidelityFixes` spec asserts that against `scripts/index-fallback.json`.
+- **Data wiring: base URLs.** There are two different base URLs in this app, and they are
+  not interchangeable:
+  - `config/home.config.js` `catalogBaseUrl` (the 314maps root,
+    `https://data.source.coop/tge-labs/314maps`) is the **catalog/STAC base**. It is the only
+    base ever passed as a prop/option, and it is only for browsing the catalog itself: the
+    live `index.json`/`catalog.json` fetch (`SaHome.vue`, `Sidebar.vue`,
+    `saCatalogIndex.js`), the data-access/code snippets (`SaCodeAccess.vue`), and footer/share
+    links. The 314maps root hosts metadata projections only — no parquet or pmtiles bytes
+    live there.
+  - `saDuckdb.js` (`DEFAULT_BASE`), `saReportEnrich.js` (`DEFAULT_CATALOG_BASE`) and
+    `saNeighborhood3d.js` (`NB_BASE`) each hardcode the City of St. Louis mirror base
+    (`https://data.source.coop/tge-labs/st-louis-open-data-mirror`); `saDuckdb.js` additionally
+    hardcodes `COUNTY_BASE` for the handful of county-only layers (e.g.
+    `municipal-boundaries`). These are the only bases these three modules ever resolve
+    parquet/pmtiles URLs against — `lookupLocation`, `enrichReportData`,
+    `loadNeighborhood3d`/`fetchNeighborhoodLayers`/`prefetchNeighborhoodFooters`/
+    `querySharedNeighborhoodParquet` take no `catalogBaseUrl` option and must not be given
+    one. A live index.json entry's own `dataUrl`/`pmtilesUrl` (already an absolute mirror URL)
+    is always preferred when the entry is present; the hardcoded mirror base is only the
+    fallback for layers missing from `entries`.
+  - Passing the catalog-root base into any of the three data-reading modules reintroduces a
+    fixed bug: deep links 404ing on `.../314maps/.../crime.parquet` instead of
+    `.../st-louis-open-data-mirror/.../crime.parquet`, which silently fell back to the "St.
+    Louis preview" instead of the live 3D view. If a new call site needs one of these utils,
+    it should pass `entries` (and, for the 3D view, `bytesByKey`) and nothing base-related.
 
 ### Decisions
 
