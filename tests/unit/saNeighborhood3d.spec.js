@@ -394,7 +394,7 @@ describe('saNeighborhood3d engine', () => {
       expect(wrapper.find('.sa-nb3d-caption').text()).toContain("FEMA's footprint data");
       expect(wrapper.find('[role="tablist"]').exists()).toBe(false);
 
-      await wrapper.setProps({ center: { lon: -97.4975, lat: 25.9017 }, label: 'Downtown Brownsville' });
+      await wrapper.setProps({ center: { lon: -90.1994, lat: 38.6031 }, label: 'Soulard' });
       wrapper.vm.hasLiveScene = true;
       wrapper.vm.loading = false;
       await wrapper.vm.$nextTick();
