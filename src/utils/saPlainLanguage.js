@@ -1,4 +1,4 @@
-// Plain-language translation dictionary for Cameron County & South Texas civic data.
+// Plain-language translation dictionary for City of St. Louis civic data.
 // Pure functions with zero DOM dependencies; shared by the Civic Snapshot briefing,
 // feature inspector, map legends, dataset rows, and 3D neighborhood tooltips.
 
@@ -11,14 +11,14 @@ export const RISK_COLORS = {
 };
 
 const ACRONYMS = new Set([
-  'BPD', 'HPD', 'SBPD', 'SPIPD', 'PIPD', 'CCSO', 'ISD', 'BISD', 'HCISD', 'SBCISD',
-  'LFCISD', 'PIISD', 'LFISD', 'RHISD', 'UTRGV', 'TSC', 'TSTC', 'CCAD', 'BPUB',
-  'IBWC', 'GLO', 'TPWD', 'USCG', 'CBP', 'NOAA', 'SLOSH', 'NWS', 'TXDOT', 'TXGIO',
-  'TCEQ', 'RGV', 'SPI', 'ETJ', 'TX', 'US', 'USA', 'FEMA', 'HUD', 'EPA', 'ADA',
-  'HVAC', 'EMS', 'DWI', 'DWLI', 'ID', 'CBD', 'TIRZ', 'PID', 'HOA', 'NA', 'NE',
-  'NW', 'SE', 'SW', 'N', 'S', 'E', 'W', 'II', 'III', 'IV', 'LLC', 'LP', 'INC',
-  'ROW', 'DP', 'DPS', 'IH', 'SH', 'FM', 'USPS', 'DMV', 'ZIP', 'GIS', 'LED', 'PDF',
-  'PUD', 'CDP', 'LNG', 'NWR'
+  'SLMPD', 'SLFD', 'SLPS', 'SLDC', 'LRA', 'CSB', 'NSO', 'SLATE', 'BPS', 'PDA',
+  'ITSA', 'MSD', 'SLACO', 'TGE', 'UMSL', 'SLU', 'WUSTL', 'STL', 'MO', 'US',
+  'USA', 'FEMA', 'NFHL', 'HUD', 'EPA', 'ADA', 'HOLC', 'MVA', 'TIF', 'CID',
+  'SBD', 'TDD', 'NID', 'CDBG', 'ACS', 'CDC', 'LODES', 'NIBRS', 'UCR', 'GERS',
+  'HVAC', 'EMS', 'DWI', 'ID', 'CBD', 'PUD', 'HOA', 'NA', 'NE', 'NW', 'SE',
+  'SW', 'N', 'S', 'E', 'W', 'II', 'III', 'IV', 'LLC', 'LP', 'INC', 'ROW',
+  'DNR', 'MODOT', 'IDOT', 'IH', 'SH', 'USPS', 'DMV', 'ZIP', 'GIS', 'LED',
+  'PDF', 'CDP', 'KIPP', 'YMCA'
 ]);
 
 const LOWERCASE_WORDS = new Set([
@@ -26,13 +26,13 @@ const LOWERCASE_WORDS = new Set([
   'on', 'or', 'per', 'the', 'to', 'via', 'with'
 ]);
 
-const ID_FIELD_RE = /(?:^|_|\s)(?:id|no|num|number|code|zip|zipcode|geoid|objectid|fid|gid|caseid|caseno|prop_id|build_id|tract|parcel)$/i;
+const ID_FIELD_RE = /(?:^|_|\s)(?:id|no|num|number|code|zip|zipcode|geoid|objectid|fid|gid|caseid|caseno|handle|parcel|parcelid|tract|block|cityblock)$/i;
 
 export function isIdField(key) {
   if (!key) return false;
   const k = String(key).trim();
   if (ID_FIELD_RE.test(k)) return true;
-  return /^(?:case\s*id|case\s*no|prop\s*id|object\s*id|parcel\s*id|dfirm|version\s*id|fld\s*ar\s*id|source\s*cit|zip\s*code|geoid|tract\s*id)$/i.test(k);
+  return /^(?:case\s*id|case\s*no|case\s*number|object\s*id|parcel\s*id|city\s*block|handle|version\s*id|fld\s*ar\s*id|source\s*cit|zip\s*code|geoid|tract\s*id|nhd\s*num(?:txt)?)$/i.test(k);
 }
 
 export function formatFieldValue(key, value) {
@@ -57,11 +57,11 @@ function titleToken(token, index) {
     return token;
   }
   const cleanUpper = token.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '').toUpperCase();
-  if (cleanUpper === 'TXDOT') {
-    return 'TxDOT';
+  if (cleanUpper === 'MODOT') {
+    return 'MoDOT';
   }
-  if (cleanUpper === 'TXGIO') {
-    return 'TxGIO';
+  if (cleanUpper === 'TOLEMI') {
+    return 'Tolemi';
   }
   if (ACRONYMS.has(cleanUpper)) {
     return token.toUpperCase();
@@ -82,8 +82,8 @@ function titleToken(token, index) {
 
 /**
  * Normalizes ALL-CAPS or messy source strings into readable casing while keeping
- * Cameron County acronyms (BPD, HPD, CCSO, ISD, FEMA, NOAA, etc.) intact and never adding
- * thousands separators to IDs.
+ * St. Louis acronyms (SLMPD, LRA, CSB, MVA, TIF, CID, HOLC, FEMA, etc.) intact and never
+ * adding thousands separators to IDs.
  */
 export function humanCase(str) {
   if (str === null || str === undefined) return '';
@@ -95,111 +95,93 @@ export function humanCase(str) {
   return words.map((w, i) => titleToken(w, i)).join(' ');
 }
 
-export function stationPlain(raw) {
-  if (!raw) return '';
-  const s = String(raw).trim();
-  const fs = s.match(/^FS\s*0*(\d+)$/i);
-  if (fs) return `Fire Station ${fs[1]}`;
-  if (/^station\s+\d+/i.test(s)) return `Fire ${humanCase(s)}`;
-  return humanCase(s);
+/**
+ * Cleans a City of St. Louis school record into a readable label, keeping the
+ * school system (Public / Charter / Private) as a separate detail string.
+ */
+export function schoolPlain(name, system = '') {
+  const clean = humanCase(String(name || '').trim());
+  if (!clean) return '';
+  const sys = String(system || '').trim();
+  return sys ? `${clean} (${humanCase(sys)})` : clean;
 }
 
-export function substationPlain(raw) {
-  if (!raw) return '';
-  const s = String(raw).trim().replace(/^SAPD\s+/i, '');
-  const base = humanCase(s);
-  return /substation$/i.test(base) ? base : `${base} substation`;
-}
+// ------------------------------------------------------------------ Floodplain
 
-// ------------------------------------------------------------------ FEMA Flood
-
+/**
+ * Plain-English FEMA flood-hazard reading.
+ *
+ * The City of St. Louis publishes its own `floodplain` layer rather than appearing in
+ * FEMA's NFHL delivery (there is no 29510C panel set — the city is a county-equivalent).
+ * That layer keeps FEMA's field names but puts the hazard label in FLD_ZONE itself
+ * ("0.2 PCT ANNUAL CHANCE FLOOD HAZARD", "AE", "X PROTECTED BY LEVEE") and the
+ * 100/500-year label in FLOOD_TYPE, so both strings are tested here.
+ */
 export function floodPlain(zone, subtype = '', sfha = '') {
   const z = String(zone || '').trim().toUpperCase();
   const sub = String(subtype || '').trim().toUpperCase();
+  const both = `${z} ${sub}`.trim();
   const sfhaFlag = String(sfha || '').trim().toUpperCase();
+  // Short code for the UI chip: a bare letter zone stays "FEMA Zone AE", a long
+  // descriptive FLD_ZONE string is too wide for a chip, so it is shortened.
+  const code = !z
+    ? 'Not mapped'
+    : (z.length <= 5 ? `FEMA Zone ${z}` : humanCase(z.replace(/\s*ANNUAL CHANCE FLOOD HAZARD/i, '')));
 
   if (!z || z === 'D' || z === 'AREA NOT INCLUDED') {
     return {
       level: null,
       word: 'Not mapped',
       short: 'Not mapped',
-      code: z ? `FEMA Zone ${z}` : 'Not mapped',
-      meaning: 'FEMA has not studied flood risk here.',
-      insurance: 'Check local drainage records before building.',
+      code,
+      meaning: 'This spot is outside the city’s mapped floodplain layer.',
+      insurance: 'Check Metropolitan Sewer District drainage records before building.',
       color: RISK_COLORS.unknown
     };
   }
 
-  if (z === 'V' || z === 'VE') {
-    return {
-      level: 3,
-      word: 'Very high',
-      short: 'Coastal wave hazard',
-      code: `FEMA Zone ${z}`,
-      meaning: 'Coastal high-velocity wave zone (3+ ft storm waves during a 1% coastal flood). Elevated piling construction is required.',
-      insurance: 'Flood insurance is required for federally backed loans.',
-      color: RISK_COLORS[3]
-    };
-  }
-
-  if (sub.includes('FLOODWAY')) {
+  if (/FLOODWAY/.test(both)) {
     return {
       level: 3,
       word: 'Very high',
       short: 'Floodway',
-      code: `FEMA Zone ${z}`,
-      meaning: 'In the floodway, where floodwater runs fastest. New building is heavily restricted.',
+      code,
+      meaning: 'In the regulatory floodway of the Mississippi or a city creek, where floodwater runs fastest. New building is heavily restricted.',
       insurance: 'Flood insurance is required for federally backed loans.',
       color: RISK_COLORS[3]
     };
   }
 
-  if (sfhaFlag === 'T' || /^(?:A|AE|AH|AO|AR|A99)$/.test(z)) {
+  if (sfhaFlag === 'T' || /^(?:A|AE|AH|AO|AR|A99)$/.test(z) || /\b100\s*YEAR\b/.test(sub)) {
     return {
       level: 2,
       word: 'High',
       short: '100-year floodplain',
-      code: `FEMA Zone ${z}`,
+      code,
       meaning: 'In the 100-year floodplain: 1% chance each year, about 26% over a 30-year mortgage. Flood insurance is required for federally backed loans.',
       insurance: 'Required for federally backed mortgages.',
       color: RISK_COLORS[2]
     };
   }
 
-  if (/1\s*PCT\s*FUTURE/.test(sub)) {
+  if (/PROTECTED\s*BY\s*LEVEE/.test(both)) {
     return {
       level: 1,
       word: 'Moderate',
-      short: 'Future 100-year floodplain',
-      code: `FEMA Zone ${z}`,
-      meaning: "In FEMA's future-conditions 1% annual-chance floodplain (projected build-out hydrology). Insurance is not federally required, though optional coverage is recommended.",
-      insurance: 'Not federally required; optional coverage recommended.',
+      short: 'Behind a levee',
+      code,
+      meaning: 'Mapped as protected by a levee or floodwall. Risk is reduced, not removed: residual flooding happens if the structure is overtopped or fails.',
+      insurance: 'Not federally required; optional coverage strongly recommended.',
       color: RISK_COLORS[1]
     };
   }
 
-  if (/1\s*PCT\s*DEPTH/.test(sub)) {
-    return {
-      level: 1,
-      word: 'Moderate',
-      short: 'Shallow 1% flood hazard (<1 ft)',
-      code: `FEMA Zone ${z}`,
-      meaning: 'In a FEMA 1% annual-chance shallow flooding area (average depth under 1 foot). Insurance is optional.',
-      insurance: 'Optional, usually lower-cost preferred risk policy.',
-      color: RISK_COLORS[1]
-    };
-  }
-
-  if (
-    z === 'B' ||
-    z === 'X500' ||
-    /0\.2\s*PCT|500|SHADED|PROTECTED\s*BY\s*LEVEE/.test(sub)
-  ) {
+  if (/0\.2\s*PCT|500/.test(both) || z === 'B' || z === 'X500' || /SHADED/.test(sub)) {
     return {
       level: 1,
       word: 'Moderate',
       short: '500-year floodplain',
-      code: `FEMA Zone ${z}`,
+      code,
       meaning: 'In the 500-year floodplain: about a 0.2% chance of flooding each year. Insurance optional, often cheap.',
       insurance: 'Optional, usually lower-cost preferred risk policy.',
       color: RISK_COLORS[1]
@@ -210,476 +192,350 @@ export function floodPlain(zone, subtype = '', sfha = '') {
     level: 0,
     word: 'Minimal',
     short: 'Minimal flood risk',
-    code: `FEMA Zone ${z}`,
-    meaning: "Outside FEMA's mapped floodplain. Lowest category, though FEMA notes over 20% of flood claims come from outside high-risk zones.",
+    code,
+    meaning: 'Outside the mapped high-risk floodplain. Lowest category, though FEMA notes over 20% of flood claims come from outside high-risk zones.',
     insurance: 'Not federally required, though optional coverage is available.',
     color: RISK_COLORS[0]
   };
 }
 
-// ---------------------------------------- NOAA Storm Surge & Hurricane Evac
+// --------------------------------------------------- Vacancy & blight (Tolemi / LRA)
 
-export function stormSurgePlain(input) {
-  const opts = typeof input === 'string' || typeof input === 'number'
-    ? { category: input }
-    : (input || {});
-  const raw = String(opts.category ?? opts.zone ?? opts.name ?? '').trim();
-  if (!raw) {
+/**
+ * Plain-English reading of how much vacancy and abandonment surrounds a point,
+ * from the city's parcel-level vacancy composite plus the LRA land-bank holdings.
+ */
+export function vacancyPlain(input) {
+  const o = input || {};
+  const count = Number(o.count);
+  const vacantBuildings = Number(o.vacantBuildings) || 0;
+  const condemned = Number(o.condemned) || 0;
+  const landBank = Number(o.landBankCount) || 0;
+  const radiusM = Number(o.radiusM) || 150;
+
+  if (!Number.isFinite(count)) {
     return {
       level: null,
-      word: 'Not mapped',
-      short: 'Outside surge zone',
-      meaning: 'Outside mapped NOAA SLOSH hurricane storm-surge inundation envelopes.',
+      word: 'Not checked',
+      short: 'Vacancy not checked',
+      count: null,
+      meaning: 'The parcel-level vacancy composite has not been read for this spot yet.',
       color: RISK_COLORS.unknown
     };
   }
-  const lower = raw.toLowerCase();
-  if (/^(?:0|none|outside|minimal|non[-\s]?surge|no\s+surge)$/i.test(lower)) {
+
+  const scope = `within ${radiusM} m`;
+  if (count === 0) {
     return {
       level: 0,
-      word: 'Low',
-      short: 'Outside surge zone',
-      meaning: 'Outside NOAA Category 1–5 hurricane storm-surge inundation zones. Inland wind and heavy rain flooding can still occur.',
+      word: 'None nearby',
+      short: 'No vacancy flags',
+      count: 0,
+      meaning: `No parcel ${scope} is flagged on the city’s vacancy composite, and none is owned by the Land Reutilization Authority.`,
       color: RISK_COLORS[0]
     };
   }
-  if (/cat(?:egory)?\s*[12]\b|^[12]$|zone\s*a\b|evac(?:uation)?\s*(?:zone\s*)?a\b/i.test(lower)) {
-    const isCat1 = /1\b/.test(lower);
-    return {
-      level: 3,
-      word: 'Very high',
-      short: isCat1 ? 'Cat 1–2 storm surge' : 'Cat 2 storm surge',
-      meaning: 'Vulnerable to coastal storm surge even in a Category 1–2 hurricane. Early evacuation across Laguna Madre / SH 100 or SH 48 is critical.',
-      color: RISK_COLORS[3]
-    };
+
+  let level = 1;
+  let word = 'Some nearby';
+  if (count >= 20 || vacantBuildings >= 5 || condemned >= 2) {
+    level = 3;
+    word = 'Concentrated';
   }
-  if (/cat(?:egory)?\s*3\b|^3$|zone\s*b\b|evac(?:uation)?\s*(?:zone\s*)?b\b/i.test(lower)) {
-    return {
-      level: 2,
-      word: 'High',
-      short: 'Cat 3 storm surge',
-      meaning: 'Within NOAA SLOSH Category 3 major-hurricane storm surge zone. Follow Cameron County evacuation orders for major Gulf storms.',
-      color: RISK_COLORS[2]
-    };
-  }
-  if (/cat(?:egory)?\s*[45]\b|^[45]$|zone\s*c\b|evac(?:uation)?\s*(?:zone\s*)?c\b/i.test(lower)) {
-    return {
-      level: 1,
-      word: 'Moderate',
-      short: 'Cat 4–5 storm surge',
-      meaning: 'Exposed to storm surge in an extreme Category 4–5 hurricane along the Lower Rio Grande coast.',
-      color: RISK_COLORS[1]
-    };
-  }
-  const slrMatch = lower.match(/\+?\s*(\d+(?:\.\d+)?)\s*ft\b/);
-  if (slrMatch && /mhhw|slr|sea\s*level|inundation|coastal/.test(lower)) {
-    const ft = Number(slrMatch[1]);
-    if (ft <= 3) {
-      return {
-        level: 3,
-        word: 'Very high',
-        short: `+${ft} ft coastal inundation`,
-        meaning: `Low-lying coastal terrain inundated at +${ft} ft above Mean Higher High Water (NOAA / USGS 5m coastal LiDAR). Highly vulnerable to tropical storm tides and Category 1–2 hurricane surge.`,
-        color: RISK_COLORS[3]
-      };
-    }
-    if (ft <= 6) {
-      return {
-        level: 2,
-        word: 'High',
-        short: `+${ft} ft coastal inundation`,
-        meaning: `Within +${ft} ft above Mean Higher High Water coastal inundation envelope. Exposed to major hurricane storm surge along Laguna Madre and coastal Cameron County.`,
-        color: RISK_COLORS[2]
-      };
-    }
-    return {
-      level: 1,
-      word: 'Moderate',
-      short: `+${ft} ft coastal inundation`,
-      meaning: `Within +${ft} ft above Mean Higher High Water coastal inundation envelope during extreme Gulf hurricane storm surge.`,
-      color: RISK_COLORS[1]
-    };
-  }
-  return {
-    level: 1,
-    word: 'Mapped',
-    short: humanCase(raw),
-    meaning: 'Within a mapped coastal storm surge or hurricane evacuation advisory area.',
-    color: RISK_COLORS[1]
-  };
-}
-
-// Legacy alias kept for compatibility with shared helpers/tests
-export function aquiferPlain(name) {
-  return stormSurgePlain(name);
-}
-
-// ---------------------------------------------------------------- SSURGO Soil
-
-const HYDRO_MEANINGS = {
-  A: 'Sandy, soaks up rain fast',
-  B: 'Absorbs rain moderately',
-  C: 'Absorbs rain slowly',
-  D: 'Dense clay, sheds rain quickly when wet'
-};
-
-export function soilPlain(input) {
-  const opts = typeof input === 'string' ? { name: input } : (input || {});
-  const rawName = String(opts.name || '').trim();
-  const rawHydro = String(opts.hydroGroup || '').trim().toUpperCase();
-  const rawDrain = String(opts.drainage || '').trim();
-  const lepRaw = opts.lep;
-  const hasLep = lepRaw !== null && lepRaw !== undefined && lepRaw !== '' && Number.isFinite(Number(lepRaw));
-  const lep = hasLep ? Number(lepRaw) : null;
-
-  if (!rawName && !rawHydro && !hasLep) {
-    return {
-      level: null,
-      word: 'Not mapped',
-      short: 'Soil not mapped',
-      displayName: '',
-      slope: '',
-      hydroGroup: '',
-      hydroMeaning: '',
-      drainageMeaning: '',
-      meaning: 'USDA soil survey data is not mapped for this spot.',
-      color: RISK_COLORS.unknown,
-      likely: false
-    };
+  else if (count >= 8 || vacantBuildings >= 2) {
+    level = 2;
+    word = 'Elevated';
   }
 
-  // Strip slope clause (", 1 to 3 percent slopes", ", 0 to 1 percent slopes", etc.)
-  let displayName = rawName;
-  let slope = '';
-  const slopeMatch = rawName.match(/,?\s*(\d+\s+to\s+\d+\s+percent\s+slopes?.*|nearly\s+level.*|gently\s+sloping.*|strongly\s+sloping.*)$/i);
-  if (slopeMatch) {
-    slope = slopeMatch[1].trim();
-    displayName = rawName.slice(0, slopeMatch.index).trim().replace(/,+$/, '');
+  const parts = [`${count} flagged ${count === 1 ? 'parcel' : 'parcels'} ${scope}`];
+  if (vacantBuildings > 0) {
+    parts.push(`${vacantBuildings} vacant ${vacantBuildings === 1 ? 'building' : 'buildings'}`);
   }
-  if (!displayName) displayName = rawName;
-
-  // Dual hydrologic groups like C/D or A/D: use the undrained (second) letter
-  const hydroParts = rawHydro.split('/').map(s => s.trim()).filter(Boolean);
-  const effectiveHydro = hydroParts.length > 1 ? hydroParts[hydroParts.length - 1] : (hydroParts[0] || '');
-  const hydroMeaning = HYDRO_MEANINGS[effectiveHydro] || '';
-  const drainageMeaning = rawDrain ? humanCase(rawDrain) : '';
-
-  let level = null;
-  let word = 'Not mapped';
-  let likely = false;
-
-  if (hasLep) {
-    if (lep >= 9) {
-      level = 3;
-      word = 'Very high';
-    } else if (lep >= 6) {
-      level = 2;
-      word = 'High';
-    } else if (lep >= 3) {
-      level = 1;
-      word = 'Moderate';
-    } else {
-      level = 0;
-      word = 'Low';
-    }
-  } else {
-    likely = true;
-    const lowerName = displayName.toLowerCase();
-    const isClayLoam = lowerName.includes('clay loam') || lowerName.includes('silty clay loam') || lowerName.includes('sandy clay loam');
-    const isClay = lowerName.includes('clay') && !isClayLoam;
-    if (isClay && effectiveHydro === 'D') {
-      level = 2;
-      word = 'Likely high';
-    } else if (isClayLoam || isClay || effectiveHydro === 'D') {
-      level = 1;
-      word = 'Likely moderate';
-    } else {
-      level = 0;
-      word = 'Likely low';
-    }
+  if (condemned > 0) {
+    parts.push(`${condemned} under condemnation`);
   }
-
-  let meaning;
-  if (level >= 2) {
-    const soilRef = displayName || 'expansive clay';
-    meaning = `Clay like ${soilRef} swells when wet and shrinks in drought, a primary driver of slab foundation movement across Cameron County.`;
-  } else if (level === 1) {
-    meaning = `${displayName || 'This soil'} has moderate shrink-swell or coastal drainage constraints.${hydroMeaning ? ` ${hydroMeaning}.` : ''}`;
-  } else {
-    meaning = `${displayName || 'This soil'} has low shrink-swell risk for foundations.${hydroMeaning ? ` ${hydroMeaning}.` : ''}`;
+  if (landBank > 0) {
+    parts.push(`${landBank} in the LRA land bank`);
   }
 
   return {
     level,
     word,
-    short: level >= 2 ? `${word} swell` : `${word} shrink-swell`,
-    displayName,
-    slope,
-    hydroGroup: rawHydro,
-    hydroMeaning,
-    drainageMeaning,
-    meaning,
-    color: level !== null ? RISK_COLORS[level] : RISK_COLORS.unknown,
-    likely
+    short: `${count} flagged ${count === 1 ? 'parcel' : 'parcels'}`,
+    count,
+    meaning: `${parts.join(', ')}. Vacancy flags come from the city’s Tolemi-built composite of ownership, condemnation and building-status records.`,
+    color: RISK_COLORS[level]
   };
 }
 
-// ------------------------------------------------------------ SA UDC Zoning
+// ------------------------------------------------- HOLC redlining grade (1930s)
 
-const LOT_SQFT = {
-  'R-3': '3,000',
-  'R-4': '4,000',
-  'R-5': '5,000',
-  'R-6': '6,000',
-  'R-20': '20,000'
+const HOLC_GRADE_MEANINGS = {
+  A: {
+    level: 0,
+    word: 'Graded A',
+    name: 'Best',
+    meaning: 'Graded A ("Best") on the 1930s HOLC residential security map — the areas federal appraisers steered mortgage capital toward.'
+  },
+  B: {
+    level: 1,
+    word: 'Graded B',
+    name: 'Still Desirable',
+    meaning: 'Graded B ("Still Desirable") on the 1930s HOLC residential security map — lending was available but on less favorable terms than A areas.'
+  },
+  C: {
+    level: 2,
+    word: 'Graded C',
+    name: 'Definitely Declining',
+    meaning: 'Graded C ("Definitely Declining") on the 1930s HOLC residential security map — appraisers marked these areas down, tightening mortgage credit.'
+  },
+  D: {
+    level: 3,
+    word: 'Graded D',
+    name: 'Hazardous',
+    meaning: 'Graded D ("Hazardous") on the 1930s HOLC residential security map — redlined, and systematically denied mortgage capital. The D footprint remains one of the strongest predictors of present-day vacancy and disinvestment in St. Louis.'
+  }
 };
 
+/**
+ * Plain-English reading of a 1930s HOLC "residential security" grade from
+ * Mapping Inequality (University of Richmond). Historical context, not a present
+ * risk score -- but the single most explanatory layer for St. Louis disinvestment.
+ */
+export function holcPlain(input) {
+  const o = typeof input === 'string' ? { grade: input } : (input || {});
+  const grade = String(o.grade || '').trim().toUpperCase().slice(0, 1);
+  const category = String(o.category || '').trim();
+  const label = String(o.label || '').trim();
+
+  const known = HOLC_GRADE_MEANINGS[grade];
+  if (known) {
+    return {
+      level: known.level,
+      word: known.word,
+      short: `Grade ${grade} — ${known.name}`,
+      grade,
+      areaLabel: label,
+      meaning: known.meaning,
+      color: RISK_COLORS[known.level]
+    };
+  }
+
+  if (category) {
+    // The St. Louis sheet carries one ungraded polygon: "Business & Industrial Sections".
+    return {
+      level: null,
+      word: 'Ungraded',
+      short: humanCase(category),
+      grade: '',
+      areaLabel: label,
+      meaning: `Inside an area the 1930s HOLC surveyors mapped as "${category}" rather than assigning it a residential security grade.`,
+      color: RISK_COLORS.unknown
+    };
+  }
+
+  return {
+    level: null,
+    word: 'Not mapped',
+    short: 'Outside the 1930s HOLC map',
+    grade: '',
+    areaLabel: '',
+    meaning: 'Outside the area the 1930s HOLC surveyors mapped for St. Louis.',
+    color: RISK_COLORS.unknown
+  };
+}
+
+// ------------------------------------------------- St. Louis zoning districts
+
+// District letter -> name, straight from the City of St. Louis zoning renderer
+// (catalog/urban-development-and-planning/zoning: the LAYER column description and
+// the default style legend). The ordinance's own chapter order is A through L.
+const STL_ZONING_DISTRICTS = {
+  A: {
+    name: 'Single-family dwelling',
+    family: 'Residential',
+    official: 'Single-Family Dwelling District',
+    meaning: 'Detached single-family houses — the city’s most common district.'
+  },
+  B: {
+    name: 'Two-family dwelling',
+    family: 'Residential',
+    official: 'Two-Family Dwelling District',
+    meaning: 'Houses plus the two-family flats that define much of St. Louis.'
+  },
+  C: {
+    name: 'Multiple-family dwelling',
+    family: 'Residential',
+    official: 'Multiple-Family Dwelling District',
+    meaning: 'Flats and apartment buildings. C, D and E share the city’s published name and differ by permitted density, C being the least dense.'
+  },
+  D: {
+    name: 'Multiple-family dwelling',
+    family: 'Residential',
+    official: 'Multiple-Family Dwelling District',
+    meaning: 'Mid-density apartment buildings. C, D and E share the city’s published name and differ by permitted density.'
+  },
+  E: {
+    name: 'Multiple-family dwelling',
+    family: 'Residential',
+    official: 'Multiple-Family Dwelling District',
+    meaning: 'The densest of the city’s three multiple-family districts — larger apartment buildings.'
+  },
+  F: {
+    name: 'Neighborhood commercial',
+    family: 'Commercial',
+    official: 'Neighborhood Commercial District',
+    meaning: 'Corner storefronts and small services for the surrounding blocks.'
+  },
+  G: {
+    name: 'Local commercial & office',
+    family: 'Commercial',
+    official: 'Local Commercial and Office District',
+    meaning: 'Shops, offices and services along neighborhood business streets.'
+  },
+  H: {
+    name: 'Area commercial',
+    family: 'Commercial',
+    official: 'Area Commercial District',
+    meaning: 'Larger commercial uses serving a whole part of the city, including auto-oriented retail.'
+  },
+  I: {
+    name: 'Central business',
+    family: 'Downtown',
+    official: 'Central Business District',
+    meaning: 'Downtown: offices, hotels, apartments and shops at the city’s highest intensity.'
+  },
+  J: {
+    name: 'Industrial',
+    family: 'Industrial',
+    official: 'Industrial District',
+    meaning: 'Manufacturing, warehousing and distribution.'
+  },
+  K: {
+    name: 'Unrestricted',
+    family: 'Industrial',
+    official: 'Unrestricted District',
+    meaning: 'Heavy industry and uses not permitted in any other district.'
+  },
+  L: {
+    name: 'Jefferson Memorial',
+    family: 'Special',
+    official: 'Jefferson Memorial District',
+    meaning: 'The Gateway Arch grounds — Jefferson National Expansion Memorial land.'
+  }
+};
+
+export const ZONING_DISTRICT_LETTERS = Object.keys(STL_ZONING_DISTRICTS);
+
 function describeBaseZoning(rawCode, fallbackDescription = '', municipality = '') {
-  let code = String(rawCode || '').trim().toUpperCase();
+  const code = String(rawCode || '').trim().toUpperCase();
   if (!code) {
     return {
       code: '',
       name: 'Unzoned',
       family: 'Special',
-      meaning: fallbackDescription || 'No municipal zoning district recorded here (unincorporated Cameron County or unmapped municipality).',
+      official: '',
+      meaning: fallbackDescription || 'No zoning district is recorded at this exact point — usually a street right-of-way or an unmapped sliver.',
       modifier: ''
     };
   }
+
+  // Outside the city, the only zoning mirrored is St. Louis County's unincorporated-area
+  // layer; municipal codes for the county's 126 municipalities are not published here.
   if (municipality) {
     const cleanCity = humanCase(municipality);
     return {
       code,
       name: fallbackDescription ? humanCase(fallbackDescription) : code,
       family: cleanCity,
+      official: fallbackDescription ? String(fallbackDescription) : '',
       meaning: fallbackDescription
-        ? `${cleanCity} municipal zoning (${fallbackDescription}).`
-        : `${cleanCity} municipal zoning district ${code}.`,
+        ? `${cleanCity} zoning (${fallbackDescription}).`
+        : `${cleanCity} zoning district ${code}.`,
       modifier: ''
     };
   }
 
-  let modifier = '';
-  let core = code;
-  if (/^(C-[123])NA$/i.test(core)) {
-    core = core.slice(0, -2);
-    modifier = 'No alcohol sales';
-  } else if (/^C-3R$/i.test(core)) {
-    core = 'C-3';
-    modifier = 'Restricted alcohol sales';
-  }
-
-  if (LOT_SQFT[core]) {
+  const single = STL_ZONING_DISTRICTS[code];
+  if (single) {
     return {
       code,
-      name: 'Single-family',
-      family: 'Residential',
-      meaning: `Detached houses on lots of at least ${LOT_SQFT[core]} sq ft.`,
-      modifier
-    };
-  }
-  if (/^(?:RE|RP|FR|RD)$/.test(core)) {
-    return {
-      code,
-      name: 'Rural / estate',
-      family: 'Residential',
-      meaning: 'Large-lot homes, ranching, and low-density uses.',
-      modifier
-    };
-  }
-  if (/^RM-[456]$/.test(core)) {
-    return {
-      code,
-      name: 'Mixed residential',
-      family: 'Residential',
-      meaning: 'Houses, duplexes, and small multiplexes.',
-      modifier
-    };
-  }
-  const mf = core.match(/^MF-(\d+)$/);
-  if (mf) {
-    return {
-      code,
-      name: 'Apartments',
-      family: 'Multifamily',
-      meaning: `Multifamily housing up to ${mf[1]} units per acre.`,
-      modifier
-    };
-  }
-  if (core === 'NC') {
-    return {
-      code,
-      name: 'Neighborhood commercial',
-      family: 'Commercial',
-      meaning: 'Small shops and services for nearby residents.',
-      modifier
-    };
-  }
-  if (core === 'C-1') {
-    return {
-      code,
-      name: 'Light commercial',
-      family: 'Commercial',
-      meaning: `Corner retail, cafes, and neighborhood services.${modifier ? ` ${modifier}.` : ''}`,
-      modifier
-    };
-  }
-  if (core === 'C-2') {
-    return {
-      code,
-      name: 'General commercial',
-      family: 'Commercial',
-      meaning: `Retail, restaurants, offices, and mid-size commercial uses.${modifier ? ` ${modifier}.` : ''}`,
-      modifier
-    };
-  }
-  if (core === 'C-3') {
-    return {
-      code,
-      name: 'Regional commercial',
-      family: 'Commercial',
-      meaning: `Large retail, big-box stores, and auto-oriented commercial uses.${modifier ? ` ${modifier}.` : ''}`,
-      modifier
-    };
-  }
-  if (/^O-(?:1|1\.5|2)$/.test(core)) {
-    const scale = core === 'O-1' ? 'low-rise' : core === 'O-1.5' ? 'mid-rise' : 'high-rise';
-    return {
-      code,
-      name: 'Office',
-      family: 'Office',
-      meaning: `Office buildings (${scale}) and professional services.`,
-      modifier
-    };
-  }
-  if (core === 'D') {
-    return {
-      code,
-      name: 'Downtown',
-      family: 'Mixed & downtown',
-      meaning: 'Dense mixed use: offices, hotels, homes, and shops.',
-      modifier
-    };
-  }
-  if (/^IDZ(?:-[123])?$/.test(core)) {
-    return {
-      code,
-      name: 'Infill development',
-      family: 'Mixed & downtown',
-      meaning: 'Flexible setbacks and parking rules to encourage building on urban lots.',
-      modifier
-    };
-  }
-  if (/^(?:MXD|TOD|UD|FBZD|TND)$/.test(core)) {
-    return {
-      code,
-      name: 'Mixed use / form-based',
-      family: 'Mixed & downtown',
-      meaning: 'Walkable mixed use where rules focus on building form and street design.',
-      modifier
-    };
-  }
-  if (/^(?:PUD|MPCD|MPD)$/.test(core)) {
-    return {
-      code,
-      name: 'Planned development',
-      family: 'Mixed & downtown',
-      meaning: 'Custom development rules approved for one large project.',
-      modifier
-    };
-  }
-  if (/^(?:I-1|I-2|L|MI-1|MI-2|BP)$/.test(core)) {
-    const heavy = core === 'I-2' || core === 'MI-2';
-    return {
-      code,
-      name: core === 'BP' ? 'Business park' : heavy ? 'Heavy industrial' : 'Industrial',
-      family: 'Industrial',
-      meaning: heavy
-        ? 'Heavy manufacturing, freight, and industrial yards.'
-        : 'Warehousing, light manufacturing, and distribution.',
-      modifier
-    };
-  }
-  if (/^AE-[1-4]$/.test(core)) {
-    return {
-      code,
-      name: 'Arts & entertainment',
-      family: 'Mixed & downtown',
-      meaning: 'Venues, studios, galleries, and nightlife.',
-      modifier
-    };
-  }
-  if (core === 'UZROW') {
-    return {
-      code,
-      name: 'Street right-of-way',
-      family: 'Special',
-      meaning: 'Public street right-of-way, not zoned for private building.',
-      modifier
-    };
-  }
-  if (core === 'OCL') {
-    return {
-      code,
-      name: 'Unincorporated county',
-      family: 'Special',
-      meaning: 'Outside municipal city limits; Cameron County subdivision and coastal rules apply.',
-      modifier
-    };
-  }
-  if (/^(?:G|ED|CR|SG|MR|NP-\d+)$/.test(core)) {
-    return {
-      code,
-      name: fallbackDescription ? humanCase(fallbackDescription) : 'Special district',
-      family: 'Special',
-      meaning: fallbackDescription || 'Special-purpose municipal zoning district.',
-      modifier
+      name: single.name,
+      family: single.family,
+      official: single.official,
+      meaning: single.meaning,
+      modifier: ''
     };
   }
 
+  // 'EH' appears on 45 parcel records and is not in the city's published zoning legend.
+  if (code === 'EH') {
+    return {
+      code,
+      name: 'Unknown (EH)',
+      family: 'Special',
+      official: '',
+      meaning: '"EH" is recorded on a handful of parcels but does not appear in the city’s published zoning legend. It may be a split E / H designation; treat it as unverified.',
+      modifier: ''
+    };
+  }
+
+  // Parcel records concatenate letters for split-zoned parcels (AB, JK, ABF, ...).
+  if (/^[A-L]{2,4}$/.test(code)) {
+    const letters = code.split('');
+    return {
+      code,
+      name: `Split zoning (${letters.join(' + ')})`,
+      family: 'Split',
+      official: '',
+      meaning: `This parcel record carries more than one district letter: ${letters
+        .map(l => `${l} (${STL_ZONING_DISTRICTS[l].name.toLowerCase()})`)
+        .join(', ')}. Split-zoned parcels straddle a district boundary.`,
+      modifier: ''
+    };
+  }
+
+  // Values that appear in the published layer with no entry in the city's legend.
   return {
     code,
-    name: fallbackDescription ? humanCase(fallbackDescription) : code,
+    name: `Not classified (${code})`,
     family: 'Special',
-    meaning: fallbackDescription || `Municipal zoning district ${code}.`,
-    modifier
+    official: '',
+    meaning: fallbackDescription
+      || `"${code}" appears in the city’s zoning layer but has no entry in its published district legend.`,
+    modifier: ''
   };
 }
 
+// Overlay-style designations St. Louis records on top of a base zoning district.
+// These come from separate catalog layers (historic districts, TIF, CID, SBD,
+// opportunity zones), not from the zoning layer itself.
 function describeOverlay(token) {
   const code = String(token || '').trim().toUpperCase();
   if (!code) return null;
-  if (code === 'H') {
-    return { code, name: 'Historic district', meaning: 'Exterior changes require Office of Historic Preservation review.', suppressChip: false };
+  if (/^(?:HD|NATLHISTDIST|LOCALHISTDIST)$/.test(code)) {
+    return { code, name: 'Historic district', meaning: 'Exterior changes need Cultural Resources Office review.', suppressChip: false };
   }
-  if (/^(?:HL|HS|HE)$/.test(code)) {
-    return { code, name: 'Historic landmark', meaning: 'Designated historic landmark with exterior preservation rules.', suppressChip: false };
+  if (/^(?:HL|LANDMARK)$/.test(code)) {
+    return { code, name: 'Historic landmark', meaning: 'City landmark with exterior preservation rules.', suppressChip: false };
   }
-  if (/^RIO(?:-\d+)?$/.test(code)) {
-    return { code, name: 'River overlay', meaning: 'River Improvement Overlay with design and riverfront access rules.', suppressChip: false };
+  if (code === 'TIF') {
+    return { code, name: 'TIF district', meaning: 'Tax Increment Financing district: part of the property tax growth is redirected to project costs.', suppressChip: false };
   }
-  if (code === 'AHOD') {
-    return { code, name: 'Airport hazard overlay', meaning: 'Height limits near Cameron County airports.', suppressChip: true };
+  if (code === 'CID') {
+    return { code, name: 'Community Improvement District', meaning: 'Property owners pay an extra assessment for added services or improvements.', suppressChip: false };
   }
-  if (/^MLOD(?:-\d+)?$/.test(code)) {
-    return { code, name: 'Lighting overlay', meaning: 'Outdoor lighting shielding rules near coastal or airfield zones.', suppressChip: false };
+  if (code === 'SBD') {
+    return { code, name: 'Special Business District', meaning: 'Special Business District with its own levy for street-level improvements.', suppressChip: false };
   }
-  if (/^MAOZ(?:-\d+)?$/.test(code)) {
-    return { code, name: 'Military airport overlay', meaning: 'Flight-path safety and land-use limits near military airfields.', suppressChip: false };
+  if (code === 'TDD') {
+    return { code, name: 'Transportation Development District', meaning: 'District funding local transportation work from its own levy.', suppressChip: false };
   }
-  if (/^NCD(?:-\d+)?$/.test(code)) {
-    return { code, name: 'Neighborhood conservation', meaning: 'Neighborhood Conservation District with custom lot and facade standards.', suppressChip: false };
+  if (code === 'OZ') {
+    return { code, name: 'Opportunity Zone', meaning: 'Federal Opportunity Zone census tract with capital-gains tax incentives for investors.', suppressChip: false };
   }
-  if (code === 'CD') {
-    return { code, name: 'Conditional use', meaning: 'Approved for a specific conditional land use.', suppressChip: false };
-  }
-  if (code === 'S') {
-    return { code, name: 'Specific use', meaning: 'Specific use authorization approved by City Council.', suppressChip: false };
-  }
-  if (code === 'ERZD') {
-    return { code, name: 'Aquifer recharge overlay', meaning: 'Edwards Recharge Zone District with impervious-cover and water-quality rules.', suppressChip: false };
-  }
-  if (/^(?:GC|UC|CC|EP|POD)(?:-\d+)?$/.test(code)) {
-    return { code, name: `${code} corridor overlay`, meaning: 'Corridor overlay with urban design, signage, and setback standards.', suppressChip: false };
+  if (code === 'PA') {
+    return { code, name: 'Port Authority district', meaning: 'Inside the St. Louis Port Authority development district.', suppressChip: true };
   }
   return null;
 }
@@ -706,7 +562,7 @@ export function zoningPlain(zoningString, { baseDescription = '', specDistrict =
     };
   }
 
-  // Suburban municipal zoning codes should not be parsed through CoSA UDC overlay rules.
+  // County / suburban municipal codes are not parsed through the city's A-L district table.
   if (municipality) {
     const base = describeBaseZoning(raw, baseDescription, municipality);
     return {
@@ -765,56 +621,68 @@ export function zoningPlain(zoningString, { baseDescription = '', specDistrict =
 
 // --------------------------------------------------------------- Call Types
 
+// Citizens' Service Bureau problem codes already read as English sentences
+// ("Derelict, vandalized, inoperable, or abandoned vehicle"), which is too long for a
+// chart label -- so this table shortens the common ones instead of expanding them.
+// Permit and crime categories are folded in for the same charts.
 const CALL_TYPE_MAP = {
-  'patrol by': 'Patrol requested',
-  'disturbance': 'Disturbance',
-  'disturbance - loud music': 'Loud music disturbance',
-  'loud music': 'Loud music',
-  'suspicious person': 'Suspicious person',
-  'suspicious vehicle': 'Suspicious vehicle',
-  'alarm': 'Alarm',
-  'burglar alarm': 'Burglar alarm',
-  'theft': 'Theft',
-  'burglary of vehicle': 'Vehicle break-in',
-  'criminal mischief': 'Vandalism',
-  'criminal trespass': 'Trespassing',
-  'assault': 'Assault',
-  'welfare check': 'Welfare check',
-  'traffic': 'Traffic incident',
-  'minor accident': 'Minor crash',
-  'major accident': 'Major crash',
-  'hit and run': 'Hit-and-run crash',
-  'dockless vehicle': 'Scooters & dockless vehicles',
-  'dockless vehicle issue': 'Scooters & dockless vehicles',
-  'graffiti': 'Graffiti',
-  'graffiti removal': 'Graffiti removal',
-  'litter': 'Litter',
-  'illegal dumping': 'Illegal dumping',
-  'missed garbage': 'Missed trash pickup',
-  'missed recycling': 'Missed recycling pickup',
-  'missed organics': 'Missed brush/organics pickup',
-  'pothole': 'Pothole',
-  'pothole repair': 'Pothole',
-  'street light out': 'Streetlight out',
-  'traffic signal': 'Traffic signal issue',
-  'stray animal': 'Stray animal',
-  'aggressive animal': 'Aggressive animal',
-  'overgrown yard': 'Overgrown lot',
-  'junk vehicle': 'Junk vehicle',
-  'abandoned vehicle': 'Abandoned vehicle',
-  'homeless encampment': 'Encampment report',
-  'electrical general permit': 'Electrical',
-  'plumbing general permit': 'Plumbing',
-  'mechanical general permit': 'Mechanical',
+  'inspect city tree': 'City tree inspection',
+  'limb from a city tree has fallen': 'Fallen tree limb',
+  'derelict, vandalized, inoperable, or abandoned vehicle': 'Abandoned vehicle',
+  'vehicle (operable) illegally parked in right of way': 'Illegal parking',
+  'container is damaged.': 'Damaged trash container',
+  'container is damaged': 'Damaged trash container',
+  'container is overflowing': 'Overflowing container',
+  'container is blocking gate or driveway': 'Container blocking access',
+  'debris dumped in the street or alley': 'Illegal dumping',
+  'debris around a vacant building': 'Debris at vacant building',
+  'debris on a vacant lot': 'Debris on vacant lot',
+  'debris on an occupied property': 'Debris on property',
+  'trash container not emptied on scheduled day': 'Missed trash pickup',
+  'weekly bulk collection missed': 'Missed bulk pickup',
+  'inspect occupied property for high grass/weeds': 'High grass & weeds',
+  'high weeds/grass around vacant building': 'Weeds at vacant building',
+  'pothole in a residential street': 'Pothole (residential)',
+  'pothole in a major/arterial street': 'Pothole (arterial)',
+  'street, alley or sidewalk cave-in or depression': 'Street or sidewalk cave-in',
+  'inspect sidewalks, ramps, and/or curbs': 'Sidewalk inspection',
+  'inspect for violation of zoning code (including open storage)': 'Zoning violation',
+  'inspect for exterior building damage and code violations': 'Building code inspection',
+  'vacant building needs to be boarded up': 'Vacant building boarding',
+  'single light(s) out on the block': 'Streetlight out',
+  'whole block of lights out': 'Block of streetlights out',
+  'street light damaged': 'Damaged streetlight',
+  'traffic sign needs repair': 'Traffic sign repair',
+  'report stray dog(s) roaming at large': 'Stray dog',
+  'graffiti on private property': 'Graffiti (private)',
+  'graffiti on public property': 'Graffiti (public)',
+  'public nuisance': 'Public nuisance',
+  'homeless call': 'Homelessness call',
+  // Building Division permit application types
+  'occupancy permit': 'Occupancy',
+  'electrical permit': 'Electrical',
+  'mechanical permit': 'Mechanical',
+  'plumbing permit': 'Plumbing',
   'building permit': 'Building',
-  'residential building permit': 'Residential building',
-  'commercial building permit': 'Commercial building',
-  'sign permit': 'Sign',
   'demolition permit': 'Demolition',
-  'roofing permit': 'Roofing',
-  'fence permit': 'Fence',
-  'fire alarm permit': 'Fire alarm',
-  'fire sprinkler permit': 'Fire sprinkler'
+  'sign permit': 'Sign',
+  'street permit': 'Street work',
+  // SLMPD NIBRS categories
+  'destruction/damage/vandalism of property': 'Vandalism',
+  'motor vehicle theft': 'Vehicle theft',
+  'theft from motor vehicle': 'Theft from vehicle',
+  'theft from motor vehicle parts/accessories': 'Vehicle parts theft',
+  'theft from building': 'Theft from building',
+  'burglary/breaking and entering': 'Burglary',
+  'weapons law violations': 'Weapons violation',
+  'drug/narcotic violations': 'Drug violation',
+  'aggravated assault': 'Aggravated assault',
+  'simple assault': 'Simple assault',
+  'all other larceny': 'Other larceny',
+  'all other offenses': 'Other offenses',
+  'robbery': 'Robbery',
+  'arson': 'Arson',
+  'murder and nonnegligent manslaughter': 'Homicide'
 };
 
 export function callTypePlain(raw) {
@@ -825,10 +693,24 @@ export function callTypePlain(raw) {
   if (CALL_TYPE_MAP[key]) {
     return CALL_TYPE_MAP[key];
   }
-  // Strip trailing "General Permit" / "Permit" noise cleanly
-  const permitShort = key.replace(/\s+general\s+permit$/, '').replace(/\s+permit$/, '');
+  // Strip a trailing "Permit" / "Application" so permit types collapse onto the table above.
+  const permitShort = key.replace(/\s+(?:general\s+)?permit$/, '').replace(/\s+application$/, '');
   if (permitShort !== key && CALL_TYPE_MAP[`${permitShort} permit`]) {
     return CALL_TYPE_MAP[`${permitShort} permit`];
+  }
+  // Long CSB sentences that are not in the table get trimmed to their first clause.
+  // Their own casing is already readable English, so it is left alone rather than
+  // run through humanCase (which would title-case a whole sentence).
+  if (cleaned.length > 48) {
+    const firstClause = cleaned.split(/[,(]/)[0].trim();
+    if (firstClause && firstClause.length <= 48) {
+      return firstClause;
+    }
+    return `${cleaned.slice(0, 47).trimEnd()}…`;
+  }
+  if (/[a-z]/.test(cleaned) && /^[A-Z]/.test(cleaned)) {
+    // Already sentence case (how CSB publishes its plain-English names).
+    return cleaned;
   }
   return humanCase(cleaned);
 }
@@ -846,15 +728,14 @@ function zoningPhrase(z) {
       });
   const code = parsed.base.code;
   if (!code) return '';
-  if (code === 'D') return 'dense downtown mixed use';
-  if (code === 'OCL') return 'unincorporated Cameron County';
-  if (code === 'UZROW') return 'public street right-of-way';
+  if (code === 'I') return 'dense downtown mixed use';
+  if (code === 'L') return 'the Gateway Arch grounds';
+  if (parsed.base.family === 'Split') return 'more than one zoning district';
   return parsed.base.name.toLowerCase();
 }
 
 /**
- * Deterministic 1–2 sentence plain-English neighborhood summary from briefing + 3D model stats.
- * Follows opus_ux_review.md §2.6 and #149/#150 amendments.
+ * Deterministic 1-2 sentence plain-English neighborhood summary from briefing + 3D model stats.
  */
 export function buildTakeaway(briefing, nb3dReady = null) {
   if (!briefing || typeof briefing !== 'object') return '';
@@ -862,37 +743,32 @@ export function buildTakeaway(briefing, nb3dReady = null) {
   const floodInfo = briefing.floodZone
     ? floodPlain(briefing.floodZone.zone, briefing.floodZone.subtype, briefing.floodZone.highRisk ? 'T' : '')
     : null;
-  const surgeRaw = briefing.stormSurge || briefing.aquiferZone;
-  const surgeInfo = surgeRaw ? stormSurgePlain(surgeRaw) : null;
-  const soilInfo = briefing.soilType
-    ? soilPlain({
-        name: briefing.soilType.name,
-        hydroGroup: briefing.soilType.hydroGroup,
-        drainage: briefing.soilType.drainage,
-        lep: briefing.soilType.lep
+  const holcInfo = briefing.holcGrade ? holcPlain(briefing.holcGrade) : null;
+  const vacancyInfo = briefing.vacancy
+    ? vacancyPlain({
+        count: briefing.vacancy.count,
+        vacantBuildings: briefing.vacancy.vacantBuildings,
+        condemned: briefing.vacancy.condemned,
+        landBankCount: briefing.landBank?.count,
+        radiusM: briefing.vacancy.radiusM
       })
     : null;
 
+  const neighborhoodName = briefing.neighborhoods?.[0]?.name
+    ? humanCase(briefing.neighborhoods[0].name)
+    : '';
   const historicName = briefing.historicDistrict?.name ? humanCase(briefing.historicDistrict.name) : '';
   const zPhrase = zoningPhrase(briefing.zoning);
 
-  // Sentence 1: high-priority exceptions (Zone VE / floodway / 100-yr, Cat 1-3 storm surge)
+  // Sentence 1: high-priority exceptions (floodway, 100-year floodplain)
   const sentences = [];
   const leadExceptions = [];
 
   if (floodInfo && floodInfo.level === 3) {
-    const isVe = /VE?\b/i.test(floodInfo.code);
-    leadExceptions.push(
-      isVe
-        ? "In FEMA's coastal wave-action zone (Zone VE), where hurricane waves exceed 3 feet"
-        : "In FEMA's floodway, where floodwater runs fastest"
-    );
-  } else if (floodInfo && floodInfo.level === 2) {
-    leadExceptions.push("Part of FEMA's 100-year floodplain");
+    leadExceptions.push('In the regulatory floodway, where floodwater runs fastest');
   }
-
-  if (surgeInfo && surgeInfo.level >= 2) {
-    leadExceptions.push(`exposed to ${surgeInfo.short.toLowerCase()} in a Gulf hurricane`);
+  else if (floodInfo && floodInfo.level === 2) {
+    leadExceptions.push("Part of the city's 100-year floodplain");
   }
 
   if (leadExceptions.length > 0) {
@@ -902,68 +778,58 @@ export function buildTakeaway(briefing, nb3dReady = null) {
     sentences.push(`${joined.charAt(0).toUpperCase()}${joined.slice(1)}.`);
   }
 
-  // Identity sentence (historic district + zoning)
-  if (historicName && zPhrase) {
-    sentences.push(`In the ${historicName} historic district, zoned for ${zPhrase}.`);
-  } else if (historicName) {
-    sentences.push(`In the ${historicName} historic district.`);
+  // Identity sentence (neighborhood / historic district + zoning)
+  const place = historicName
+    ? `the ${historicName} historic district`
+    : (neighborhoodName ? neighborhoodName : '');
+  if (place && zPhrase) {
+    sentences.push(historicName
+      ? `In ${place}, zoned for ${zPhrase}.`
+      : `In ${place}, zoned for ${zPhrase}.`);
+  } else if (place) {
+    sentences.push(`In ${place}.`);
   } else if (zPhrase) {
-    const cap = zPhrase === 'unincorporated Cameron County'
-      ? 'In unincorporated Cameron County.'
-      : `Zoned for ${zPhrase}.`;
-    sentences.push(cap);
+    sentences.push(`Zoned for ${zPhrase}.`);
   }
 
-  // Risk & context sentence (low-risk roll-up + clay soil + block floodplain count + nearby activity)
+  // Risk & context sentence
   const riskClauses = [];
   const hasHighFlood = floodInfo && floodInfo.level >= 2;
-  const hasHighSurge = surgeInfo && surgeInfo.level >= 2;
 
-  if (!hasHighFlood && !hasHighSurge) {
-    if (floodInfo && floodInfo.level === 0 && surgeInfo && surgeInfo.level === 0) {
-      riskClauses.push('Low flood risk and outside mapped hurricane storm-surge zones');
-    } else if (floodInfo && floodInfo.level === 1 && surgeInfo && surgeInfo.level === 0) {
-      const fLabel = /future/i.test(floodInfo.short)
-        ? 'Future-conditions 1% flood hazard'
-        : 'Moderate 500-year flood risk';
-      riskClauses.push(`${fLabel} and outside mapped storm-surge zones`);
-    } else if (floodInfo && floodInfo.level === 1) {
-      const fLabel = /future/i.test(floodInfo.short)
-        ? 'Future-conditions 1% flood hazard'
-        : 'Moderate 500-year flood risk';
-      riskClauses.push(fLabel);
-    } else if (floodInfo && floodInfo.level === 0) {
-      riskClauses.push('Low flood risk');
-    } else if (surgeInfo && surgeInfo.level === 1) {
-      riskClauses.push(`In a ${surgeInfo.short.toLowerCase()} zone`);
+  if (!hasHighFlood) {
+    if (floodInfo && floodInfo.level === 1) {
+      riskClauses.push(`${floodInfo.short.charAt(0).toUpperCase()}${floodInfo.short.slice(1)}`);
+    }
+    else if (floodInfo && floodInfo.level === 0) {
+      riskClauses.push('Minimal mapped flood risk');
     }
   }
 
-  if (soilInfo && soilInfo.level >= 2) {
-    if (riskClauses.length > 0) {
-      riskClauses[riskClauses.length - 1] += ', but expansive clay soil';
-    } else {
-      riskClauses.push('On expansive clay soil');
-    }
+  if (holcInfo && holcInfo.grade === 'D') {
+    riskClauses.push('inside a 1930s redlined (HOLC grade D) area');
+  }
+  else if (holcInfo && holcInfo.grade === 'C') {
+    riskClauses.push('inside an area HOLC graded C in the 1930s');
+  }
+
+  if (vacancyInfo && vacancyInfo.level >= 2) {
+    const n = vacancyInfo.count;
+    const vb = Number(briefing.vacancy?.vacantBuildings) || 0;
+    riskClauses.push(
+      `${n} nearby ${n === 1 ? 'parcel is' : 'parcels are'} flagged for vacancy or abandonment${vb > 0 ? ` (${vb} vacant ${vb === 1 ? 'building' : 'buildings'})` : ''}`
+    );
+  }
+
+  const open311 = Number(briefing.nearby311?.open) || 0;
+  const radius311 = Number(briefing.nearby311?.radiusM) || 150;
+  if (open311 > 0) {
+    riskClauses.push(`${open311.toLocaleString('en-US')} open 311 ${open311 === 1 ? 'request' : 'requests'} within ${radius311} m`);
   }
 
   const floodHighBuildings = Number(nb3dReady?.floodHighBuildings) || 0;
   if (floodHighBuildings > 0 && !hasHighFlood) {
     const noun = floodHighBuildings === 1 ? '1 building' : `${floodHighBuildings} buildings`;
     riskClauses.push(`${noun} on this block ${floodHighBuildings === 1 ? 'sits' : 'sit'} in the 100-year floodplain`);
-  }
-
-  const coverage = nb3dReady?.coverage || briefing.coverage || 'cosa';
-  const policeTotal = Number(briefing.recentPoliceCalls?.total) || 0;
-  const policePct = briefing.recentPoliceCalls?.percentile;
-  if (coverage !== 'suburban') {
-    if (Number.isFinite(policePct) && policePct >= 90) {
-      riskClauses.push('one of the busiest corners of the city for police calls');
-    } else if (Number.isFinite(policePct) && policePct <= 25 && policeTotal >= 0) {
-      riskClauses.push('quieter than most of the city');
-    } else if (policeTotal > 0) {
-      riskClauses.push(`${policeTotal.toLocaleString('en-US')} police ${policeTotal === 1 ? 'call' : 'calls'} within a 5-minute walk last week`);
-    }
   }
 
   if (riskClauses.length > 0) {

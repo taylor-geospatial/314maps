@@ -1,105 +1,92 @@
 // Fast in-browser civic lookup engine for live "Around this address" briefings
 // against Source Cooperative PMTiles & GeoParquet files (hyparquet Range GETs, zero backend).
 
-import {
-  buildBytesByKey,
-  queryParquetBBox,
-  querySharedNeighborhoodParquet,
-  readParquetTable,
-  readViaStopsTable
-} from './saNeighborhood3d';
+import { queryParquetBBox, readParquetTable } from './saNeighborhood3d';
 import { floodPlain } from './saPlainLanguage';
 import { queryPmtilesPoint } from './saPmtilesLookup';
 import { projectPoint } from './saProjections';
 
-const DEFAULT_BASE = 'https://data.source.coop/isaaccorley/956maps';
+const DEFAULT_BASE = 'https://data.source.coop/tge-labs/st-louis-open-data-mirror';
+// St. Louis County mirror: a separate Source Cooperative repository, so county layers
+// cannot be resolved against the city base URL.
+export const COUNTY_BASE = 'https://data.source.coop/tge-labs/st-louis-county-open-data-mirror';
 
 let dbPromise = null;
 
 // Joinable tabular datasets keyed by resolved civic area.
 const ZIP_TABULAR_IDS = new Set([
-  'hud-safmr-cameron-2026',
-  'census-tiger-cameron-zctas',
-  'tx-comptroller-cameron-sales-tax',
-  'tx-comptroller-cameron-mixed-beverage',
-  'tx-cameron-tabc-alcohol-licenses'
+  'stlouis-county-zip-codes'
 ]);
 
 const DISTRICT_TABULAR_IDS = new Set([
-  'cameron-commissioner-precincts',
-  'cameron-elections-2024-precincts',
-  'cameron-voting-precincts-2026',
-  'cameron-jp-constable-precincts'
+  'wards-2010',
+  'polling-places',
+  'election-results-nov-2024'
 ]);
 
 const TRACT_TABULAR_IDS = new Set([
-  'epa-ejscreen-v232',
-  'epa-ejscreen-cameron-2023',
-  'cdc-places-cameron-2025',
-  'census-acs5-cameron-2024',
-  'census-tiger-cameron-tracts',
-  'cejst-justice40-cameron',
-  'hud-chas-cameron',
-  'hud-hcv-tracts-cameron'
+  'acs-tracts',
+  'lodes-jobs',
+  'market-value-analysis'
 ]);
 
-// Core civic spatial layers always prioritized when inspecting a Cameron County address.
+// Core civic spatial layers always prioritized when inspecting a St. Louis address.
 const CORE_LOCATION_IDS = new Set([
-  'cameron-cad-parcels-2026',
-  'cameron-address-points',
-  'usa-structures-buildings',
-  'cob-building-footprints',
-  'fema-nfhl-flood-zones',
-  'cob-ebfe-flood-risk',
-  'noaa-slosh-storm-surge',
-  'noaa-slr-inundation',
-  'txdot-cameron-evacuation-routes',
-  'cob-zoning-districts',
-  'harlingen-zoning',
-  'spi-zoning',
-  'la-feria-zoning',
-  'cameron-cities-2026',
-  'census-starbase-boundary-2026',
-  'cameron-commissioner-precincts',
-  'census-tiger-cameron-zctas',
-  'cameron-elections-2024-precincts',
-  'tea-cameron-school-districts-2026',
-  'tea-cameron-schools',
-  'tea-cameron-accountability-2025',
-  'tx-oag-colonias-2020',
-  'census-acs5-cameron-2024',
-  'epa-ejscreen-v232',
-  'cdc-places-cameron-2025',
-  'usda-ssurgo-soils',
-  'usda-cropland-2024',
-  'usgs-cameron-lidar-dem',
-  'naip-cameron-2024',
-  'naip-starbase-boca-chica-2024',
-  'cob-resacas',
-  'nhdplus-waterbodies',
-  'usfws-nwi-wetlands',
-  'usfws-critical-habitat',
-  'usfws-wildlife-refuges',
-  'usace-nld-levees',
-  'usgs-wbd-watersheds',
-  'cob-parks-boundaries',
-  'harlingen-parks',
-  'rgvmpo-collisions-severity',
-  'cameron-municipal-crime-rates-2025',
-  'cameron-fire-ems-stations',
-  'cameron-hospitals',
-  'cameron-police-stations',
-  'fcc-bdc-cameron-h3',
-  'cob-building-permits',
-  'cameron-streets-911'
+  'parcels',
+  'overture-addresses',
+  'overture-buildings',
+  'zoning',
+  'land-use',
+  'city-blocks',
+  'city-boundary',
+  'municipal-boundaries',
+  'county-boundary',
+  'neighborhoods',
+  'neighborhood-organizations',
+  'wards',
+  'election-precincts',
+  'zip-codes',
+  'election-results-nov-2024',
+  'schools',
+  'parks',
+  'floodplain',
+  'flood-controls',
+  'acs-block-groups',
+  'acs-tracts',
+  'cdc-places',
+  'holc-redlining',
+  'lra-property',
+  'vacancy-composite',
+  'market-value-analysis',
+  'csb-311-requests',
+  'historic-districts',
+  'historic-landmarks',
+  'tif-districts',
+  'community-improvement-districts',
+  'special-business-districts',
+  'opportunity-zones',
+  'tax-abated-parcels',
+  'crime',
+  'police-districts',
+  'siren-locations',
+  'tornado-damage-2025',
+  'lead-service-lines',
+  'city-trees',
+  'streets',
+  'bike-infrastructure',
+  'occupancy-permits',
+  'business-licenses',
+  'property-sales',
+  'property-taxes',
+  'overture-places'
 ]);
 
-// Countywide comparison or historical-only tables de-emphasized in location mode.
+// Citywide comparison or historical-only tables de-emphasized in location mode.
 const CITYWIDE_ONLY_IDS = new Set([
-  'bts-cameron-border-crossings'
+  'stlouis-gazetteer',
+  'lodes-commutes',
+  'parcels-history'
 ]);
-
-const inspectionsZipCountCache = new Map();
 
 export function warmDuckDB() {
   // Address lookups now run on lightweight hyparquet Range GETs shared with SaNeighborhood3d;
@@ -193,6 +180,27 @@ function bboxForRadius(crs, coords, radiusMiles) {
   return { xmin: coords.lon - dLon, xmax: coords.lon + dLon, ymin: coords.lat - dLat, ymax: coords.lat + dLat };
 }
 
+// The briefing's "right here" radius: 150 m (a block and a bit), matching the
+// radius quoted in the UI for nearby 311 / land-bank / vacancy / crime counts.
+export const NEARBY_RADIUS_M = 150;
+const NEARBY_RADIUS_MILES = NEARBY_RADIUS_M / 1609.344;
+const ACTIVITY_WINDOW_MONTHS = 12;
+
+// Top-N category breakdown for the activity bar charts.
+export function topCategories(labels, limit = 5) {
+  const counts = new Map();
+  for (const raw of labels) {
+    const label = String(raw || '').trim();
+    if (!label) continue;
+    counts.set(label, (counts.get(label) || 0) + 1);
+  }
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  return {
+    items: sorted.slice(0, limit).map(([label, n]) => ({ label, n })),
+    other: sorted.slice(limit).reduce((sum, [, n]) => sum + n, 0)
+  };
+}
+
 function toTimestampMs(raw) {
   if (raw instanceof Date) {
     const t = raw.getTime();
@@ -210,29 +218,6 @@ function toTimestampMs(raw) {
     return Number.isNaN(t) ? null : t;
   }
   return null;
-}
-
-async function getInspectionsByZipMap(url, byteLength, signal) {
-  if (inspectionsZipCountCache.has(url)) {
-    return inspectionsZipCountCache.get(url);
-  }
-  const req = readParquetTable(url, byteLength, ['zip_code'], { signal })
-    .then(rows => {
-      const counts = new Map();
-      for (const r of rows) {
-        const z = sanitizeZip(r?.zip_code);
-        if (z) {
-          counts.set(z, (counts.get(z) || 0) + 1);
-        }
-      }
-      return counts;
-    })
-    .catch(err => {
-      inspectionsZipCountCache.delete(url);
-      throw err;
-    });
-  inspectionsZipCountCache.set(url, req);
-  return req;
 }
 
 export function pickField(row, candidates) {
@@ -289,77 +274,47 @@ function pickWorstFloodRow(rows) {
   return rows.find(isHigh) || rows[0];
 }
 
-function pickLowestSlrRow(rows) {
-  if (!Array.isArray(rows) || rows.length === 0) {
+// St. Louis city zoning is a single citywide layer: one parcel-level polygon set whose
+// `LAYER` column carries the district letter. The old multi-municipality candidate loop
+// collapses to one lookup, with the parcel record's own `Zoning` code as a fallback for
+// points that land in a street right-of-way with no zoning polygon.
+async function queryCityZoning(layerById, base, lon, lat, signal) {
+  const pmUrl = resolvePmtilesUrl(
+    layerById,
+    base,
+    'zoning',
+    'urban-development-and-planning/zoning/zoning.pmtiles',
+    true
+  );
+  const parcelPm = resolvePmtilesUrl(
+    layerById,
+    base,
+    'parcels',
+    'urban-development-and-planning/parcels/parcels.pmtiles',
+    true
+  );
+
+  const [zoneRows, parcelRows] = await Promise.all([
+    pmUrl ? queryPmtilesPoint(pmUrl, lon, lat, { limit: 1, signal }).catch(() => []) : Promise.resolve([]),
+    parcelPm ? queryPmtilesPoint(parcelPm, lon, lat, { limit: 1, signal }).catch(() => []) : Promise.resolve([])
+  ]);
+
+  const code = pickField(zoneRows[0] || {}, ['LAYER', 'ZONING', 'ZONE'])
+    ?? pickField(parcelRows[0] || {}, ['Zoning', 'ZONING']);
+  if (!code) {
     return null;
   }
-  let best = rows[0];
-  let bestFt = Number(pickField(best, ['slr_ft']) ?? Infinity);
-  for (const r of rows) {
-    const ft = Number(pickField(r, ['slr_ft']) ?? Infinity);
-    if (Number.isFinite(ft) && ft < bestFt) {
-      best = r;
-      bestFt = ft;
-    }
-  }
-  return best;
-}
-
-async function queryMunicipalZoning(layerById, base, lon, lat, signal) {
-  const candidates = [
-    {
-      id: 'cob-zoning-districts',
-      city: 'Brownsville',
-      path: 'parcels-and-property/cob-zoning-districts/cob-zoning-districts.pmtiles',
-      codeCols: ['Z_Cat', 'ZoningFNI', 'ZONING', 'ZONE'],
-      descCols: ['COMMENTS', 'DESCRIPTION', 'ZONE_DESC']
-    },
-    {
-      id: 'harlingen-zoning',
-      city: 'Harlingen',
-      path: 'parcels-and-property/harlingen-zoning/harlingen-zoning.pmtiles',
-      codeCols: ['Zone', 'ZONING', 'ZONE_CODE'],
-      descCols: ['SUP', 'Rezone', 'DESCRIPTION']
-    },
-    {
-      id: 'spi-zoning',
-      city: 'South Padre Island',
-      path: 'parcels-and-property/spi-zoning/spi-zoning.pmtiles',
-      codeCols: ['Layer', 'ZONING', 'ZONE'],
-      descCols: ['ZoneDist', 'DESCRIPTION']
-    },
-    {
-      id: 'la-feria-zoning',
-      city: 'La Feria',
-      path: 'parcels-and-property/la-feria-zoning/la-feria-zoning.pmtiles',
-      codeCols: ['ZONE', 'DISTRICT'],
-      descCols: ['DISTRICT', 'DESCRIPTION']
-    }
-  ];
-  for (const cand of candidates) {
-    const pmUrl = resolvePmtilesUrl(layerById, base, cand.id, cand.path, true);
-    if (!pmUrl) continue;
-    const rows = await queryPmtilesPoint(pmUrl, lon, lat, { limit: 1, signal }).catch(() => []);
-    const row = rows[0];
-    if (!row) continue;
-    const code = pickField(row, cand.codeCols);
-    const desc = pickField(row, cand.descCols);
-    if (cand.id === 'la-feria-zoning' && (!code || /^no\s*zone$/i.test(String(code)))) {
-      continue;
-    }
-    if (code || desc) {
-      return {
-        base: String(code || desc),
-        baseDescription: desc && String(desc) !== String(code) ? String(desc) : '',
-        specDistrict: '',
-        specDistrictDescription: '',
-        zoning: String(code || desc),
-        caseNo: String(pickField(row, ['ORDINANCE_', 'SUP']) || ''),
-        municipality: String(pickField(row, ['MUNICIPALITY', 'CITY']) || cand.city)
-      };
-    }
-  }
-  return null;
+  const handle = pickField(zoneRows[0] || {}, ['HANDLE'])
+    ?? pickField(parcelRows[0] || {}, ['HANDLE', 'ParcelId']);
+  return {
+    base: String(code),
+    baseDescription: '',
+    specDistrict: '',
+    specDistrictDescription: '',
+    zoning: String(code),
+    caseNo: handle ? String(handle) : '',
+    municipality: ''
+  };
 }
 
 function sanitizeZip(zip) {
@@ -367,9 +322,70 @@ function sanitizeZip(zip) {
   return match ? match[0] : null;
 }
 
+// "W 14 P 2" (election-precincts.name) -> "Ward 14 Precinct 02" (election-results F_Precinct).
+export function precinctResultsKey(precinctName) {
+  const raw = String(precinctName || '');
+  const ward = raw.match(/W\s*0*(\d+)/i);
+  const pct = raw.match(/P\s*0*(\d+)/i);
+  if (!ward || !pct) {
+    return '';
+  }
+  const pad = n => String(n).padStart(2, '0');
+  return `Ward ${pad(ward[1])} Precinct ${pad(pct[1])}`;
+}
+
+const PRESIDENT_CONTEST_RE = /^FOR PRESIDENT AND VICE PRESIDENT$/i;
+
+// Reduces the tabular Nov-2024 results table down to the presidential result for one precinct.
+export function summarizePresidentialPrecinct(rows, resultsKey) {
+  if (!Array.isArray(rows) || !resultsKey) {
+    return null;
+  }
+  let registered = null;
+  let turnout = null;
+  let total = 0;
+  const byChoice = [];
+  for (const r of rows) {
+    if (String(pickField(r, ['F_Precinct']) || '') !== resultsKey) {
+      continue;
+    }
+    if (!PRESIDENT_CONTEST_RE.test(String(pickField(r, ['Contest_Title']) || ''))) {
+      continue;
+    }
+    const votes = Number(pickField(r, ['Total_Votes']) ?? 0);
+    if (Number.isFinite(votes) && votes > 0) {
+      total += votes;
+      byChoice.push({ name: String(pickField(r, ['Choice_Name']) || '').trim(), votes });
+    }
+    const reg = Number(pickField(r, ['Registered_Voters']));
+    if (Number.isFinite(reg) && reg > 0) {
+      registered = reg;
+    }
+    const t = Number(pickField(r, ['Turnout_Percentage']));
+    if (Number.isFinite(t)) {
+      turnout = Math.round(t * 10) / 10;
+    }
+  }
+  if (byChoice.length === 0) {
+    return null;
+  }
+  byChoice.sort((a, b) => b.votes - a.votes);
+  const winner = byChoice[0];
+  const runnerUp = byChoice[1] || { votes: 0 };
+  const margin = total > 0 ? Math.round(((winner.votes - runnerUp.votes) / total) * 1000) / 10 : null;
+  return {
+    precinct: resultsKey,
+    winner: winner.name,
+    marginPct: margin,
+    totalVotes: total,
+    registeredVoters: registered,
+    turnoutPct: turnout
+  };
+}
+
 export async function lookupLocation(
   point,
-  { catalogBaseUrl = DEFAULT_BASE, entries = [], onStage = null, signal = null } = {}
+  { catalogBaseUrl = DEFAULT_BASE, entries = [], onStage = null, signal = null, now = new Date() } = {}
 ) {
   const base = catalogBaseUrl.replace(/\/+$/, '');
   const coords = projectPoint(point.lon, point.lat);
@@ -380,60 +396,52 @@ export async function lookupLocation(
       .map(e => [e.id, e])
   );
 
-  // Presence-checked Cameron County PMTiles polygon layers (queried only once present in index.json).
-  const placesPm = resolvePmtilesUrl(layerById, base, 'cameron-cities-2026', 'civic-and-boundaries/cameron-cities-2026/cameron-cities-2026.pmtiles', true);
-  const starbasePm = resolvePmtilesUrl(layerById, base, 'census-starbase-boundary-2026', 'starbase-and-energy/census-starbase-boundary-2026/census-starbase-boundary-2026.pmtiles', true);
-  const precinctPm = resolvePmtilesUrl(layerById, base, 'cameron-commissioner-precincts', 'civic-and-boundaries/cameron-commissioner-precincts/cameron-commissioner-precincts.pmtiles', true);
-  const schoolPm = resolvePmtilesUrl(layerById, base, 'tea-cameron-school-districts-2026', 'civic-and-boundaries/tea-cameron-school-districts-2026/tea-cameron-school-districts-2026.pmtiles', true);
-  const zipPm = resolvePmtilesUrl(layerById, base, 'census-tiger-cameron-zctas', 'civic-and-boundaries/census-tiger-cameron-zctas/census-tiger-cameron-zctas.pmtiles', true);
-  const coloniasPm = resolvePmtilesUrl(layerById, base, 'tx-oag-colonias-2020', 'economy-and-housing/tx-oag-colonias-2020/tx-oag-colonias-2020.pmtiles', true);
-  const tractPm = resolvePmtilesUrl(layerById, base, 'census-acs5-cameron-2024', 'economy-and-housing/census-acs5-cameron-2024/census-acs5-cameron-2024.pmtiles', true);
-  const femaFloodPm = resolvePmtilesUrl(layerById, base, 'fema-nfhl-flood-zones', 'environment-and-water/fema-nfhl-flood-zones/fema-nfhl-flood-zones.pmtiles', true);
-  const slrPm = resolvePmtilesUrl(layerById, base, 'noaa-slr-inundation', 'environment-and-water/noaa-slr-inundation/noaa-slr-inundation.pmtiles', true);
-  const soilsPm = resolvePmtilesUrl(layerById, base, 'usda-ssurgo-soils', 'environment-and-water/usda-ssurgo-soils/usda-ssurgo-soils.pmtiles', true);
-  const electionPm = resolvePmtilesUrl(layerById, base, 'cameron-elections-2024-precincts', 'civic-and-boundaries/cameron-elections-2024-precincts/cameron-elections-2024-precincts.pmtiles', true);
-  const healthPm = resolvePmtilesUrl(layerById, base, 'cdc-places-cameron-2025', 'economy-and-housing/cdc-places-cameron-2025/cdc-places-cameron-2025.pmtiles', true);
+  // Presence-checked City of St. Louis PMTiles polygon layers (queried only once present in index.json).
+  const cityPm = resolvePmtilesUrl(layerById, base, 'city-boundary', 'urban-development-and-planning/city-boundary/city-boundary.pmtiles', true);
+  const muniPm = resolvePmtilesUrl(layerById, COUNTY_BASE, 'municipal-boundaries', 'urban-planning/municipal-boundaries/municipal-boundaries.pmtiles', true);
+  const neighborhoodPm = resolvePmtilesUrl(layerById, base, 'neighborhoods', 'urban-development-and-planning/neighborhoods/neighborhoods.pmtiles', true);
+  const wardPm = resolvePmtilesUrl(layerById, base, 'wards', 'government/wards/wards.pmtiles', true);
+  const precinctPm = resolvePmtilesUrl(layerById, base, 'election-precincts', 'government/election-precincts/election-precincts.pmtiles', true);
+  const zipPm = resolvePmtilesUrl(layerById, base, 'zip-codes', 'government/zip-codes/zip-codes.pmtiles', true);
+  const floodPm = resolvePmtilesUrl(layerById, base, 'floodplain', 'environment/floodplain/floodplain.pmtiles', true);
+  const blockGroupPm = resolvePmtilesUrl(layerById, base, 'acs-block-groups', 'demographics/acs-block-groups/acs-block-groups.pmtiles', true);
+  const healthPm = resolvePmtilesUrl(layerById, base, 'cdc-places', 'demographics/cdc-places/cdc-places.pmtiles', true);
+  const holcPm = resolvePmtilesUrl(layerById, base, 'holc-redlining', 'demographics/holc-redlining/holc-redlining.pmtiles', true);
+  const historicPm = resolvePmtilesUrl(layerById, base, 'historic-districts', 'urban-development-and-planning/historic-districts/historic-districts.pmtiles', true);
+  const tifPm = resolvePmtilesUrl(layerById, base, 'tif-districts', 'business-and-industry/tif-districts/tif-districts.pmtiles', true);
+  const cidPm = resolvePmtilesUrl(layerById, base, 'community-improvement-districts', 'business-and-industry/community-improvement-districts/community-improvement-districts.pmtiles', true);
 
-  const fireLayer = resolveOptionalLayer(layerById, base, 'cameron-fire-ems-stations', 'safety-and-emergency/cameron-fire-ems-stations/cameron-fire-ems-stations.parquet', 'EPSG:4326');
-  const hospitalLayer = resolveOptionalLayer(layerById, base, 'cameron-hospitals', 'safety-and-emergency/cameron-hospitals/cameron-hospitals.parquet', 'EPSG:4326');
-  const crashLayer = resolveOptionalLayer(layerById, base, 'rgvmpo-collisions-severity', 'safety-and-emergency/rgvmpo-collisions-severity/rgvmpo-collisions-severity.parquet', 'EPSG:4326');
-  const acsLayer = resolveOptionalLayer(layerById, base, 'census-acs5-cameron-2024', 'economy-and-housing/census-acs5-cameron-2024/census-acs5-cameron-2024.parquet', 'EPSG:4326');
-  const bytesByKey = buildBytesByKey(entries);
+  const schoolLayer = resolveOptionalLayer(layerById, base, 'schools', 'education-and-training/schools/schools.parquet', 'EPSG:4326');
+  const lraLayer = resolveOptionalLayer(layerById, base, 'lra-property', 'housing/lra-property/lra-property.parquet', 'EPSG:4326');
+  const vacancyLayer = resolveOptionalLayer(layerById, base, 'vacancy-composite', 'urban-development-and-planning/vacancy-composite/vacancy-composite.parquet', 'EPSG:4326');
+  const csb311Layer = resolveOptionalLayer(layerById, base, 'csb-311-requests', 'government/csb-311-requests/csb-311-requests.parquet', 'EPSG:4326');
+  const electionLayer = resolveOptionalLayer(layerById, base, 'election-results-nov-2024', 'government/election-results-nov-2024/election-results-nov-2024.parquet', 'EPSG:4326');
+  const crimeLayer = resolveOptionalLayer(layerById, base, 'crime', 'law-safety-and-justice/crime/crime.parquet', 'EPSG:4326');
 
   const briefing = {
     coords,
     stage: 0,
-    coverage: 'county',
+    coverage: 'region',
     municipality: null,
+    ward: null,
     councilDistrict: null,
-    commissionerPrecinct: null,
     neighborhoods: [],
-    colonia: null,
-    schoolDistrict: null,
+    electionPrecinct: null,
+    nearestSchool: null,
     zip: sanitizeZip(point.postal),
     zipPop: null,
     historicDistrict: null,
     equityTract: null,
     healthTract: null,
+    holcGrade: null,
+    incentiveDistricts: [],
     election2024: null,
-    sapdDistrict: null,
-    safdArea: null,
-    nearestFireStation: null,
-    nearestHospital: null,
-    nearestLibrary: null,
     zoning: null,
     floodZone: null,
-    stormSurge: null,
-    aquiferZone: null,
-    soilType: null,
-    nearestBusStop: null,
-    recentPoliceCalls: null,
+    landBank: null,
+    vacancy: null,
     nearby311: null,
-    nearbyPermits: null,
-    nearbyCrashes: null,
-    businessesInZip: null,
-    fireInspectionsInZip: null,
-    topOffensesInZip: null
+    recentCrime: null
   };
 
   const isAborted = () => Boolean(signal?.aborted);
@@ -444,22 +452,23 @@ export async function lookupLocation(
     }
   };
 
-  const zoningPromise = queryMunicipalZoning(layerById, base, lon, lat, signal).catch(() => null);
+  const zoningPromise = queryCityZoning(layerById, base, lon, lat, signal).catch(() => null);
 
-  // Stage 1: All Cameron County civic + coastal risk polygon layers in parallel via PMTiles.
+  // Stage 1: All City of St. Louis civic, equity and risk polygon layers in parallel via PMTiles.
   const stage1Queries = [
-    precinctPm ? queryPmtilesPoint(precinctPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
-    placesPm ? queryPmtilesPoint(placesPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
-    schoolPm ? queryPmtilesPoint(schoolPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
+    wardPm ? queryPmtilesPoint(wardPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
+    cityPm ? queryPmtilesPoint(cityPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
+    neighborhoodPm ? queryPmtilesPoint(neighborhoodPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
     zipPm ? queryPmtilesPoint(zipPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
-    coloniasPm ? queryPmtilesPoint(coloniasPm, lon, lat, { limit: 2, signal }) : Promise.resolve([]),
-    tractPm ? queryPmtilesPoint(tractPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
-    femaFloodPm ? queryPmtilesPoint(femaFloodPm, lon, lat, { limit: 4, signal }) : Promise.resolve([]),
-    slrPm ? queryPmtilesPoint(slrPm, lon, lat, { limit: 4, signal }) : Promise.resolve([]),
-    soilsPm ? queryPmtilesPoint(soilsPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
-    starbasePm ? queryPmtilesPoint(starbasePm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
-    electionPm ? queryPmtilesPoint(electionPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
-    healthPm ? queryPmtilesPoint(healthPm, lon, lat, { limit: 1, signal }) : Promise.resolve([])
+    historicPm ? queryPmtilesPoint(historicPm, lon, lat, { limit: 2, signal }) : Promise.resolve([]),
+    blockGroupPm ? queryPmtilesPoint(blockGroupPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
+    floodPm ? queryPmtilesPoint(floodPm, lon, lat, { limit: 4, signal }) : Promise.resolve([]),
+    holcPm ? queryPmtilesPoint(holcPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
+    muniPm ? queryPmtilesPoint(muniPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
+    precinctPm ? queryPmtilesPoint(precinctPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
+    healthPm ? queryPmtilesPoint(healthPm, lon, lat, { limit: 1, signal }) : Promise.resolve([]),
+    tifPm ? queryPmtilesPoint(tifPm, lon, lat, { limit: 2, signal }) : Promise.resolve([]),
+    cidPm ? queryPmtilesPoint(cidPm, lon, lat, { limit: 2, signal }) : Promise.resolve([])
   ];
 
   const [s1, resolvedZoning] = await Promise.all([
@@ -471,200 +480,310 @@ export async function lookupLocation(
   }
 
   const pick = idx => (s1[idx]?.status === 'fulfilled' ? s1[idx].value : []);
-  const pctRow = pick(0)[0];
-  if (pctRow) {
-    const rawPct = pickField(pctRow, ['COMM_PCT', 'PRECINCT', 'PCT', 'DISTRICT', 'TITLE']);
-    const pctNum = rawPct !== null
-      ? String(rawPct).replace(/^precinct\s+/i, '').replace(/^commissioner,?\s*pct\.?\s*/i, '').trim()
+  const wardRow = pick(0)[0];
+  if (wardRow) {
+    const rawWard = pickField(wardRow, ['district', 'WARD', 'NAME', 'name']);
+    const wardNum = rawWard !== null
+      ? String(rawWard).replace(/^ward\s*/i, '').trim()
       : null;
-    const pctName = pickField(pctRow, ['COMM_NAME', 'COMMISSIONER', 'NAME', 'REP']);
-    if (pctNum) {
-      briefing.commissionerPrecinct = { number: pctNum, name: String(pctName || '') };
-      briefing.councilDistrict = { number: pctNum, name: String(pctName || '') };
-    }
-  }
-  const placeRow = pick(1)[0] || pick(9)[0];
-  if (placeRow) {
-    const cityName = pickField(placeRow, ['CITY', 'BASENAME', 'NAME', 'NAMELSAD', 'MUNICIPALITY', 'PLACE_NAME']);
-    if (cityName) {
-      briefing.municipality = String(cityName);
-      briefing.coverage = /brownsville/i.test(String(cityName)) ? 'brownsville' : 'municipal';
-    }
-  }
-  const schoolRow = pick(2)[0];
-  if (schoolRow) {
-    const sdName = pickField(schoolRow, ['NAME20', 'NAME', 'NAME2', 'SDNAME', 'DISTRICT']);
-    if (sdName) {
-      briefing.schoolDistrict = {
-        name: String(sdName),
-        code: String(pickField(schoolRow, ['DISTRICT', 'DISTRICT_C', 'GEOID20', 'SDLEA']) || '')
+    if (wardNum) {
+      const pop = Number(pickField(wardRow, ['population', 'POPULATION']));
+      briefing.ward = {
+        number: wardNum,
+        name: `Ward ${wardNum}`,
+        population: Number.isFinite(pop) && pop > 0 ? pop : null
       };
+      briefing.councilDistrict = { number: wardNum, name: `Ward ${wardNum}` };
+    }
+  }
+  const cityRow = pick(1)[0];
+  const muniRow = pick(8)[0];
+  if (cityRow) {
+    briefing.municipality = 'City of St. Louis';
+    briefing.coverage = 'city';
+  }
+  else if (muniRow) {
+    const muniName = pickField(muniRow, ['MUNICIPALITY', 'MUNI', 'NAME']);
+    if (muniName) {
+      briefing.municipality = String(muniName);
+      briefing.coverage = 'municipal';
+    }
+  }
+  const neighborhoodRow = pick(2)[0];
+  if (neighborhoodRow) {
+    const nbName = pickField(neighborhoodRow, ['NHD_NAME', 'NAME', 'NEIGHBORHOOD']);
+    if (nbName) {
+      briefing.neighborhoods = [{ name: String(nbName), type: 'Neighborhood' }];
     }
   }
   const zipRow = pick(3)[0];
   if (zipRow) {
-    const rawZip = pickField(zipRow, ['ZCTA5', 'GEOID', 'ZCTA5CE20', 'ZIP_CODE', 'ZIP']);
+    const rawZip = pickField(zipRow, ['ZCTA', 'NAME', 'ZIP_CODE', 'ZIP', 'GEOID']);
     if (rawZip) {
       briefing.zip = sanitizeZip(rawZip) || briefing.zip;
     }
-    const rawPop = pickField(zipRow, ['POP100', 'TotPop2020', 'POPULATION', 'POP2020', 'POP']);
-    if (rawPop !== null && Number.isFinite(Number(rawPop))) {
-      briefing.zipPop = Number(rawPop);
-    }
   }
-  const coloniaRow = pick(4)[0];
-  if (coloniaRow) {
-    const colName = pickField(coloniaRow, ['COMM_NM', 'COLONIA_NM', 'NAME', 'ALTERNATEN']);
-    if (colName) {
-      briefing.colonia = {
-        name: String(colName),
-        classification: String(pickField(coloniaRow, ['COLOR_CLAS', 'INFRASTRUC', 'CLASS', 'STATUS']) || '')
+  const historicRow = pick(4)[0];
+  if (historicRow) {
+    const disName = pickField(historicRow, ['DISNAME', 'DIS_SHRT_N', 'NAME']);
+    if (disName) {
+      briefing.historicDistrict = {
+        name: String(disName),
+        classification: String(pickField(historicRow, ['DIS_TYPE']) || ''),
+        number: String(pickField(historicRow, ['DIS_NUM']) || '')
       };
-      briefing.neighborhoods = [{ name: String(colName), type: 'Colonia' }];
     }
   }
-  const tractRow = pick(5)[0];
-  if (tractRow) {
+  const bgRow = pick(5)[0];
+  if (bgRow) {
     briefing.equityTract = {
-      geoid: String(pickField(tractRow, ['GEOID', 'GEOID20']) || ''),
-      name: String(pickField(tractRow, ['NAME', 'NAMELSAD', 'TRACTCE']) || ''),
-      equityScore: pickField(tractRow, ['B17020_calc_pctChildPovE', 'OVERALL_EQUITY_SCORE']),
-      medianIncome: pickField(tractRow, ['B19049_001E', 'MED_HSHLD_INCOME', 'B19013_001E', 'MEDIAN_INCOME']),
-      medianHomeValue: pickField(tractRow, ['B25077_001E']),
-      population: pickField(tractRow, ['B01001_001E', 'total_population', 'POPULATION'])
+      geoid: String(pickField(bgRow, ['geoid', 'GEOID']) || ''),
+      name: String(pickField(bgRow, ['tract', 'TRACT']) || ''),
+      povertyPct: pickField(bgRow, ['pct_below_poverty']),
+      medianIncome: pickField(bgRow, ['median_hh_income']),
+      medianHomeValue: pickField(bgRow, ['median_home_value']),
+      medianRent: pickField(bgRow, ['median_gross_rent']),
+      vacantUnitsPct: pickField(bgRow, ['pct_vacant_units']),
+      population: pickField(bgRow, ['population'])
     };
   }
   const floodRow = pickWorstFloodRow(pick(6));
   if (floodRow) {
     const zone = pickField(floodRow, ['FLD_ZONE', 'ZONE', 'FLOOD_ZONE']);
     if (zone) {
-      const subtype = String(pickField(floodRow, ['ZONE_SUBTY', 'SUBTYPE', 'DESCRIPTION']) || '');
+      // The city floodplain layer carries the 100/500-year label in FLOOD_TYPE,
+      // where the national NFHL extract used ZONE_SUBTY.
+      const subtype = String(pickField(floodRow, ['FLOOD_TYPE', 'ZONE_SUBTY', 'SUBTYPE']) || '');
       const sfha = String(pickField(floodRow, ['SFHA_TF', 'SFHA']) || '').toUpperCase();
+      const floodway = String(pickField(floodRow, ['FLOODWAY']) || '');
       const bfeRaw = pickField(floodRow, ['STATIC_BFE', 'BFE']);
       const bfeNum = bfeRaw !== null ? Number(bfeRaw) : null;
       briefing.floodZone = {
         zone: String(zone),
-        subtype,
+        subtype: floodway ? `${floodway} ${subtype}`.trim() : subtype,
         highRisk: sfha === 'T' || /^(A|AE|AH|AO|AR|V|VE)\b/i.test(String(zone)),
         bfe: Number.isFinite(bfeNum) && bfeNum > -9000 ? bfeNum : null
       };
     }
   }
-  const slrRow = pickLowestSlrRow(pick(7));
-  if (slrRow) {
-    const label = pickField(slrRow, ['scenario_label', 'SURGE_CAT', 'CATEGORY', 'NAME']);
-    const ft = pickField(slrRow, ['slr_ft']);
-    const cat = label ? String(label) : (ft !== null ? `+${ft} ft above MHHW` : null);
-    if (cat) {
-      briefing.stormSurge = {
-        category: cat,
-        name: cat,
-        slrFt: ft !== null ? Number(ft) : null,
-        detail: String(pickField(slrRow, ['datum_station', 'method', 'DESCRIPTION']) || '')
+  const holcRow = pick(7)[0];
+  if (holcRow) {
+    const grade = pickField(holcRow, ['grade']);
+    const category = pickField(holcRow, ['category']);
+    if (grade || category) {
+      briefing.holcGrade = {
+        grade: String(grade || ''),
+        category: String(category || ''),
+        label: String(pickField(holcRow, ['label']) || '')
       };
     }
   }
-  const soilRow = pick(8)[0];
-  if (soilRow) {
-    const name = pickField(soilRow, ['muname', 'MAP_UNIT_NAME', 'SOIL_NAME', 'NAME']);
-    if (name) {
-      const rawLep = pickField(soilRow, ['max_lep_r', 'lep_r', 'LEP_R', 'lep']);
-      const lepNum = rawLep !== null ? Number(rawLep) : null;
-      briefing.soilType = {
-        name: String(name),
-        symbol: String(pickField(soilRow, ['musym', 'SYMBOL']) || ''),
-        drainage: String(pickField(soilRow, ['drclassdcd', 'DRAINAGE_CLASS', 'DRAINAGE']) || ''),
-        hydroGroup: String(pickField(soilRow, ['hydgrpdcd', 'HYDRO_GROUP']) || ''),
-        farmland: String(pickField(soilRow, ['farmlndcl', 'FARMLAND_CLASS']) || ''),
-        dwellingRating: String(pickField(soilRow, ['engdwobdcd', 'ENGDWOBDCD']) || ''),
-        lep: Number.isFinite(lepNum) ? lepNum : null
+  const precinctRow = pick(9)[0];
+  if (precinctRow) {
+    const pctName = pickField(precinctRow, ['name', 'NAME', 'PRECINCT']);
+    if (pctName) {
+      briefing.electionPrecinct = {
+        name: String(pctName),
+        resultsKey: precinctResultsKey(pctName)
       };
     }
   }
-  const elecRow = pick(10)[0];
-  if (elecRow) {
-    const pct = pickField(elecRow, ['precinct_num', 'VoterTabul']);
-    const margin = Number(pickField(elecRow, ['pres_margin_r_minus_d_pct']));
-    const winner = pickField(elecRow, ['pres_winner']);
-    const total = Number(pickField(elecRow, ['pres_total_votes']));
-    if (pct !== null) {
-      briefing.election2024 = {
-        precinct: String(pct),
-        winner: String(winner || ''),
-        marginRMinusD: Number.isFinite(margin) ? margin : null,
-        totalVotes: Number.isFinite(total) ? total : null
-      };
-    }
-  }
-  const healthRow = pick(11)[0];
+  const healthRow = pick(10)[0];
   if (healthRow) {
-    const diabetes = Number(pickField(healthRow, ['diabetes_pct']));
-    const uninsured = Number(pickField(healthRow, ['access2_pct']));
+    // CDC PLACES columns in this mirror are bare measure names (diabetes, access2, obesity),
+    // not the *_pct names the national extract used.
+    const diabetes = Number(pickField(healthRow, ['diabetes', 'diabetes_pct']));
+    const uninsured = Number(pickField(healthRow, ['access2', 'access2_pct']));
     if (Number.isFinite(diabetes) || Number.isFinite(uninsured)) {
       briefing.healthTract = {
         diabetesPct: Number.isFinite(diabetes) ? diabetes : null,
         uninsuredPct: Number.isFinite(uninsured) ? uninsured : null,
-        obesityPct: Number(pickField(healthRow, ['obesity_pct'])) || null
+        obesityPct: Number(pickField(healthRow, ['obesity', 'obesity_pct'])) || null
       };
     }
   }
+  const incentives = [];
+  const tifRow = pick(11)[0];
+  if (tifRow) {
+    const name = pickField(tifRow, ['Project_Name', 'TIF_Location', 'TIF_ID']);
+    if (name) {
+      incentives.push({
+        kind: 'TIF',
+        name: String(name),
+        detail: String(pickField(tifRow, ['Incentive_Status']) || '')
+      });
+    }
+  }
+  const cidRow = pick(12)[0];
+  if (cidRow) {
+    const name = pickField(cidRow, ['Name', 'NAME']);
+    if (name) {
+      incentives.push({
+        kind: String(pickField(cidRow, ['DistrictTy']) || 'CID'),
+        name: String(name),
+        detail: ''
+      });
+    }
+  }
+  briefing.incentiveDistricts = incentives;
   if (resolvedZoning) {
     briefing.zoning = resolvedZoning;
   }
 
   emit(1);
 
-  // Stage 2: Nearest emergency services, collisions within 1 mile, & ACS tract median income (hyparquet Range GETs).
+  // Stage 2: nearest school, land-bank & vacancy parcels and open 311 requests within
+  // 150 m, plus the Nov-2024 presidential result for the resolved precinct
+  // (hyparquet Range GETs with GeoParquet row-group bbox pruning).
+  const nearbyBox = crs => bboxForRadius(crs, coords, NEARBY_RADIUS_MILES);
   const stage2Queries = [
-    fireLayer
-      ? readParquetTable(fireLayer.url, fireLayer.entry?.bytes, ['name', 'address', 'bbox'], { signal, cacheFullTable: true }).then(rows => {
+    schoolLayer
+      ? readParquetTable(schoolLayer.url, schoolLayer.entry?.bytes, ['USER_School_Name', 'USER_School_System', 'USER_Street_Address', 'bbox'], { signal, cacheFullTable: true }).then(rows => {
           let best = null;
           let bestDist = Infinity;
           for (const r of rows || []) {
-            const name = pickField(r, ['name', 'NAME', 'STATION']);
+            const name = pickField(r, ['USER_School_Name', 'name', 'NAME']);
             if (!name || !r?.bbox) continue;
-            const d = pointDistanceMiles(r.bbox, fireLayer.crs, coords);
+            const d = pointDistanceMiles(r.bbox, schoolLayer.crs, coords);
             if (d < bestDist) {
               bestDist = d;
-              best = { name: String(name), address: String(pickField(r, ['address', 'ADDRESS']) || '') };
+              best = {
+                name: String(name),
+                system: String(pickField(r, ['USER_School_System']) || ''),
+                address: String(pickField(r, ['USER_Street_Address', 'address', 'ADDRESS']) || '')
+              };
             }
           }
           return best ? { ...best, miles: Math.round(bestDist * 100) / 100 } : null;
         })
       : Promise.resolve(null),
-    hospitalLayer
-      ? readParquetTable(hospitalLayer.url, hospitalLayer.entry?.bytes, ['name', 'address', 'bbox'], { signal, cacheFullTable: true }).then(rows => {
-          let best = null;
-          let bestDist = Infinity;
-          for (const r of rows || []) {
-            const name = pickField(r, ['name', 'NAME', 'FACILITY']);
-            if (!name || !r?.bbox) continue;
-            const d = pointDistanceMiles(r.bbox, hospitalLayer.crs, coords);
-            if (d < bestDist) {
-              bestDist = d;
-              best = { name: String(name), address: String(pickField(r, ['address', 'ADDRESS']) || '') };
-            }
-          }
-          return best ? { ...best, miles: Math.round(bestDist * 100) / 100 } : null;
-        })
-      : Promise.resolve(null),
-    crashLayer
+    lraLayer
       ? queryParquetBBox(
-          crashLayer.url,
-          crashLayer.entry?.bytes,
-          bboxForRadius(crashLayer.crs, coords, 1.0),
-          ['Crash_Seve', 'Crash_Year', 'Street_Nam', 'bbox'],
+          lraLayer.url,
+          lraLayer.entry?.bytes,
+          nearbyBox(lraLayer.crs),
+          ['Address', 'Status', 'Usage', 'PropertyType', 'SideLotEligible', 'bbox'],
           { signal }
         ).then(res => {
-          const hits = (res.rows || []).filter(r => pointDistanceMiles(r.bbox, crashLayer.crs, coords) <= 1.0);
-          return { total: hits.length, radiusMiles: 1 };
+          const hits = (res.rows || []).filter(r => pointDistanceMiles(r.bbox, lraLayer.crs, coords) <= NEARBY_RADIUS_MILES);
+          if (hits.length === 0) {
+            return { count: 0, radiusM: NEARBY_RADIUS_M, nearestAddress: '', sideLotEligible: 0 };
+          }
+          let nearest = hits[0];
+          let nearestD = Infinity;
+          let sideLots = 0;
+          for (const r of hits) {
+            if (/^y(es)?$/i.test(String(pickField(r, ['SideLotEligible']) || ''))) sideLots++;
+            const d = pointDistanceMiles(r.bbox, lraLayer.crs, coords);
+            if (d < nearestD) {
+              nearestD = d;
+              nearest = r;
+            }
+          }
+          return {
+            count: hits.length,
+            radiusM: NEARBY_RADIUS_M,
+            nearestAddress: String(pickField(nearest, ['Address']) || ''),
+            sideLotEligible: sideLots
+          };
         })
       : Promise.resolve(null),
-    acsLayer && briefing.equityTract?.geoid && !briefing.equityTract.medianIncome
-      ? readParquetTable(acsLayer.url, acsLayer.entry?.bytes, ['GEOID', 'B19049_001E', 'B01001_001E'], { signal, cacheFullTable: true }).then(rows => {
-          const match = (rows || []).find(r => String(r?.GEOID || '') === briefing.equityTract.geoid);
-          return match ? { medianIncome: Number(match.B19049_001E) || null, population: Number(match.B01001_001E) || null } : null;
+    vacancyLayer
+      ? queryParquetBBox(
+          vacancyLayer.url,
+          vacancyLayer.entry?.bytes,
+          nearbyBox(vacancyLayer.crs),
+          ['TOLEMI_DEF', 'PROPERTY_T', 'LRA_OWNED_', 'VACANT_BUI', 'CONDEMNATI', 'bbox'],
+          { signal }
+        ).then(res => {
+          const hits = (res.rows || []).filter(r => pointDistanceMiles(r.bbox, vacancyLayer.crs, coords) <= NEARBY_RADIUS_MILES);
+          if (hits.length === 0) {
+            return { count: 0, radiusM: NEARBY_RADIUS_M, vacantBuildings: 0, condemned: 0, lraOwned: 0 };
+          }
+          const flag = (r, key) => Number(pickField(r, [key])) === 1;
+          return {
+            count: hits.length,
+            radiusM: NEARBY_RADIUS_M,
+            vacantBuildings: hits.filter(r => flag(r, 'VACANT_BUI')).length,
+            condemned: hits.filter(r => flag(r, 'CONDEMNATI')).length,
+            lraOwned: hits.filter(r => flag(r, 'LRA_OWNED_')).length
+          };
         })
+      : Promise.resolve(null),
+    csb311Layer
+      ? queryParquetBBox(
+          csb311Layer.url,
+          csb311Layer.entry?.bytes,
+          nearbyBox(csb311Layer.crs),
+          ['PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE', 'PROBLEMCODE', 'STATUS', 'DATETIMECLOSED', 'DATETIMEINIT', 'bbox'],
+          { signal }
+        ).then(res => {
+          const hits = (res.rows || []).filter(r => pointDistanceMiles(r.bbox, csb311Layer.crs, coords) <= NEARBY_RADIUS_MILES);
+          const isOpen = r => {
+            if (pickField(r, ['DATETIMECLOSED']) !== null) return false;
+            return !/^(closed|cancel)/i.test(String(pickField(r, ['STATUS']) || ''));
+          };
+          const open = hits.filter(isOpen);
+          const sinceMs = now.getTime() - ACTIVITY_WINDOW_MONTHS * 30.44 * 864e5;
+          const recent = hits.filter(r => {
+            const ts = toTimestampMs(pickField(r, ['DATETIMEINIT']));
+            return ts !== null && ts >= sinceMs;
+          });
+          const labelOf = r => String(
+            pickField(r, ['PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE', 'PROBLEMCODE']) || 'Other'
+          ).trim();
+          const { items, other } = topCategories(recent.map(labelOf), 5);
+          const openTop = topCategories(open.map(labelOf), 1).items[0] || null;
+          return {
+            open: open.length,
+            total: recent.length,
+            allTime: hits.length,
+            radiusM: NEARBY_RADIUS_M,
+            windowMonths: ACTIVITY_WINDOW_MONTHS,
+            items,
+            other,
+            topProblem: openTop ? openTop.label : '',
+            topProblemCount: openTop ? openTop.n : 0
+          };
+        })
+      : Promise.resolve(null),
+    crimeLayer
+      ? queryParquetBBox(
+          crimeLayer.url,
+          crimeLayer.entry?.bytes,
+          nearbyBox(crimeLayer.crs),
+          ['NIBRSCategory', 'Offense', 'CrimeAgainst', 'IncidentDate', 'bbox'],
+          { signal }
+        ).then(res => {
+          const hits = (res.rows || []).filter(r => pointDistanceMiles(r.bbox, crimeLayer.crs, coords) <= NEARBY_RADIUS_MILES);
+          const sinceMs = now.getTime() - ACTIVITY_WINDOW_MONTHS * 30.44 * 864e5;
+          const recent = hits.filter(r => {
+            const ts = toTimestampMs(pickField(r, ['IncidentDate']));
+            return ts !== null && ts >= sinceMs;
+          });
+          if (recent.length === 0) {
+            return { total: 0, radiusM: NEARBY_RADIUS_M, windowMonths: ACTIVITY_WINDOW_MONTHS, items: [], other: 0 };
+          }
+          const { items, other } = topCategories(
+            recent.map(r => String(pickField(r, ['NIBRSCategory', 'Offense']) || 'Other')),
+            5
+          );
+          return {
+            total: recent.length,
+            radiusM: NEARBY_RADIUS_M,
+            windowMonths: ACTIVITY_WINDOW_MONTHS,
+            items,
+            other
+          };
+        })
+      : Promise.resolve(null),
+    electionLayer && briefing.electionPrecinct?.resultsKey
+      ? readParquetTable(
+          electionLayer.url,
+          electionLayer.entry?.bytes,
+          ['F_Precinct', 'Contest_Title', 'Choice_Name', 'Total_Votes', 'Registered_Voters', 'Turnout_Percentage'],
+          { signal, cacheFullTable: true }
+        ).then(rows => summarizePresidentialPrecinct(rows, briefing.electionPrecinct.resultsKey))
       : Promise.resolve(null)
   ];
 
@@ -675,26 +794,23 @@ export async function lookupLocation(
 
   const s2Patch = {};
   if (s2[0]?.status === 'fulfilled' && s2[0].value) {
-    s2Patch.nearestFireStation = s2[0].value;
+    s2Patch.nearestSchool = s2[0].value;
   }
   if (s2[1]?.status === 'fulfilled' && s2[1].value) {
-    s2Patch.nearestHospital = s2[1].value;
+    s2Patch.landBank = s2[1].value;
   }
   if (s2[2]?.status === 'fulfilled' && s2[2].value) {
-    s2Patch.nearbyCrashes = s2[2].value;
+    s2Patch.vacancy = s2[2].value;
   }
-  if (s2[3]?.status === 'fulfilled' && s2[3].value && briefing.equityTract) {
-    s2Patch.equityTract = {
-      ...briefing.equityTract,
-      medianIncome: s2[3].value.medianIncome ?? briefing.equityTract.medianIncome,
-      population: s2[3].value.population ?? briefing.equityTract.population
-    };
+  if (s2[3]?.status === 'fulfilled' && s2[3].value) {
+    s2Patch.nearby311 = s2[3].value;
   }
-  void bytesByKey;
-  void toTimestampMs;
-  void getInspectionsByZipMap;
-  void querySharedNeighborhoodParquet;
-  void readViaStopsTable;
+  if (s2[4]?.status === 'fulfilled' && s2[4].value) {
+    s2Patch.recentCrime = s2[4].value;
+  }
+  if (s2[5]?.status === 'fulfilled' && s2[5].value) {
+    s2Patch.election2024 = s2[5].value;
+  }
   Object.assign(briefing, s2Patch);
 
   emit(3);
@@ -704,47 +820,99 @@ export async function lookupLocation(
 // Inline per-dataset answers shown under matching rows when a place is active,
 // replacing repetitive "Covers this area" pills with concrete local facts.
 const ROW_ANSWERS = {
-  'cob-zoning-districts': b => (b?.zoning?.zoning && /brownsville/i.test(b.zoning.municipality || 'brownsville') ? `${b.zoning.zoning}${b.zoning.baseDescription ? ` · ${b.zoning.baseDescription}` : ''}` : null),
-  'harlingen-zoning': b => (b?.zoning?.zoning && /harlingen/i.test(b.zoning.municipality || '') ? `${b.zoning.zoning}${b.zoning.baseDescription ? ` · ${b.zoning.baseDescription}` : ''}` : null),
-  'spi-zoning': b => (b?.zoning?.zoning && /padre/i.test(b.zoning.municipality || '') ? `${b.zoning.zoning}${b.zoning.baseDescription ? ` · ${b.zoning.baseDescription}` : ''}` : null),
-  'la-feria-zoning': b => (b?.zoning?.zoning && /feria/i.test(b.zoning.municipality || '') ? `${b.zoning.zoning}${b.zoning.baseDescription ? ` · ${b.zoning.baseDescription}` : ''}` : null),
-  'cameron-cities-2026': b => (b?.municipality || 'Unincorporated Cameron County'),
-  'census-starbase-boundary-2026': b => (/starbase/i.test(b?.municipality || '') ? 'Inside City of Starbase' : null),
-  'cameron-commissioner-precincts': b => (b?.commissionerPrecinct ? `Precinct ${b.commissionerPrecinct.number}${b.commissionerPrecinct.name ? ` (${b.commissionerPrecinct.name})` : ''}` : null),
-  'tea-cameron-school-districts-2026': b => (b?.schoolDistrict?.name || null),
-  'cameron-school-districts': b => (b?.schoolDistrict?.name || null),
-  'census-tiger-cameron-zctas': b => (b?.zip ? `ZIP ${b.zip}` : null),
-  'tx-oag-colonias-2020': b => (b?.colonia?.name ? `Colonia: ${b.colonia.name}` : null),
-  'fema-nfhl-flood-zones': b => {
+  zoning: b => (b?.zoning?.zoning ? `Zoned ${b.zoning.zoning}` : null),
+  parcels: b => (b?.zoning?.zoning ? `Parcel zoned ${b.zoning.zoning}` : null),
+  'city-boundary': b => (b?.coverage === 'city' ? 'Inside the City of St. Louis' : null),
+  'municipal-boundaries': b => (b?.coverage === 'municipal' && b?.municipality ? b.municipality : null),
+  neighborhoods: b => (b?.neighborhoods?.[0]?.name ? `Neighborhood: ${b.neighborhoods[0].name}` : null),
+  wards: b => (b?.ward ? `Ward ${b.ward.number}${b.ward.population ? ` · ${b.ward.population.toLocaleString()} residents` : ''}` : null),
+  'election-precincts': b => (b?.electionPrecinct?.name ? `Precinct ${b.electionPrecinct.name}` : null),
+  'zip-codes': b => (b?.zip ? `ZIP ${b.zip}` : null),
+  schools: b => (b?.nearestSchool?.name ? `Nearest: ${b.nearestSchool.name} (${b.nearestSchool.miles} mi)` : null),
+  floodplain: b => {
     if (!b?.floodZone?.zone) {
       return null;
     }
     const info = floodPlain(b.floodZone.zone, b.floodZone.subtype, b.floodZone.highRisk ? 'T' : '');
     return `Zone ${b.floodZone.zone} · ${info.short.toLowerCase()}`;
   },
-  'noaa-slr-inundation': b => (b?.stormSurge?.category ? `Coastal inundation: ${b.stormSurge.category}` : null),
-  'usda-ssurgo-soils': b => (b?.soilType?.name ? b.soilType.name.split(',')[0].trim() : null),
-  'census-acs5-cameron-2024': b => {
-    if (!b?.equityTract?.name) {
+  'historic-districts': b => (b?.historicDistrict?.name
+    ? `${b.historicDistrict.name}${b.historicDistrict.classification ? ` (${b.historicDistrict.classification})` : ''}`
+    : null),
+  'holc-redlining': b => {
+    const h = b?.holcGrade;
+    if (!h) {
       return null;
     }
-    const inc = Number.isFinite(Number(b.equityTract.medianIncome)) && Number(b.equityTract.medianIncome) > 0
-      ? ` · median income $${Math.round(Number(b.equityTract.medianIncome)).toLocaleString()}`
+    return h.grade
+      ? `1930s HOLC grade ${h.grade}${h.category ? ` · ${h.category}` : ''}`
+      : (h.category ? `1930s HOLC: ${h.category} (ungraded)` : null);
+  },
+  'acs-block-groups': b => {
+    if (!b?.equityTract?.geoid) {
+      return null;
+    }
+    const inc = Number(b.equityTract.medianIncome);
+    const incLabel = Number.isFinite(inc) && inc > 0
+      ? ` · median income $${Math.round(inc).toLocaleString()}`
       : '';
-    return `Tract ${b.equityTract.name.replace(/^census\s+tract\s+/i, '')}${inc}`;
+    const tract = b.equityTract.name ? `Tract ${String(b.equityTract.name).slice(-6)}` : 'Block group';
+    return `${tract}${incLabel}`;
   },
-  'cdc-places-cameron-2025': b => (b?.healthTract?.diabetesPct ? `${b.healthTract.diabetesPct}% adult diabetes${b.healthTract.uninsuredPct ? ` · ${b.healthTract.uninsuredPct}% uninsured` : ''}` : null),
-  'cameron-elections-2024-precincts': b => {
-    if (!b?.election2024?.precinct) {
+  'cdc-places': b => (b?.healthTract?.diabetesPct ? `${b.healthTract.diabetesPct}% adult diabetes${b.healthTract.uninsuredPct ? ` · ${b.healthTract.uninsuredPct}% uninsured` : ''}` : null),
+  'election-results-nov-2024': b => {
+    const e = b?.election2024;
+    if (!e?.winner) {
       return null;
     }
-    const m = b.election2024.marginRMinusD;
-    const marginStr = Number.isFinite(m) ? ` · ${m >= 0 ? `R+${m.toFixed(1)}` : `D+${Math.abs(m).toFixed(1)}`}%` : '';
-    return `Voting Pct ${b.election2024.precinct}${marginStr}`;
+    const margin = Number.isFinite(e.marginPct) ? ` +${e.marginPct.toFixed(1)}%` : '';
+    const turnout = Number.isFinite(e.turnoutPct) ? ` · ${e.turnoutPct}% turnout` : '';
+    return `${e.winner.split('/')[0].trim()}${margin}${turnout}`;
   },
-  'cameron-fire-ems-stations': b => (b?.nearestFireStation?.name ? `Nearest: ${b.nearestFireStation.name} (${b.nearestFireStation.miles} mi)` : null),
-  'cameron-hospitals': b => (b?.nearestHospital?.name ? `Nearest: ${b.nearestHospital.name} (${b.nearestHospital.miles} mi)` : null),
-  'rgvmpo-collisions-severity': b => (b?.nearbyCrashes?.total > 0 ? `${b.nearbyCrashes.total.toLocaleString()} injury/fatal collisions within 1 mi` : null)
+  'lra-property': b => {
+    const l = b?.landBank;
+    if (!l) {
+      return null;
+    }
+    return l.count > 0
+      ? `${l.count} land-bank ${l.count === 1 ? 'parcel' : 'parcels'} within ${l.radiusM} m`
+      : `No LRA land-bank parcels within ${l.radiusM} m`;
+  },
+  'vacancy-composite': b => {
+    const v = b?.vacancy;
+    if (!v) {
+      return null;
+    }
+    return v.count > 0
+      ? `${v.count} flagged ${v.count === 1 ? 'parcel' : 'parcels'} within ${v.radiusM} m${v.vacantBuildings > 0 ? ` · ${v.vacantBuildings} vacant ${v.vacantBuildings === 1 ? 'building' : 'buildings'}` : ''}`
+      : `No vacancy flags within ${v.radiusM} m`;
+  },
+  'csb-311-requests': b => {
+    const c = b?.nearby311;
+    if (!c) {
+      return null;
+    }
+    return c.open > 0
+      ? `${c.open.toLocaleString()} open ${c.open === 1 ? 'request' : 'requests'} within ${c.radiusM} m${c.topProblem ? ` · top: ${c.topProblem}` : ''}`
+      : `No open requests within ${c.radiusM} m`;
+  },
+  crime: b => {
+    const c = b?.recentCrime;
+    if (!c) {
+      return null;
+    }
+    return c.total > 0
+      ? `${c.total.toLocaleString()} ${c.total === 1 ? 'incident' : 'incidents'} within ${c.radiusM} m in ${c.windowMonths} months${c.items?.[0] ? ` · top: ${c.items[0].label}` : ''}`
+      : `No incidents within ${c.radiusM} m in ${c.windowMonths} months`;
+  },
+  'tif-districts': b => {
+    const tif = (b?.incentiveDistricts || []).find(d => d.kind === 'TIF');
+    return tif ? `In TIF: ${tif.name}` : null;
+  },
+  'community-improvement-districts': b => {
+    const cid = (b?.incentiveDistricts || []).find(d => d.kind !== 'TIF');
+    return cid ? `In ${cid.kind}: ${cid.name}` : null;
+  }
 };
 
 export function rowAnswerFor(datasetId, briefing) {
@@ -752,7 +920,7 @@ export function rowAnswerFor(datasetId, briefing) {
   return fn ? fn(briefing) : null;
 }
 
-// Classifies how relevant a catalog dataset is to an active Cameron County location.
+// Classifies how relevant a catalog dataset is to an active St. Louis location.
 export function locationRelevance(entry, location, briefing) {
   if (!location || !entry) {
     return { relevant: true, rank: 0, badge: null, answer: null };
@@ -762,8 +930,8 @@ export function locationRelevance(entry, location, briefing) {
     return { relevant: false, rank: 99, badge: null, answer: null };
   }
   const answer = rowAnswerFor(id, briefing);
-  if (id === 'tx-oag-colonias-2020') {
-    if (briefing?.colonia?.name) {
+  if (id === 'holc-redlining') {
+    if (briefing?.holcGrade) {
       return { relevant: true, rank: 0, badge: null, answer };
     }
     return { relevant: true, rank: 3, badge: null, answer: null };
@@ -774,14 +942,11 @@ export function locationRelevance(entry, location, briefing) {
   if (ZIP_TABULAR_IDS.has(id) && briefing?.zip) {
     return { relevant: true, rank: 2, badge: `ZIP ${briefing.zip}`, answer: null };
   }
-  if (DISTRICT_TABULAR_IDS.has(id) && briefing?.commissionerPrecinct?.number != null) {
-    return { relevant: true, rank: 2, badge: `Precinct ${briefing.commissionerPrecinct.number}`, answer: null };
+  if (DISTRICT_TABULAR_IDS.has(id) && briefing?.ward?.number != null) {
+    return { relevant: true, rank: 2, badge: `Ward ${briefing.ward.number}`, answer: null };
   }
   if (TRACT_TABULAR_IDS.has(id) && briefing?.equityTract?.name) {
-    const label = /^census\s+tract\b|^tract\b/i.test(briefing.equityTract.name)
-      ? briefing.equityTract.name.replace(/^census\s+/i, '')
-      : `Tract ${briefing.equityTract.name}`;
-    return { relevant: true, rank: 2, badge: label, answer: null };
+    return { relevant: true, rank: 2, badge: `Tract ${String(briefing.equityTract.name).slice(-6)}`, answer: null };
   }
   if (CORE_LOCATION_IDS.has(id)) {
     return { relevant: true, rank: 1, badge: null, answer: null };

@@ -9,13 +9,13 @@ import { rowAnswerFor } from '../../src/utils/saDuckdb';
 import { formatFieldValue, humanizeFieldName, pickFeatureTitle } from '../../src/utils/saFeatureFormat';
 import { geocodeAddress, normalizeGazetteerQuery } from '../../src/utils/saGeocoder';
 import { DEFAULT_BYTES, NB_PATHS, buildBytesByKey, detectCoverage } from '../../src/utils/saNeighborhood3d';
-import { floodPlain, stormSurgePlain, zoningPlain } from '../../src/utils/saPlainLanguage';
+import { floodPlain, holcPlain, vacancyPlain, zoningPlain } from '../../src/utils/saPlainLanguage';
 import {
   TEMPLATE_SOURCE_IDS,
   normalizeBroadbandHit,
   pointToWkbDistanceMiles4326,
-  queryFccBroadband,
-  summarizeSnapMarketRows
+  queryBroadband,
+  summarizeFoodRetailRows
 } from '../../src/utils/saReportEnrich';
 import { buildReportModel, renderContextMapPlot } from '../../src/utils/saReportExport';
 import { buildPdfBlob } from '../../src/utils/saReportPdf';
@@ -77,38 +77,37 @@ afterEach(() => {
 });
 
 describe('Data fidelity & performance regression suite', () => {
-  describe('B1: queryFccBroadband via PMTiles point-in-polygon', () => {
-    it('returns containing H3 hex from PMTiles rather than first bbox overlap', async () => {
+  describe('B1: queryBroadband via PMTiles point-in-polygon', () => {
+    it('returns the containing ACS block group from PMTiles rather than the first bbox overlap', async () => {
       const mockQueryPoint = vi.fn().mockResolvedValue([
         {
-          TotalBSLs: 87,
-          served_pct: 98.9,
-          fiber_pct: 64.4,
-          UniqueProviders: 5,
-          UniqueProvidersFiber: 2,
-          broadband_tier: 'High Fiber'
+          geoid: '295101097002',
+          pct_no_internet: 31.2,
+          pct_no_computer: 18.4,
+          pct_hh_no_vehicle: 29.9,
+          pct_work_from_home: 3.2
         }
       ]);
-      const result = await queryFccBroadband(
-        'https://data.source.coop/isaaccorley/956maps',
+      const result = await queryBroadband(
+        'https://data.source.coop/tge-labs/st-louis-open-data-mirror',
         new Map(),
-        -97.4975,
-        25.9017,
+        -90.211,
+        38.6774,
         mockQueryPoint
       );
       expect(mockQueryPoint).toHaveBeenCalledWith(
-        'https://data.source.coop/isaaccorley/956maps/infrastructure-and-utilities/fcc-bdc-cameron-h3/fcc-bdc-cameron-h3.pmtiles',
-        -97.4975,
-        25.9017,
+        'https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.pmtiles',
+        -90.211,
+        38.6774,
         { limit: 1, maxZoom: 14 }
       );
       expect(result).toEqual({
-        totalBsls: 87,
-        servedPct: 98.9,
-        fiberPct: 64.4,
-        providers: 5,
-        fiberProviders: 2,
-        tier: 'High Fiber'
+        geoid: '295101097002',
+        pctNoInternet: 31.2,
+        pctNoComputer: 18.4,
+        pctNoVehicle: 29.9,
+        pctWorkFromHome: 3.2,
+        tier: 'Severe digital divide'
       });
     });
   });
@@ -153,106 +152,130 @@ describe('Data fidelity & performance regression suite', () => {
     });
   });
 
-  describe('B5: FEMA Zone X 1 PCT FUTURE CONDITIONS & coastal Zone VE', () => {
-    it('labels 1 PCT FUTURE CONDITIONS & Zone VE distinctly across saPlainLanguage, saDuckdb, and saFeatureFormat', () => {
-      const fp = floodPlain('X', '1 PCT FUTURE CONDITIONS', 'F');
+  describe('B5: city floodplain FLD_ZONE / FLOOD_TYPE combinations', () => {
+    it('labels the city layer\'s own value combinations consistently across saPlainLanguage, saDuckdb, and saFeatureFormat', () => {
+      // The city publishes the hazard text in FLD_ZONE and 100/500-year in FLOOD_TYPE.
+      const fp = floodPlain('0.2 PCT ANNUAL CHANCE FLOOD HAZARD', '500 Year', 'F');
       expect(fp.level).toBe(1);
-      expect(fp.short).toBe('Future 100-year floodplain');
+      expect(fp.short).toBe('500-year floodplain');
 
-      expect(rowAnswerFor('fema-nfhl-flood-zones', {
-        floodZone: { zone: 'X', subtype: '1 PCT FUTURE CONDITIONS', highRisk: false }
-      })).toBe('Zone X · future 100-year floodplain');
+      expect(rowAnswerFor('floodplain', {
+        floodZone: { zone: 'AE', subtype: '100 Year', highRisk: true }
+      })).toBe('Zone AE · 100-year floodplain');
 
-      expect(rowAnswerFor('fema-nfhl-flood-zones', {
-        floodZone: { zone: 'X', subtype: '0.2 PCT ANNUAL CHANCE FLOOD HAZARD', highRisk: false }
-      })).toBe('Zone X · 500-year floodplain');
+      expect(rowAnswerFor('floodplain', {
+        floodZone: { zone: '0.2 PCT ANNUAL CHANCE FLOOD HAZARD', subtype: '500 Year', highRisk: false }
+      })).toBe('Zone 0.2 PCT ANNUAL CHANCE FLOOD HAZARD · 500-year floodplain');
 
-      expect(rowAnswerFor('fema-nfhl-flood-zones', {
-        floodZone: { zone: 'AE', subtype: 'FLOODWAY', highRisk: true }
+      expect(rowAnswerFor('floodplain', {
+        floodZone: { zone: 'AE', subtype: 'FLOODWAY 100 Year', highRisk: true }
       })).toBe('Zone AE · floodway');
 
-      expect(pickFeatureTitle({ FLD_ZONE: 'X', ZONE_SUBTY: '1 PCT FUTURE CONDITIONS', SFHA_TF: 'F' }))
-        .toBe('Future 100-year floodplain · Zone X');
-      expect(pickFeatureTitle({ FLD_ZONE: 'X', ZONE_SUBTY: '1 PCT DEPTH LESS THAN 1 FOOT', SFHA_TF: 'F' }))
-        .toBe('Shallow 1% flood hazard (<1 ft) · Zone X');
-      expect(pickFeatureTitle({ FLD_ZONE: 'VE', ZONE_SUBTY: '', SFHA_TF: 'T' }))
-        .toBe('Coastal wave hazard (very high risk) · Zone VE');
+      expect(pickFeatureTitle({ FLD_ZONE: 'AE', FLOOD_TYPE: '100 Year', SFHA_TF: 'T' }))
+        .toBe('100-year floodplain · Zone AE');
+      expect(pickFeatureTitle({ FLD_ZONE: 'AE', FLOODWAY: 'FLOODWAY', FLOOD_TYPE: '100 Year', SFHA_TF: 'T' }))
+        .toBe('Floodway (very high risk) · Zone AE');
+      expect(pickFeatureTitle({ FLD_ZONE: 'X PROTECTED BY LEVEE', FLOOD_TYPE: '500 Year', SFHA_TF: 'F' }))
+        .toBe('Behind a levee · X Protected By Levee');
     });
   });
 
-  describe('B6: SNAP & Farmers Market classification', () => {
-    it('excludes Not Reported rows from SNAP count and excludes Sprouts supermarket from farmers markets', () => {
+  describe('B6: Overture food-retail classification', () => {
+    it('counts only full groceries within half a mile and excludes restaurants entirely', () => {
       const rows = [
         {
-          source_dataset: 'USDA SNAP Retailer',
-          name: 'H-E-B #1',
-          store_type: 'Supermarket',
-          snap_authorized: 'Yes',
-          bbox: { xmin: -97.497, xmax: -97.497, ymin: 25.902, ymax: 25.902 }
+          names: { primary: 'Culinaria' },
+          basic_category: 'grocery_store',
+          bbox: { xmin: -90.1996, xmax: -90.1996, ymin: 38.6274, ymax: 38.6274 }
         },
         {
-          source_dataset: 'USDA SNAP Retailer',
-          name: 'Sprouts Farmers Market 161',
-          store_type: 'Supermarket',
-          snap_authorized: 'Yes',
-          bbox: { xmin: -97.498, xmax: -97.498, ymin: 25.903, ymax: 25.903 }
+          names: { primary: 'Corner Mart' },
+          basic_category: 'convenience_store',
+          bbox: { xmin: -90.2, xmax: -90.2, ymin: 38.628, ymax: 38.628 }
         },
         {
-          source_dataset: 'USDA Farmers Market',
-          name: 'Brownsville Farmers Market',
-          store_type: '',
-          snap_authorized: 'Not Reported',
-          bbox: { xmin: -97.49, xmax: -97.49, ymin: 25.91, ymax: 25.91 }
+          names: { primary: 'Imo\'s Pizza' },
+          basic_category: 'pizza_restaurant',
+          bbox: { xmin: -90.1998, xmax: -90.1998, ymin: 38.6278, ymax: 38.6278 }
         }
       ];
-      const res = summarizeSnapMarketRows(rows, -97.497, 25.902);
-      expect(res.snapWithin2Mi).toBe(2);
-      expect(res.farmersMarkets).toHaveLength(1);
-      expect(res.farmersMarkets[0].name).toBe('Brownsville Farmers Market');
+      const res = summarizeFoodRetailRows(rows, -90.1994, 38.627);
+      // The convenience store is food retail but not a full grocery; the pizza
+      // restaurant is not food retail at all.
+      expect(res.groceryWithinHalfMi).toBe(1);
+      expect(res.groceries).toHaveLength(1);
+      expect(res.groceries[0].name).toBe('Culinaria');
+      expect(res.nearestRetailers.some(r => /Imo/.test(r.name))).toBe(false);
     });
   });
 
-  describe('B4, B10, P0-9: Crime & Safety partial-year UCR and clean report text', () => {
-    it('renders municipal crime charts with partial-year caveat and no ZIP truncation', async () => {
+  describe('B4, B10, P0-9: Crime & Safety report charts and clean report text', () => {
+    it('renders SLMPD crime charts with the incident window and no truncated field labels', async () => {
       const model = buildReportModel({
-        location: { label: 'Port Isabel', lat: 26.0778, lon: -97.2072 },
+        location: { label: 'College Hill', lat: 38.6774, lon: -90.211 },
         briefing: {
-          coverage: 'suburban',
+          coverage: 'city',
+          municipality: 'City of St. Louis',
           zip: null,
-          zoning: { base: 'C-2', zoning: 'C-2', baseDescription: 'General Commercial' },
-          floodZone: { zone: 'VE', subtype: '', highRisk: true }
+          neighborhoods: [{ name: 'College Hill', type: 'Neighborhood' }],
+          zoning: { base: 'B', zoning: 'B' },
+          floodZone: { zone: 'AE', subtype: '100 Year', highRisk: true }
         },
         templateId: 'crime-safety',
         extras: {
-          municipalCrime: {
-            municipality: 'Port Isabel',
-            jurisdictionType: 'Municipality',
-            isUnincorporated: false,
-            isSanAntonio: false,
-            agencyName: 'PORT ISABEL PD',
-            agencyLabel: 'Port Isabel PD',
-            year: 2025,
-            population: 5100,
-            offenses: 5,
-            ratePer100k: 98.0,
-            clearances: 1,
-            clearancePct: 20,
-            arrests: 1,
-            monthsReported: 5,
-            tcoleStops: 120,
-            reportingStatus: 'Partial DPS UCR (5 mo)',
-            offenseItems: [{ label: 'Larceny / Theft', n: 3 }],
-            offenseOther: 2
+          cityCrime: {
+            scope: 'College Hill, St. Louis',
+            agencyLabel: 'St. Louis Metropolitan Police Department (SLMPD)',
+            radiusMiles: 0.5,
+            windowMonths: 12,
+            total: 39,
+            violent: 12,
+            property: 18,
+            society: 9,
+            firearmInvolved: 5,
+            district: '6',
+            neighborhood: 'College Hill',
+            offenseItems: [{ label: 'Weapons violation', n: 11 }],
+            offenseOther: 28
           },
-          sapdOffenses: {
-            zip: '78578',
-            total: 420,
-            windowLabel: '2023–2026 · ZIP 78578',
-            items: [{ label: 'Theft', n: 150 }],
-            other: 270
+          policeDistrict: { district: '6', agency: 'SLMPD', patrolRole: 'SLMPD District 6', isPrimary: true },
+          crimeOffenses: {
+            scope: '\u00bd mi radius',
+            total: 147,
+            windowLabel: '2023\u20132026 \u00b7 \u00bd mi radius',
+            items: [{ label: 'Theft from vehicle', n: 40 }],
+            other: 107,
+            byAgainst: { Property: 90, Person: 40, Society: 17 }
           },
-          bcso30d: { total1Mi: 4, totalQuarterMi: 1, windowLabel: 'rolling 30 days · 1 mi', items: [], other: 0 },
-          severeCrashes: { totalHalfMi: 2, fatal: 0, serious: 2, pedOrBike: 0, topRoads: [], otherRoads: 0 }
+          csb311: {
+            radiusMiles: 0.25,
+            windowMonths: 12,
+            total: 67,
+            open: 11,
+            medianDaysToClose: 18.2,
+            windowLabel: 'last 12 months \u00b7 \u00bc mi',
+            items: [{ label: 'Block of streetlights out', n: 8 }],
+            other: 59
+          },
+          tornado2025: {
+            radiusMiles: 0.5,
+            total: 2,
+            worstEfScale: 'EF1',
+            maxWindMph: 95,
+            items: [{ label: 'EF0', n: 1 }, { label: 'EF1', n: 1 }],
+            other: 0,
+            nearest: { efScale: 'EF1', damage: 'Warehouse Building', degreeOfDamage: 'Roof loss', windMph: 95, miles: 0.18 }
+          },
+          nearestSiren: {
+            name: 'WPS-2800-7',
+            address: '5600 Prescott Avenue',
+            model: 'WPS-2800-7',
+            working: true,
+            lastTested: '2026-10-01',
+            miles: 0.3
+          },
+          vacancyArea: { radiusMiles: 0.25, total: 19, vacantBuildings: 5, condemned: 0, lraOwned: 3, items: [], other: 0, worst: null },
+          landBank: { radiusMiles: 0.25, total: 5, sideLotEligible: 2, nearest: [] }
         }
       });
 
@@ -270,8 +293,9 @@ describe('Data fidelity & performance regression suite', () => {
         }
       }
       expect(allSlideXml).not.toContain('ZIP Not m');
-      expect(allSlideXml).toContain('Port Isabel 2025 Crime Profile');
-      expect(allSlideXml).toContain('5 mo partial');
+      expect(allSlideXml).toContain('SLMPD Incident Profile');
+      expect(allSlideXml).toContain('College Hill');
+      expect(allSlideXml).toContain('firearm-involved');
     });
   });
 
@@ -420,29 +444,30 @@ describe('Data fidelity & performance regression suite', () => {
   });
 
   describe('P0-10 & P1-2: coverage detection, municipal zoning, bytesByKey & zero-dep constants', () => {
-    it('builds bytesByKey from Cameron entries and exposes numeric DEFAULT_BYTES', () => {
+    it('builds bytesByKey from St. Louis entries and exposes numeric DEFAULT_BYTES', () => {
       expect(typeof DEFAULT_BYTES.buildings).toBe('number');
       expect(buildBytesByKey([
-        { id: 'usa-structures-buildings', bytes: 20436337 },
-        { id: 'cob-bmetro-stops', bytes: 33136 }
+        { id: 'overture-buildings', bytes: 27246275 },
+        { id: 'csb-311-requests', bytes: 83652949 }
       ])).toEqual({
-        buildings: 20436337,
-        via: 33136
+        buildings: 27246275,
+        calls311: 83652949
       });
     });
 
-    it('does not misclassify Brownsville streets containing other municipality names', () => {
+    it('does not misclassify city streets that contain a county municipality name', () => {
       const quietScene = { pins: [], buildings: [], target: { building: -1 }, stats: { buildings: 50 } };
-      expect(detectCoverage(quietScene, '123 Port Isabel Rd, Brownsville')).toEqual({ coverage: 'county', city: null });
-      expect(detectCoverage(quietScene, '456 Los Fresnos Dr, Brownsville')).toEqual({ coverage: 'county', city: null });
-      expect(detectCoverage(quietScene, '100 Main St', { briefingCoverage: 'cosa' })).toEqual({ coverage: 'cosa', city: null });
-      expect(detectCoverage(quietScene, 'Port Isabel, TX', { briefingCoverage: 'suburban' })).toEqual({ coverage: 'suburban', city: 'Port Isabel' });
+      // "Clayton Ave" and "Kirkwood Rd" are city streets, not the municipalities.
+      expect(detectCoverage(quietScene, '4100 Clayton Ave, St. Louis')).toEqual({ coverage: 'region', city: null });
+      expect(detectCoverage(quietScene, '200 Kirkwood Rd, St. Louis')).toEqual({ coverage: 'region', city: null });
+      expect(detectCoverage(quietScene, '100 Main St', { briefingCoverage: 'city' })).toEqual({ coverage: 'city', city: null });
+      expect(detectCoverage(quietScene, 'Clayton, MO', { briefingCoverage: 'municipal' })).toEqual({ coverage: 'suburban', city: 'Clayton' });
     });
 
-    it('formats municipal zoning with municipality label cleanly', () => {
-      const parsed = zoningPlain('R-1', { baseDescription: 'Single Family', municipality: 'Harlingen' });
-      expect(parsed.base.family).toBe('Harlingen');
-      expect(parsed.base.meaning).toContain('Harlingen');
+    it('formats county municipal zoning with the municipality label cleanly', () => {
+      const parsed = zoningPlain('R-3', { baseDescription: 'Single Family', municipality: 'Clayton' });
+      expect(parsed.base.family).toBe('Clayton');
+      expect(parsed.base.meaning).toContain('Clayton');
     });
 
     it('exports zero-dep SHARE_QUERY_KEYS and isInStLouisCity from saConstants', () => {
@@ -469,37 +494,55 @@ describe('Data fidelity & performance regression suite', () => {
         expect(byId.has(id), `datasetCopy "${id}" missing from index-fallback.json`).toBe(true);
       }
 
-      // TEMPLATE_SOURCE_IDS (saReportEnrich.js report-builder templates),
-      // NB_PATHS/DEFAULT_BYTES (saNeighborhood3d.js 3D voxel engine), and the
-      // Cameron-specific broadband/colonia/zoning-by-municipality enrichment
-      // they drive are NOT re-wired to St. Louis dataset ids in this
-      // mechanical rebrand -- that's a separate, larger St. Louis data-wiring
-      // pass (same bucket as the voxel hero/diorama art). They're left
-      // pointed at the old 956maps ids on purpose; see AGENTS.md.
-      expect(Object.keys(TEMPLATE_SOURCE_IDS).length).toBeGreaterThan(0);
-      expect(Object.keys(NB_PATHS).length).toBeGreaterThan(0);
+      // TEMPLATE_SOURCE_IDS (saReportEnrich.js report-builder templates) and
+      // NB_PATHS (saNeighborhood3d.js 3D voxel engine) are now wired to real
+      // St. Louis collection ids, so every id they name must exist in the
+      // published index.
+      for (const [tplId, ids] of Object.entries(TEMPLATE_SOURCE_IDS)) {
+        for (const id of ids) {
+          expect(byId.has(id), `${tplId} source "${id}" missing from index-fallback.json`).toBe(true);
+        }
+      }
+      const NB_ID_FOR_PATH = {
+        buildings: 'overture-buildings',
+        parcels: 'parcels',
+        flood: 'floodplain',
+        water: 'overture-water',
+        parks: 'parks',
+        calls311: 'csb-311-requests',
+        crime: 'crime'
+      };
+      for (const key of Object.keys(NB_PATHS)) {
+        const id = NB_ID_FOR_PATH[key];
+        expect(id, `NB_PATHS key "${key}" has no expected collection id`).toBeTruthy();
+        expect(byId.has(id), `NB_PATHS "${key}" -> "${id}" missing from index-fallback.json`).toBe(true);
+        // The relative path must name the same collection as the id.
+        expect(NB_PATHS[key]).toContain(`/${id}/${id}.parquet`);
+      }
       expect(DEFAULT_BYTES.buildings).toBeGreaterThan(0);
     });
 
-    it('derives FCC broadband percentages from raw BSL counts and maps NOAA SLR coastal inundation levels', () => {
+    it('tiers ACS household connectivity and scales the vacancy & redlining risk meters', () => {
       const hit = normalizeBroadbandHit({
-        TotalBSLs: 100,
-        ServedBSLs: 94,
-        ServedBSLsFiber: 62,
-        UniqueProviders: 4,
-        UniqueProvidersFiber: 2
+        geoid: '295101255002',
+        pct_no_internet: 21.4,
+        pct_no_computer: 12.2,
+        pct_hh_no_vehicle: 31.5,
+        pct_work_from_home: 14.8
       });
       expect(hit).toEqual({
-        totalBsls: 100,
-        servedPct: 94,
-        fiberPct: 62,
-        providers: 4,
-        fiberProviders: 2,
-        tier: 'High Fiber'
+        geoid: '295101255002',
+        pctNoInternet: 21.4,
+        pctNoComputer: 12.2,
+        pctNoVehicle: 31.5,
+        pctWorkFromHome: 14.8,
+        tier: 'High share offline'
       });
-      expect(stormSurgePlain('+1 ft above MHHW (0.46 m NAVD88)').level).toBe(3);
-      expect(stormSurgePlain('+6 ft above MHHW (1.99 m NAVD88)').level).toBe(2);
-      expect(stormSurgePlain('+10 ft above MHHW (3.21 m NAVD88)').level).toBe(1);
+      expect(vacancyPlain({ count: 0, radiusM: 150 }).level).toBe(0);
+      expect(vacancyPlain({ count: 19, vacantBuildings: 5, radiusM: 150 }).level).toBe(3);
+      expect(holcPlain({ grade: 'D', category: 'Hazardous' }).level).toBe(3);
+      expect(holcPlain({ grade: 'A' }).level).toBe(0);
+      expect(holcPlain(null).level).toBeNull();
     });
 
     it('bundles 10 neighborhoods, 10 landmarks, and 17 St. Louis city ZIPs in stl_places.json', () => {

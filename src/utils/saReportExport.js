@@ -6,30 +6,30 @@ import {
   buildTakeaway,
   callTypePlain,
   floodPlain,
+  holcPlain,
   humanCase,
   RISK_COLORS,
-  soilPlain,
-  stationPlain,
-  stormSurgePlain,
+  schoolPlain,
+  vacancyPlain,
   zoningPlain
 } from './saPlainLanguage';
 import {
   DEFAULT_CATALOG_BASE,
   DEFAULT_REPORT_TEMPLATE,
-  DPS_SEX_OFFENDER_URL,
   enrichReportData,
   getReportTemplate,
   IMAGERY_CATALOG_LINKS,
   REPORT_TEMPLATES,
+  SEX_OFFENDER_REGISTRY_URL,
   TEMPLATE_SOURCE_IDS
 } from './saReportEnrich';
 import { buildShareUrl } from './saShareUrl';
 
 export {
   DEFAULT_REPORT_TEMPLATE,
-  DPS_SEX_OFFENDER_URL,
   IMAGERY_CATALOG_LINKS,
   REPORT_TEMPLATES,
+  SEX_OFFENDER_REGISTRY_URL,
   getReportTemplate
 };
 
@@ -52,8 +52,8 @@ export const BRAND = {
   tealTint: '#E4F0EC',
   risk: [RISK_COLORS[0], RISK_COLORS[1], RISK_COLORS[2], RISK_COLORS[3]],
   riskUnknown: RISK_COLORS.unknown,
-  footer: '956maps.com · Built by Isaac Corley · isaac.earth',
-  contact: 'Isaac Corley · isaac.earth'
+  footer: 'research.taylorgeospatial.org/314maps · Taylor Geospatial Engine',
+  contact: 'Taylor Geospatial Engine · taylorgeospatial.org'
 };
 
 export const ESRI_BASE_TILE_URL =
@@ -62,52 +62,60 @@ export const ESRI_REF_TILE_URL =
   'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
 
 const FALLBACK_SOURCE_TITLES = {
-  'cameron-cad-parcels-2026': 'Cameron County Appraisal District (CCAD) Parcels (2026)',
-  'fema-nfhl-flood-zones': 'FEMA National Flood Hazard Layer (incl. Zone VE)',
-  'fema-nfhl-bfe': 'FEMA Base Flood Elevation (BFE) Lines',
-  'noaa-slosh-storm-surge': 'NOAA SLOSH Hurricane Storm Surge (Cat 1, 3 & 5)',
-  'noaa-slr-inundation': 'NOAA / USGS Coastal Sea Level Rise Inundation (1–10 ft)',
-  'txdot-cameron-evacuation-routes': 'TxDOT Hurricane Evacuation Routes',
-  'usda-ssurgo-soils': 'USDA NRCS SSURGO Soils (TX061)',
-  'cob-zoning-districts': 'City of Brownsville Zoning Districts',
-  'harlingen-zoning': 'City of Harlingen Zoning Districts',
-  'spi-zoning': 'City of South Padre Island Zoning',
-  'la-feria-zoning': 'City of La Feria Zoning Districts',
-  'cameron-cities-2026': 'Cameron County Incorporated Municipalities (19 Cities incl. Starbase)',
-  'census-starbase-boundary-2026': 'City of Starbase Official Census Boundary (2026)',
-  'cameron-commissioner-precincts': 'Cameron County Commissioner Precincts',
-  'tea-cameron-school-districts-2026': 'TEA Independent School Districts (2026)',
-  'census-tiger-cameron-zctas': 'U.S. Census 2020 ZIP Code Tabulation Areas (ZCTAs)',
-  'tx-oag-colonias-2020': 'Texas OAG / TWDB Colonias Boundaries',
-  'census-acs5-cameron-2024': 'U.S. Census ACS 5-Year Demographics & Income (2024)',
-  'cdc-places-cameron-2025': 'CDC PLACES 2025 Tract Health Outcomes',
-  'usa-structures-buildings': 'FEMA / ORNL USA Structures Building Footprints',
-  'hud-safmr-cameron-2026': 'HUD FY2026 Small Area Fair Market Rents',
-  'fcc-bdc-cameron-h3': 'FCC Broadband Data Collection (H3-8)',
-  'tea-cameron-schools': 'TEA Public & Charter Campuses with 2025 A–F Ratings',
-  'usgs-cameron-lidar-dem': 'USGS 3DEP Coastal LiDAR Bare-Earth DEM (5m)',
-  'naip-cameron-2024': 'USDA 2024 NAIP Aerial Imagery Mosaic',
-  'naip-starbase-boca-chica-2024': 'USDA 2024 60cm Starbase & SPI Aerial Mosaic',
-  'usda-cropland-2024': 'USDA 2024 Cropland Data Layer (30m)',
-  'usace-nld-levees': 'USACE National Levee Database — Lower Rio Grande Levees',
-  'usgs-geologic-atlas': 'USGS Geologic Atlas of Texas (1:250K)',
-  'nhdplus-waterbodies': 'USGS NHDPlus Waterbodies & Resacas',
-  'usgs-wbd-watersheds': 'USGS WBD HUC-12 Subwatersheds',
-  'usfws-nwi-wetlands': 'USFWS National Wetlands Inventory (NWI)',
-  'usfws-critical-habitat': 'USFWS Endangered Species Critical Habitat',
-  'usfws-wildlife-refuges': 'USFWS National Wildlife Refuges (Laguna Atascosa & LRGV)',
-  'tceq-lpst-sites': 'TCEQ Leaking Petroleum Storage Tank (LPST) Sites',
-  'rrc-oil-gas-wells': 'Texas RRC Oil & Gas Wells',
-  'usda-snap-cameron-retailers': 'USDA SNAP-Authorized Food Retailers',
-  'cameron-municipal-crime-rates-2025': 'Cameron County Municipal & County Crime Rates (2025)',
-  'fbi-nibrs-cameron-incidents': 'FBI NIBRS Reported Crime Incidents (31 Agencies)',
-  'tcole-cameron-traffic-stops': 'TCOLE Motor Vehicle Traffic Stops',
-  'tx-oag-cameron-officer-shootings': 'Texas OAG Officer-Involved Shootings',
-  'tx-oag-cameron-custodial-deaths': 'Texas OAG Custodial Deaths Report',
-  'rgvmpo-collisions-severity': 'RGVMPO / TxDOT Traffic Collisions by Severity',
-  'cameron-fire-ems-stations': 'Cameron County Fire & EMS Stations',
-  'cameron-hospitals': 'Cameron County Hospitals & Acute Care Centers',
-  'cameron-police-stations': 'Cameron County Police & Law Enforcement Facilities'
+  parcels: 'City of St. Louis Assessor Parcels',
+  'parcels-history': 'City of St. Louis Historic Parcel Records',
+  zoning: 'City of St. Louis Zoning Districts (A–L)',
+  'stlouis-county-zoning': 'St. Louis County Zoning (Unincorporated Areas)',
+  'land-use': 'City of St. Louis Strategic Land Use Plan (SLUP)',
+  'city-blocks': 'City of St. Louis City Blocks',
+  'city-boundary': 'City of St. Louis City Limits',
+  'municipal-boundaries': 'St. Louis County Municipal Boundaries (126 Municipalities)',
+  neighborhoods: 'City of St. Louis Neighborhood Boundaries (88)',
+  'neighborhood-organizations': 'St. Louis Neighborhood Organizations',
+  wards: 'City of St. Louis Ward Boundaries (2020, 14 Wards)',
+  'wards-2010': 'City of St. Louis Ward Boundaries (2010, 28 Wards)',
+  'election-precincts': 'City of St. Louis Election Precincts',
+  'election-results-nov-2024': 'City of St. Louis November 2024 Election Results',
+  'polling-places': 'City of St. Louis Polling Places',
+  'zip-codes': 'City of St. Louis ZIP Code Areas',
+  schools: 'City of St. Louis Schools (Public, Charter & Private)',
+  parks: 'City of St. Louis Parks',
+  floodplain: 'City of St. Louis Floodplain (FEMA fields)',
+  'flood-controls': 'City of St. Louis Flood Control Structures',
+  'acs-block-groups': 'U.S. Census ACS 5-Year Block-Group Profile',
+  'acs-tracts': 'U.S. Census ACS 5-Year Tract Profile',
+  'cdc-places': 'CDC PLACES Tract Health Outcomes',
+  'holc-redlining': "1930s HOLC Redlining Grades (Mapping Inequality, Univ. of Richmond)",
+  'lodes-jobs': 'LEHD LODES Workplace Jobs',
+  'lodes-commutes': 'LEHD LODES Commute Flows',
+  'lra-property': 'Land Reutilization Authority (LRA) Land Bank Holdings',
+  'vacancy-composite': 'City of St. Louis Parcel Vacancy Composite (Tolemi)',
+  'market-value-analysis': 'City of St. Louis Market Value Analysis (MVA)',
+  'property-sales': 'City of St. Louis Property Sales',
+  'property-taxes': 'City of St. Louis Property Tax Records',
+  'occupancy-permits': 'City of St. Louis Occupancy Permits',
+  'csb-311-requests': "Citizens' Service Bureau (CSB) 311 Service Requests",
+  crime: 'SLMPD NIBRS Crime Incidents',
+  'police-districts': 'SLMPD Police Districts',
+  'siren-locations': 'City of St. Louis Outdoor Warning Sirens',
+  'tornado-damage-2025': 'NWS 2025 Tornado Damage Survey (St. Louis)',
+  'lead-service-lines': 'City of St. Louis Lead Service Line Inventory',
+  'city-trees': 'City of St. Louis Street Tree Planting Sites',
+  'forest-park-trees': 'Forest Park Tree Inventory',
+  'historic-districts': 'City of St. Louis Historic Districts',
+  'historic-landmarks': 'City of St. Louis Historic Landmarks',
+  'tif-districts': 'City of St. Louis Tax Increment Financing (TIF) Districts',
+  'community-improvement-districts': 'St. Louis Community Improvement Districts (CIDs)',
+  'special-business-districts': 'City of St. Louis Special Business Districts',
+  'opportunity-zones': 'Federal Opportunity Zones (St. Louis)',
+  'tax-abated-parcels': 'City of St. Louis Tax-Abated Parcels',
+  streets: 'City of St. Louis Street Centerlines',
+  'bike-infrastructure': 'City of St. Louis Bike Infrastructure',
+  'overture-buildings': 'Overture Maps Building Footprints (St. Louis extract)',
+  'overture-addresses': 'Overture Maps Addresses (St. Louis extract)',
+  'overture-places': 'Overture Maps Places (St. Louis extract)',
+  'overture-water': 'Overture Maps Water (St. Louis extract)',
+  'overture-land-cover': 'Overture Maps Land Cover (St. Louis extract)'
 };
 
 export function slugifyPlace(label) {
@@ -117,7 +125,7 @@ export function slugifyPlace(label) {
     .replace(/^-+|-+$/g, '')
     .slice(0, 48)
     .replace(/-+$/, '');
-  return slug || 'cameron-county';
+  return slug || 'st-louis';
 }
 
 export function buildReportFilename(label, format, templateId = DEFAULT_REPORT_TEMPLATE) {
@@ -125,9 +133,9 @@ export function buildReportFilename(label, format, templateId = DEFAULT_REPORT_T
   const slug = slugifyPlace(label);
   const tpl = getReportTemplate(templateId);
   if (tpl.id === DEFAULT_REPORT_TEMPLATE) {
-    return `956maps-${slug}.${ext}`;
+    return `314maps-${slug}.${ext}`;
   }
-  return `956maps-${slug}-${tpl.id}.${ext}`;
+  return `314maps-${slug}-${tpl.id}.${ext}`;
 }
 
 export function pdfSafeText(input) {
@@ -175,6 +183,8 @@ function formatCoords(lat, lon) {
 
 function formatActivityBlock(raw, fallbackWindow, includeValuation = false) {
   if (!raw || !raw.total) return null;
+  const windowLabel = raw.windowLabel
+    || (raw.windowMonths ? `last ${raw.windowMonths} months${raw.radiusM ? ` · ${raw.radiusM} m` : ''}` : fallbackWindow);
   const items = (raw.items || [])
     .filter(it => it && it.n > 0)
     .slice(0, 4)
@@ -188,7 +198,7 @@ function formatActivityBlock(raw, fallbackWindow, includeValuation = false) {
     : '';
   return {
     total: Number(raw.total),
-    windowLabel: raw.windowLabel || fallbackWindow,
+    windowLabel,
     valuationLabel,
     items,
     other
@@ -199,53 +209,61 @@ function buildCivicDirectory(briefing) {
   const b = briefing || {};
   const muniVal = b.municipality
     ? humanCase(b.municipality)
-    : 'Unincorporated Cameron County';
-  const pct = b.commissionerPrecinct || b.councilDistrict;
-  const precinctVal = pct
-    ? `Precinct ${pct.number}${pct.name ? ` (${humanCase(pct.name)})` : ''}`
-    : 'Cameron County Commissioners Court';
-  const schoolVal = b.schoolDistrict?.name ? humanCase(b.schoolDistrict.name) : 'Not mapped';
-  const coloniaVal = b.colonia?.name
-    ? `${humanCase(b.colonia.name)}${b.colonia.classification ? ` (${b.colonia.classification})` : ''}`
-    : (b.neighborhoods?.length > 0 ? humanCase(b.neighborhoods[0].name) : 'Not inside a designated colonia');
-  const zipParts = [];
-  if (b.zip) zipParts.push(String(b.zip));
-  if (b.zipPop > 0) zipParts.push(`Pop. ${Number(b.zipPop).toLocaleString('en-US')}`);
-  const zipVal = zipParts.length > 0 ? zipParts.join(' · ') : 'Not mapped';
+    : 'Outside the City of St. Louis';
+  const wardSrc = b.ward || b.councilDistrict;
+  const wardVal = wardSrc
+    ? `Ward ${wardSrc.number}${wardSrc.population > 0 ? ` · Pop. ${Number(wardSrc.population).toLocaleString('en-US')}` : ''}`
+    : 'Board of Aldermen, City of St. Louis';
+  const neighborhoodVal = b.neighborhoods?.length > 0
+    ? humanCase(b.neighborhoods[0].name)
+    : 'Not inside a named city neighborhood';
+  // St. Louis Public Schools is a single citywide district, so the useful answer is
+  // the nearest school rather than "which district am I in".
+  const schoolVal = b.nearestSchool?.name
+    ? `${schoolPlain(b.nearestSchool.name, b.nearestSchool.system)} · ${b.nearestSchool.miles} mi`
+    : 'St. Louis Public Schools (citywide district)';
+  const precinctVal = b.electionPrecinct?.name
+    ? `Precinct ${b.electionPrecinct.name}`
+    : 'Not mapped';
+  const zipVal = b.zip ? String(b.zip) : 'Not mapped';
 
   let tractVal = 'Not mapped';
-  if (b.equityTract?.name) {
-    const tractNum = b.equityTract.name.replace(/^census\s+tract\s+/i, '');
+  if (b.equityTract?.geoid) {
+    const tractNum = String(b.equityTract.name || b.equityTract.geoid).slice(-6);
     const inc = Number(b.equityTract.medianIncome);
     tractVal = Number.isFinite(inc) && inc > 0
       ? `Tract ${tractNum} · $${Math.round(inc).toLocaleString('en-US')} median income`
       : `Tract ${tractNum}`;
   }
 
-  const lawVal = b.municipality
-    ? `${humanCase(b.municipality)} PD / Cameron County Sheriff`
-    : 'Cameron County Sheriff’s Office (CCSO)';
-  const fireVal = b.nearestFireStation?.name
-    ? `${stationPlain(b.nearestFireStation.name)} (${b.nearestFireStation.miles} mi)`
+  const historicVal = b.historicDistrict?.name
+    ? `${humanCase(b.historicDistrict.name)}${b.historicDistrict.classification ? ` (${b.historicDistrict.classification})` : ''}`
+    : 'None designated';
+
+  const incentiveVal = b.incentiveDistricts?.length > 0
+    ? b.incentiveDistricts.map(d => `${d.kind}: ${humanCase(d.name)}`).join(' · ')
+    : 'No TIF, CID or special business district';
+
+  const lawVal = b.coverage === 'city'
+    ? 'St. Louis Metropolitan Police Department (SLMPD)'
+    : (b.municipality ? `${humanCase(b.municipality)} PD / St. Louis County Police` : 'St. Louis County Police');
+
+  const electionVal = b.election2024?.winner
+    ? `${humanCase(b.election2024.winner.split('/')[0].trim())}${Number.isFinite(b.election2024.marginPct) ? ` +${b.election2024.marginPct.toFixed(1)} pts` : ''}${Number.isFinite(b.election2024.turnoutPct) ? ` · ${b.election2024.turnoutPct}% turnout` : ''}`
     : 'Not mapped';
-  const hospVal = b.nearestHospital?.name
-    ? `${humanCase(b.nearestHospital.name)} (${b.nearestHospital.miles} mi)`
-    : 'Not mapped';
-  const evacVal = b.stormSurge?.category
-    ? `Surge ${b.stormSurge.category} · US 77 / I-69E, I-2, or SH 100`
-    : 'US 77 / I-69E & I-2 corridors';
 
   return [
     { label: 'Municipality / Jurisdiction', value: muniVal },
-    { label: 'Commissioner Precinct', value: precinctVal },
-    { label: 'School District (ISD)', value: schoolVal },
-    { label: 'Colonia / Community', value: coloniaVal },
-    { label: 'ZIP Code (ZCTA)', value: zipVal },
+    { label: 'Ward (Board of Aldermen)', value: wardVal },
+    { label: 'Neighborhood', value: neighborhoodVal },
+    { label: 'Nearest School', value: schoolVal },
+    { label: 'Election Precinct', value: precinctVal },
+    { label: 'ZIP Code', value: zipVal },
     { label: 'Census Tract & Income', value: tractVal },
+    { label: 'Historic District', value: historicVal },
+    { label: 'Incentive Districts', value: incentiveVal },
     { label: 'Law Enforcement Agency', value: lawVal },
-    { label: 'Nearest Fire Station', value: fireVal },
-    { label: 'Nearest Hospital / EMS', value: hospVal },
-    { label: 'Hurricane Evacuation', value: evacVal }
+    { label: 'Nov 2024 President', value: electionVal }
   ];
 }
 
@@ -288,40 +306,39 @@ export function buildReportModel({
   const template = getReportTemplate(templateId);
   const lat = Number(location?.lat);
   const lon = Number(location?.lon);
-  const placeLabel = String(location?.label || 'Cameron County Location').trim();
+  const placeLabel = String(location?.label || 'St. Louis Location').trim();
   const b = briefing || {};
 
   const metaParts = [];
-  if (b.municipality) metaParts.push(humanCase(b.municipality));
-  else if (b.neighborhoods?.[0]?.name) metaParts.push(humanCase(b.neighborhoods[0].name));
+  if (b.neighborhoods?.[0]?.name) metaParts.push(humanCase(b.neighborhoods[0].name));
+  else if (b.municipality) metaParts.push(humanCase(b.municipality));
   if (b.zip) metaParts.push(`ZIP ${b.zip}`);
-  const pct = b.commissionerPrecinct || b.councilDistrict;
-  if (pct) {
-    const rep = pct.name ? ` (${humanCase(pct.name)})` : '';
-    metaParts.push(`Precinct ${pct.number}${rep}`);
+  const ward = b.ward || b.councilDistrict;
+  if (ward) {
+    metaParts.push(`Ward ${ward.number}`);
   }
-  if (b.schoolDistrict?.name) metaParts.push(humanCase(b.schoolDistrict.name));
+  if (b.electionPrecinct?.name) metaParts.push(`Precinct ${b.electionPrecinct.name}`);
   const metaSubtitle = metaParts.length > 0
     ? metaParts.join(' · ')
-    : (location?.subtitle || 'Cameron County & South Texas');
+    : (location?.subtitle || 'City of St. Louis, Missouri');
 
   const rawTakeaway = (b.stage || 0) >= 1 ? buildTakeaway(b, nb3dReady) : '';
   const takeaway = rawTakeaway
-    || `Civic snapshot and spatial risk briefing for ${placeLabel}, queried from Cameron County & South Texas open data.`;
+    || `Civic snapshot and spatial risk briefing for ${placeLabel}, queried live from City of St. Louis open data.`;
 
   const flood = b.floodZone
     ? floodPlain(b.floodZone.zone, b.floodZone.subtype, b.floodZone.highRisk ? 'T' : '')
     : floodPlain('');
-  const stormSurge = stormSurgePlain(b.stormSurge || b.aquiferZone || '');
-  const aquifer = stormSurge;
-  const soil = b.soilType
-    ? soilPlain({
-        name: b.soilType.name,
-        hydroGroup: b.soilType.hydroGroup,
-        drainage: b.soilType.drainage,
-        lep: b.soilType.lep
-      })
-    : soilPlain(null);
+  const vacancy = vacancyPlain(b.vacancy
+    ? {
+      count: b.vacancy.count,
+      vacantBuildings: b.vacancy.vacantBuildings,
+      condemned: b.vacancy.condemned,
+      landBankCount: b.landBank?.count,
+      radiusM: b.vacancy.radiusM
+    }
+    : null);
+  const holc = holcPlain(b.holcGrade || null);
 
   const parsedZoning = b.zoning?.zoning
     ? zoningPlain(b.zoning.zoning, {
@@ -339,21 +356,21 @@ export function buildReportModel({
       }
     : {
         code: 'N/A',
-        name: 'Unincorporated / unmapped zoning',
-        meaning: 'No municipal zoning polygon covers this spot; Cameron County subdivision and coastal rules apply.',
+        name: 'No zoning record at this point',
+        meaning: 'No zoning polygon covers this exact coordinate \u2014 usually a street right-of-way, or a point outside the city limits where only St. Louis County zoning applies.',
         overlays: []
       };
 
-  const calls311 = formatActivityBlock(b.nearby311, 'last 12 months', false);
-  const permits = formatActivityBlock(b.nearbyPermits, 'last 12 months', true);
-  const police = formatActivityBlock(b.recentPoliceCalls, 'last 7 days', false);
-  const isSuburban = (nb3dReady?.coverage || b.coverage) === 'suburban';
+  const calls311 = formatActivityBlock(b.nearby311, 'last 12 months · 150 m', false);
+  const police = formatActivityBlock(b.recentCrime, 'last 12 months · 150 m', false);
+  const coverage = nb3dReady?.coverage || b.coverage;
+  const isSuburban = coverage === 'suburban' || coverage === 'municipal';
   const subRaw = location?.subtitle || '';
-  const suburbanCity = b.municipality || (subRaw && !/brownsville/i.test(subRaw)
+  const suburbanCity = b.municipality || (subRaw && !/st\.?\s*louis\s*city/i.test(subRaw)
     ? subRaw.split(',')[0].trim()
     : placeLabel);
 
-  const fallbackOrigin = `${String(homeConfig.siteUrl || 'https://956maps.com').replace(/\/+$/, '')}/`;
+  const fallbackOrigin = `${String(homeConfig.siteUrl || 'https://research.taylorgeospatial.org/314maps').replace(/\/+$/, '')}/`;
   const canonicalUrl = shareUrl
     && !/github\.com/i.test(shareUrl)
     && !/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/i.test(shareUrl)
@@ -371,16 +388,15 @@ export function buildReportModel({
     shareUrl: canonicalUrl,
     metaSubtitle,
     takeaway,
-    risks: { flood, stormSurge, aquifer, soil },
+    risks: { flood, vacancy, holc },
     zoning,
     civicDirectory: buildCivicDirectory(b),
     activity: {
       isSuburban,
       suburbanCity,
       calls311,
-      permits,
       police,
-      hasAny: Boolean(calls311 || permits || police)
+      hasAny: Boolean(calls311 || police)
     },
     extras: extras || {},
     sources: buildSourcesList(template.id, entries)
@@ -726,7 +742,7 @@ function drawContextMapOverlays(ctx, { width, height, safeLat, zoom, radiusM, la
 
   // Subtle © Esri map credit (bottom-right)
   ctx.save();
-  const creditText = usedFallback ? '956maps · Survey grid' : '© Esri · World Light Gray';
+  const creditText = usedFallback ? '314maps · Survey grid' : '© Esri · World Light Gray';
   ctx.font = '500 10.5px "Public Sans", -apple-system, sans-serif';
   const cw = ctx.measureText(creditText).width + 14;
   const ch = 20;
@@ -778,7 +794,7 @@ function drawContextMapOverlays(ctx, { width, height, safeLat, zoom, radiusM, la
 
 // ------------------------------------------------------------------ 3D Canvas Capture
 
-export function renderFallback3dPlaceholder({ label = 'Cameron County', coordsText = '' } = {}) {
+export function renderFallback3dPlaceholder({ label = 'St. Louis', coordsText = '' } = {}) {
   if (typeof document === 'undefined') return null;
   const width = 800;
   const height = 520;
@@ -825,7 +841,7 @@ export function renderFallback3dPlaceholder({ label = 'Cameron County', coordsTe
   ctx.fillStyle = BRAND.muted;
   ctx.font = '500 13px "Public Sans", -apple-system, sans-serif';
   ctx.fillText(`${label}${coordsText ? ` · ${coordsText}` : ''}`, cx, cy + 120);
-  ctx.fillText('Interactive 3D view available live on 956maps', cx, cy + 142);
+  ctx.fillText('Interactive 3D view available live on 314maps', cx, cy + 142);
 
   ctx.strokeStyle = BRAND.line;
   ctx.lineWidth = 2;

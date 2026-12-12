@@ -22,26 +22,46 @@ const TECHNICAL_FIELDS = new Set([
   'ordinancekey',
   'categorykey',
   'sourceid',
+  'geometry_bbox',
   // Admin / GIS metadata demoted under technical disclosure
   'entrydate',
   'modifieddate',
   'caseno',
-  'dfirm_id',
-  'version_id',
   'fld_ar_id',
-  'study_typ',
+  'ar_revert',
+  'bfe_revert',
+  'dep_revert',
   'source_cit',
-  'hydro_id',
   'v_datum',
   'len_unit',
   'vel_unit',
-  'gfid',
-  'prop_id',
-  'geo_id',
-  'build_id',
-  'fips',
-  'state_fips',
-  'county_fips'
+  'shape',
+  'source_layer',
+  'ogc_fid',
+  'target_fid',
+  'join_count',
+  'ordinance',
+  'boardbill',
+  'asr_id',
+  'tolemi_id',
+  'orig_fid',
+  'sum_counte',
+  'prclerr',
+  'updategeo',
+  'tmpcityblock',
+  'tmpparcel',
+  'censblock00',
+  'censblock90',
+  'ward90',
+  'precinct90',
+  'nlc',
+  'parity',
+  // lead-service-lines stores material/status as numeric ArcGIS domain codes;
+  // the mirror also ships *_desc string columns, which are what readers want.
+  'utilmaterial',
+  'custmaterial',
+  'utilstatus',
+  'custstatus'
 ]);
 
 const FIELD_ALIASES = {
@@ -51,67 +71,153 @@ const FIELD_ALIASES = {
   zoningdetail: 'Zoning detail',
   specdistrict: 'Special district',
   specdistrictdescription: 'Special district description',
-  speccondition: 'Special condition',
-  specconditiondetail: 'Condition detail',
   caseno: 'Case number',
+  case_number: 'Case number',
   entrydate: 'Entry date',
   modifieddate: 'Last modified',
   district: 'District',
+  distno: 'Police district',
+  distnum: 'Police district',
   name: 'Name',
-  sqmiles: 'Area (sq mi)',
-  caseid: 'Case ID',
-  casestatus: 'Status',
-  openeddatetime: 'Opened',
-  closeddatetime: 'Closed',
-  council_dist: 'Commissioner precinct',
-  precinct: 'Commissioner precinct',
-  surge_cat: 'Storm surge category',
-  evac_zone: 'Hurricane evacuation zone',
-  colonia_name: 'Colonia',
+  // Boundaries & civic geography
+  layer: 'Layer',
+  area_sqmi: 'Area (sq mi)',
+  sq_miles: 'Area (sq mi)',
+  nhd_name: 'Neighborhood',
+  nhd_num: 'Neighborhood number',
+  nhd_numtxt: 'Neighborhood number',
+  nbrhd: 'Neighborhood number',
+  asrnbrhd: "Assessor's neighborhood",
   municipality: 'Municipality',
-  dept: 'Department',
-  typename: 'Request type',
-  reasonname: 'Category',
-  objectdesc: 'Location',
-  sla_date: 'Target date',
-  'late (yes/no)': 'Late',
-  msag_name: 'Street',
-  fromstreet: 'From street',
-  tostreet: 'To street',
-  lengthfeet: 'Length (ft)',
-  maintenanceresponsibility: 'Maintained by',
-  materialtype: 'Material',
-  installdate: 'Install date',
-  sdname: 'School district',
-  sdcode: 'District code',
+  muni: 'Municipality code',
+  municode: 'Municipality code',
+  members: 'Aldermen',
+  population: 'Population',
+  zcta: 'ZIP code',
+  zip: 'ZIP code',
   zip_code: 'ZIP code',
-  situs_zip: 'ZIP code',
-  situs_addr: 'Address',
-  stat_land_use: 'State land-use code',
-  land_use_group: 'Land use',
-  mkt_value: 'Market value',
-  gis_area: 'Parcel area (acres)',
-  legal_desc: 'Legal description',
-  tax_year: 'Tax year',
-  prop_id: 'Appraisal parcel ID',
-  geo_id: 'Geographic parcel ID',
-  fld_zone: 'FEMA flood zone',
+  probzip: 'ZIP code',
+  ward: 'Ward',
+  ward10: 'Ward (2010)',
+  ward20: 'Ward (2020)',
+  precinct20: 'Precinct (2020)',
+  block_handle: 'City block',
+  geocityblockpart: 'City block part',
+  // Parcels & property
+  siteaddr: 'Address',
+  probaddress: 'Address',
+  address: 'Address',
+  street_add: 'Address',
+  addrnum: 'Street number',
+  stname: 'Street name',
+  ownername: 'Owner',
+  ownerocc: 'Owner-occupied',
+  parcelid: 'Parcel ID',
+  colparcelid: 'Parcel ID',
+  handle: 'Parcel handle',
+  landarea: 'Lot area (sq ft)',
+  sqft: 'Lot area (sq ft)',
+  asdtotal: 'Assessed value',
+  billtotal: 'Billed value',
+  appraisedval: 'Appraised value',
+  assessorstotal: "Assessor's total value",
+  firstyearbuilt: 'Year built',
+  lastyearbuilt: 'Year last built',
+  year_built: 'Year built',
+  vacantlot: 'Vacant lot',
+  tifdist: 'TIF district',
+  specbusdist: 'Special business district',
+  legaldesc1: 'Legal description',
+  legaldescription: 'Legal description',
+  // Land use & planning
+  slup_lates: 'Strategic land use',
+  nocats: 'Land-use category',
+  acres: 'Area (acres)',
+  dis_type: 'Designation type',
+  disname: 'Historic district',
+  dis_num: 'District number',
+  dis_date: 'Designated',
+  project_name: 'Project name',
+  tif_id: 'TIF ID',
+  incentive_status: 'Incentive status',
+  districtty: 'District type',
+  district_name: 'District name',
+  district_type: 'District type',
+  // Vacancy & land bank
+  tolemi_def: 'Vacancy classification',
+  property_t: 'Property type',
+  propertytype: 'Property type',
+  lra_owned_: 'LRA owned',
+  vacant_bui: 'Vacant building',
+  condemnati: 'Condemnation',
+  bisa_score: 'Blight score',
+  lra_status: 'LRA status',
+  sideloteligible: 'Side-lot eligible',
+  usage: 'Usage',
+  mvacluster: 'Market value cluster',
+  // Flood
+  fld_zone: 'Flood zone',
+  flood_type: 'Flood hazard type',
   zone_subty: 'Flood hazard type',
+  floodway: 'Floodway',
   sfha_tf: 'High-risk floodplain',
   static_bfe: 'Base flood elevation (ft)',
-  areaacres: 'Zone area (acres)',
-  occ_cls: 'Building use',
-  prim_occ: 'Primary occupancy',
-  height: 'Height',
-  sqfeet: 'Footprint (sq ft)',
-  totpop2020: '2020 population',
-  overall_equity_score: 'Equity score',
-  med_hshld_income: 'Median household income',
+  onfloodblock: 'On a flood block',
+  // Demographics & equity
+  geoid: 'Census GEOID',
+  tract: 'Census tract',
+  median_hh_income: 'Median household income',
+  per_capita_income: 'Per-capita income',
+  pct_below_poverty: 'Below poverty (%)',
+  pct_vacant_units: 'Vacant housing units (%)',
+  median_gross_rent: 'Median gross rent',
+  median_home_value: 'Median home value',
+  pct_rent_burdened: 'Rent-burdened (%)',
+  pct_no_internet: 'No internet access (%)',
   total_population: 'Population',
-  libraryname: 'Library branch',
-  substn: 'Police substation',
-  associationtype: 'Association type',
-  primarycontact: 'Primary contact',
+  grade: 'HOLC grade',
+  category: 'HOLC category',
+  label: 'HOLC area label',
+  diabetes: 'Adult diabetes (%)',
+  access2: 'Uninsured adults (%)',
+  obesity: 'Adult obesity (%)',
+  // 311 / CSB
+  plain_english_name_for_problemcode: 'Request type',
+  problemcode: 'Request code',
+  datetimeinit: 'Opened',
+  datetimeclosed: 'Closed',
+  datecancelled: 'Cancelled',
+  submitto: 'Assigned to',
+  publicresolution: 'Resolution',
+  // Crime & safety
+  offense: 'Offense',
+  nibrscategory: 'NIBRS category',
+  crimeagainst: 'Crime against',
+  incidentdate: 'Incident date',
+  incidentlocation: 'Location',
+  firearmused: 'Firearm used',
+  siren: 'Siren',
+  siren_location_address: 'Siren address',
+  efscale: 'Tornado EF scale',
+  propdamage: 'Property damage',
+  // Buildings & permits
+  height: 'Height',
+  num_floors: 'Floors',
+  overture_type: 'Feature type',
+  subtype: 'Subtype',
+  appnum: 'Application number',
+  apptype: 'Application type',
+  appdescription: 'Description',
+  estprojectcost: 'Estimated project cost',
+  issuedate: 'Date issued',
+  completedate: 'Date completed',
+  newuse: 'New use',
+  olduse: 'Previous use',
+  // Utilities
+  utilmaterial_desc: 'Service line material (city side)',
+  custmaterial_desc: 'Service line material (owner side)',
+  utilstatus_desc: 'Replacement status (city side)',
+  custstatus_desc: 'Replacement status (owner side)',
   'permit type': 'Permit type',
   'declared valuation': 'Declared valuation',
   'work type': 'Work type',
@@ -121,64 +227,60 @@ const FIELD_ALIASES = {
 };
 
 const TITLE_CANDIDATES = [
-  'situs_addr',
+  'siteaddr',
+  'probaddress',
+  'street_add',
+  'address',
+  'nhd_name',
+  'disname',
+  'project_name',
+  'municipality',
   'name',
-  'libraryname',
-  'sdname',
-  'typename',
-  'project name',
-  'permit type',
+  'plain_english_name_for_problemcode',
+  'offense',
+  'appdescription',
   'zoning',
   'base',
-  'msag_name',
-  'substn',
-  'zip_code',
+  'layer',
+  'zcta',
   'geoid'
 ];
 
 // Never apply thousands separators to identifiers, years, codes, or ZIP codes.
-const NO_COMMA_KEY_RE = /(?:^|[\s_-])(?:id|no|num|number|code|zip|zipcode|postal|geoid|year|fips|caseid|caseno|prop_id|geo_id|tax_year|objectid)$/i;
+// St. Louis records keep a lot of numeric identifiers (parcel handles, city blocks,
+// ward and precinct numbers, census tract/block numbers, ordinance numbers), none of
+// which should ever get thousands separators.
+const NO_COMMA_KEY_RE = /(?:^|[\s_-])(?:id|no|num|number|code|zip|zipcode|postal|geoid|year|fips|caseid|caseno|objectid|handle|ordinance|boardbill)$/i;
+const STL_ID_KEY_RE = /^(?:handle|parcel|parcel9|parcelid|colparcelid|cityblock|colcityblock|citybl ock|nbrhd|nhd_num|nhd_numtxt|asrnbrhd|ward|ward00|ward10|ward20|ward90|precinct02|precinct04|precinct10|precinct20|precinct90|censtract10|censtract20|censblock00|censblock10|censblock20|censblock90|policedist|cdadist|cdasubdist|insparea10|insparea20|dis_num|tif_id|park_id|efnum|siren|municode|objectid_1|ogc_fid|target_fid|area_|perimeter)$/i;
 const DATE_KEY_RE = /date|time|updated|created|issued|submitted|opened|closed/i;
 const MONEY_KEY_RE = /income|valuation|cost|budget|price|value/i;
 const ISO_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::(\d{2}))?)?/;
 
 const ACRONYMS = new Set([
-  'BPD', 'HPD', 'SBPD', 'SPIPD', 'PIPD', 'CCSO', 'BISD', 'HCISD', 'SBCISD',
-  'LFCISD', 'PIISD', 'LFISD', 'RHISD', 'UTRGV', 'TSC', 'TSTC', 'CCAD', 'BPUB',
-  'IBWC', 'GLO', 'TPWD', 'USCG', 'CBP', 'NOAA', 'SLOSH', 'FEMA', 'NWS',
-  'TXDOT', 'TXGIO', 'TCEQ', 'RGV', 'SPI', 'ETJ', 'TX', 'USA', 'ISD',
-  'SFHA', 'LOMR', 'LOMC', 'HUD', 'USDA', 'TEA', 'HOA', 'NA',
-  'PUD', 'TOD', 'MXD', 'UZROW', 'OCL', 'NE', 'NW', 'SE', 'SW'
+  'SLMPD', 'SLFD', 'SLPS', 'SLDC', 'LRA', 'CSB', 'NSO', 'MSD', 'SLACO',
+  'ITSA', 'PDA', 'UMSL', 'SLU', 'WUSTL', 'STL', 'MO', 'US', 'USA',
+  'FEMA', 'NFHL', 'SFHA', 'HUD', 'USDA', 'EPA', 'HOLC', 'MVA', 'TIF', 'CID',
+  'SBD', 'TDD', 'CDBG', 'ACS', 'CDC', 'NIBRS', 'UCR', 'LODES', 'GERS',
+  'HOA', 'NA', 'PUD', 'ROW', 'MODOT', 'DNR', 'KIPP', 'YMCA',
+  'NE', 'NW', 'SE', 'SW'
 ]);
 
+// City of St. Louis zoning district letters (the zoning layer's LAYER column and
+// parcels.Zoning), named from the city's own map renderer legend.
 const ZONING_PLAIN = {
-  D: 'Downtown mixed use',
-  DC: 'Downtown commercial',
-  UZROW: 'Street right-of-way (not zoned)',
-  OCL: 'Unincorporated Cameron County',
-  NC: 'Neighborhood commercial',
-  'C-1': 'Light commercial',
-  'C-2': 'General commercial',
-  'C-3': 'Regional commercial',
-  CG: 'General commercial',
-  CO: 'Commercial office',
-  GR: 'General retail',
-  GC: 'General commercial',
-  'R-1': 'Single-family residential',
-  'R-2': 'Two-family / duplex residential',
-  'R-3': 'Medium-density residential',
-  'R-4': 'Residential',
-  'R-5': 'Single-family residential',
-  'R-6': 'Single-family residential',
-  SF: 'Single-family residential',
-  MF: 'Multifamily apartments',
-  MU: 'Mixed use',
-  PUD: 'Planned unit development',
-  AG: 'Agricultural / open space',
-  LI: 'Light industrial',
-  HI: 'Heavy industrial',
-  'I-1': 'Light / general industrial',
-  'I-2': 'Heavy industrial'
+  A: 'Single-family dwelling',
+  B: 'Two-family dwelling',
+  C: 'Multiple-family dwelling',
+  D: 'Multiple-family dwelling',
+  E: 'Multiple-family dwelling',
+  F: 'Neighborhood commercial',
+  G: 'Local commercial & office',
+  H: 'Area commercial',
+  I: 'Central business',
+  J: 'Industrial',
+  K: 'Unrestricted',
+  L: 'Jefferson Memorial',
+  EH: 'Unknown code (not in the city legend)'
 };
 
 function cleanAllCaps(str) {
@@ -263,7 +365,7 @@ export function formatFieldValue(key, raw) {
       const m = Number(raw.toFixed(2));
       return { text: `${ft.toLocaleString('en-US')} ft (${m} m)`, isUrl: false };
     }
-    if (NO_COMMA_KEY_RE.test(lowerKey)) {
+    if (NO_COMMA_KEY_RE.test(lowerKey) || STL_ID_KEY_RE.test(lowerKey)) {
       return { text: String(raw), isUrl: false };
     }
     if (MONEY_KEY_RE.test(keyStr) && raw >= 100) {
@@ -303,7 +405,7 @@ export function formatFieldValue(key, raw) {
   if (/^(yes|no|closed|open)$/i.test(str)) {
     return { text: str.charAt(0).toUpperCase() + str.slice(1).toLowerCase(), isUrl: false };
   }
-  if (lowerKey === 'zone_subty' || lowerKey === 'situs_addr' || lowerKey === 'casestatus' || lowerKey === 'objectdesc') {
+  if (lowerKey === 'flood_type' || lowerKey === 'zone_subty' || lowerKey === 'siteaddr' || lowerKey === 'probaddress' || lowerKey === 'street_add' || lowerKey === 'address' || lowerKey === 'ownername' || lowerKey === 'status' || lowerKey === 'usage') {
     return { text: cleanAllCaps(str), isUrl: false };
   }
   return { text: str, isUrl: false };
@@ -315,46 +417,53 @@ export function pickFeatureTitle(props, fallbackTitle = 'Selected feature') {
   }
   const byLower = new Map(Object.entries(props).map(([k, v]) => [k.toLowerCase(), v]));
 
-  // FEMA Floodplains: lead with plain risk level + zone code
+  // Floodplain: lead with plain risk level + zone code. The city layer puts the
+  // hazard label in FLD_ZONE and the 100/500-year label in FLOOD_TYPE (the national
+  // NFHL extract used ZONE_SUBTY), so both are read here.
   const fldZone = byLower.get('fld_zone');
   if (fldZone !== undefined && fldZone !== null && String(fldZone).trim() !== '') {
     const zone = String(fldZone).trim().toUpperCase();
-    const sub = String(byLower.get('zone_subty') || '').toUpperCase();
+    const sub = String(byLower.get('flood_type') || byLower.get('zone_subty') || '').toUpperCase();
+    const floodway = String(byLower.get('floodway') || '').toUpperCase();
     const sfha = String(byLower.get('sfha_tf') || '').toUpperCase();
-    if (/^VE?$/.test(zone)) {
-      return `Coastal wave hazard (very high risk) · Zone ${zone}`;
+    const label = zone.length <= 5 ? `Zone ${zone}` : cleanAllCaps(zone.replace(/\s*ANNUAL CHANCE FLOOD HAZARD/i, ''));
+    if (floodway.includes('FLOODWAY') || sub.includes('FLOODWAY')) {
+      return `Floodway (very high risk) · ${label}`;
     }
-    if (sub.includes('FLOODWAY')) {
-      return `Floodway (very high risk) · Zone ${zone}`;
+    if (sfha === 'T' || /^(A|AE|AH|AO|AR)\b/.test(zone) || /\b100\s*YEAR\b/.test(sub)) {
+      return `100-year floodplain · ${label}`;
     }
-    if (sfha === 'T' || /^(A|AE|AH|AO|AR)\b/.test(zone)) {
-      return `100-year floodplain · Zone ${zone}`;
+    if (/PROTECTED\s*BY\s*LEVEE/.test(zone)) {
+      return `Behind a levee · ${label}`;
     }
-    if (/1\s*PCT\s*FUTURE/.test(sub)) {
-      return `Future 100-year floodplain · Zone ${zone}`;
+    if (zone.includes('0.2') || sub.includes('0.2') || /\b500\s*YEAR\b/.test(sub)) {
+      return `500-year floodplain · ${label}`;
     }
-    if (/1\s*PCT\s*DEPTH/.test(sub)) {
-      return `Shallow 1% flood hazard (<1 ft) · Zone ${zone}`;
-    }
-    if (sub.includes('0.2')) {
-      return `500-year floodplain · Zone ${zone}`;
-    }
-    return `Minimal flood risk · Zone ${zone}`;
+    return `Minimal flood risk · ${label}`;
   }
 
-  // Combine District + Name cleanly for Council Districts
+  // 1930s HOLC redlining grades: lead with the grade and the surveyors' own wording.
+  const holcGrade = byLower.get('grade');
+  const holcCategory = byLower.get('category');
+  if (holcGrade !== undefined && holcGrade !== null && String(holcGrade).trim() !== '') {
+    const g = String(holcGrade).trim().toUpperCase();
+    const cat = holcCategory ? String(holcCategory).trim() : '';
+    return cat ? `HOLC grade ${g} · ${cat}` : `HOLC grade ${g}`;
+  }
+
+  // Combine District + Name cleanly for wards & police districts
   const dist = byLower.get('district');
   const name = byLower.get('name');
   if (dist !== undefined && dist !== null && String(dist).trim() !== '') {
     if (name && String(name).trim()) {
-      return `District ${dist} · ${String(name).trim()}`;
+      return cleanAllCaps(String(name).trim());
     }
-    if (!byLower.has('msag_name') && !byLower.has('condition')) {
+    if (!byLower.has('condition')) {
       return `District ${dist}`;
     }
   }
 
-  // Combine Zoning + plain description cleanly for municipal zoning layers
+  // Combine Zoning + plain description cleanly for the city zoning layer
   const zoning = byLower.get('zoning') || byLower.get('base');
   const baseDesc = byLower.get('basedescription');
   if (zoning) {
@@ -368,9 +477,9 @@ export function pickFeatureTitle(props, fallbackTitle = 'Selected feature') {
   }
 
   // Parcels: clean street address title
-  const situs = byLower.get('situs_addr');
-  if (situs && String(situs).trim() && String(situs).trim() !== '<Null>') {
-    return cleanAllCaps(String(situs).trim());
+  const siteAddr = byLower.get('siteaddr') || byLower.get('probaddress') || byLower.get('street_add');
+  if (siteAddr && String(siteAddr).trim() && String(siteAddr).trim() !== '<Null>') {
+    return cleanAllCaps(String(siteAddr).trim().replace(/\s+/g, ' '));
   }
 
   for (const key of TITLE_CANDIDATES) {

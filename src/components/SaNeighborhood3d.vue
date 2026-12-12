@@ -66,7 +66,7 @@
     </div>
 
     <p v-else class="sa-nb3d-caption">
-      Every block is a real building from FEMA's footprint data. Search an address to build yours.
+      Every block is a real building footprint from Overture Maps. Search an address to build yours.
     </p>
   </div>
 </template>
@@ -111,10 +111,8 @@ const LEGENDS = {
     { label: 'Floodway', color: GROUND_COLORS[8][0] }
   ],
   activity: [
-    { label: 'Transit stops', color: ACTIVITY_COLORS.via.color, column: true },
-    { label: 'Severe crashes', color: ACTIVITY_COLORS[311].color, column: true },
-    { label: 'Permits · 12 months', color: ACTIVITY_COLORS.permit.color, column: true },
-    { label: 'Fire / EMS', color: ACTIVITY_COLORS.sapd.color, column: true }
+    { label: '311 requests · 2 years', color: ACTIVITY_COLORS[311].color, column: true },
+    { label: 'Crime incidents · 2 years', color: ACTIVITY_COLORS.crime.color, column: true }
   ]
 };
 
@@ -195,21 +193,21 @@ export default defineComponent({
         {
           id: 'neighborhood',
           label: 'Neighborhood',
-          hint: 'Buildings by use, parks, streets, and the river',
+          hint: 'Buildings by use, parks, streets, and water',
           disabled: false,
           disabledReason: ''
         },
         {
           id: 'flood',
           label: 'Flood risk',
-          hint: 'FEMA 100-year and 500-year floodplain and floodway',
+          hint: 'City floodplain: 100-year, 500-year, floodway, and behind-levee areas',
           disabled: Boolean(this.unavailable.flood),
           disabledReason: 'Flood data unavailable right now'
         },
         {
           id: 'activity',
           label: 'Activity',
-          hint: 'Nearby crashes, permits, transit stops, and emergency services',
+          hint: 'Nearby CSB 311 service requests and SLMPD crime incidents',
           disabled: false,
           disabledReason: ''
         }

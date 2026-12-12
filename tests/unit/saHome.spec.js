@@ -384,23 +384,34 @@ describe('St. Louis projections, local places, and location relevance', () => {
   });
 
   it('scores location relevance and assigns join-key badges', () => {
-    const loc = { label: 'Downtown Brownsville', lon: -97.4975, lat: 25.9017 };
+    const loc = { label: 'Downtown St. Louis', lon: -90.1994, lat: 38.627 };
     const briefing = {
-      zip: '78520',
-      commissionerPrecinct: { number: 1 },
-      councilDistrict: { number: 1 },
-      schoolDistrict: { name: 'Brownsville ISD' },
-      equityTract: { name: '0135.00' }
+      coverage: 'city',
+      municipality: 'City of St. Louis',
+      zip: '63103',
+      ward: { number: '14' },
+      councilDistrict: { number: '14' },
+      neighborhoods: [{ name: 'Downtown West', type: 'Neighborhood' }],
+      equityTract: { geoid: '295101255002', name: '29510125500' }
     };
-    expect(locationRelevance({ id: 'cameron-cad-parcels-2026', spatial: true }, loc, briefing))
+    // A core spatial layer with no direct answer ranks 1.
+    expect(locationRelevance({ id: 'parcels', spatial: true }, loc, briefing))
       .toEqual({ relevant: true, rank: 1, badge: null, answer: null });
-    expect(locationRelevance({ id: 'hud-safmr-cameron-2026', spatial: false }, loc, briefing))
-      .toEqual({ relevant: true, rank: 2, badge: 'ZIP 78520', answer: null });
-    expect(locationRelevance({ id: 'cameron-elections-2024-precincts', spatial: false }, loc, briefing))
-      .toEqual({ relevant: true, rank: 2, badge: 'Precinct 1', answer: null });
-    expect(locationRelevance({ id: 'tea-cameron-school-districts-2026', spatial: true }, loc, briefing))
-      .toEqual({ relevant: true, rank: 0, badge: null, answer: 'Brownsville ISD' });
-    expect(locationRelevance({ id: 'bts-cameron-border-crossings', spatial: false }, loc, briefing).relevant).toBe(false);
+    // County ZIP polygons are joined by the resolved ZIP.
+    expect(locationRelevance({ id: 'stlouis-county-zip-codes', spatial: true }, loc, briefing))
+      .toEqual({ relevant: true, rank: 2, badge: 'ZIP 63103', answer: null });
+    // Ward-keyed tables get a ward badge.
+    expect(locationRelevance({ id: 'wards-2010', spatial: true }, loc, briefing))
+      .toEqual({ relevant: true, rank: 2, badge: 'Ward 14', answer: null });
+    // Tract-keyed tables get a tract badge.
+    expect(locationRelevance({ id: 'acs-tracts', spatial: true }, loc, briefing))
+      .toEqual({ relevant: true, rank: 2, badge: 'Tract 125500', answer: null });
+    // Layers that answer directly rank 0 with an inline answer.
+    expect(locationRelevance({ id: 'neighborhoods', spatial: true }, loc, briefing))
+      .toEqual({ relevant: true, rank: 0, badge: null, answer: 'Neighborhood: Downtown West' });
+    // Citywide-only tables drop out of location mode.
+    expect(locationRelevance({ id: 'stlouis-gazetteer', spatial: false }, loc, briefing).relevant).toBe(false);
+    expect(locationRelevance({ id: 'parcels-history', spatial: true }, loc, briefing).relevant).toBe(false);
   });
 
   it('normalizes mirror host providers to Taylor Geospatial Engine and strips github/legacy links', () => {
@@ -471,21 +482,25 @@ describe('curated popular ranking and map feature formatting', () => {
   it('humanizes map feature fields, avoids commas on IDs, and formats FEMA Zone VE distinctly', () => {
     expect(humanizeFieldName('BaseDescription')).toBe('Zoning description');
     expect(humanizeFieldName('CustomCamelField')).toBe('Custom camel field');
-    expect(formatFieldValue('MED_HSHLD_INCOME', 49515.4)).toEqual({ text: '$49,515', isUrl: false });
+    expect(formatFieldValue('median_hh_income', 49515.4)).toEqual({ text: '$49,515', isUrl: false });
     expect(formatFieldValue('CASEID', 102002412700)).toEqual({ text: '102002412700', isUrl: false });
-    expect(formatFieldValue('TAX_YEAR', 2026)).toEqual({ text: '2026', isUrl: false });
+    expect(formatFieldValue('CensTract20', 2026)).toEqual({ text: '2026', isUrl: false });
     expect(formatFieldValue('EntryDate', 1733443200000).text).toContain('2024');
-    expect(pickFeatureTitle({ Zoning: 'D', BaseDescription: 'Downtown District' })).toBe('D — Downtown District');
-    expect(pickFeatureTitle({ FLD_ZONE: 'AE', SFHA_TF: 'T' })).toBe('100-year floodplain · Zone AE');
-    expect(pickFeatureTitle({ FLD_ZONE: 'VE', SFHA_TF: 'T' })).toBe('Coastal wave hazard (very high risk) · Zone VE');
+    expect(pickFeatureTitle({ Zoning: 'I', BaseDescription: 'Central Business District' })).toBe('I — Central Business District');
+    expect(pickFeatureTitle({ Zoning: 'A' })).toBe('A — Single-family dwelling');
+    expect(pickFeatureTitle({ FLD_ZONE: 'AE', FLOOD_TYPE: '100 Year', SFHA_TF: 'T' })).toBe('100-year floodplain · Zone AE');
+    expect(pickFeatureTitle({ FLD_ZONE: 'AE', FLOODWAY: 'FLOODWAY', SFHA_TF: 'T' })).toBe('Floodway (very high risk) · Zone AE');
+    expect(pickFeatureTitle({ FLD_ZONE: 'X PROTECTED BY LEVEE', FLOOD_TYPE: '500 Year', SFHA_TF: 'F' }))
+      .toBe('Behind a levee · X Protected By Levee');
+    expect(pickFeatureTitle({ grade: 'D', category: 'Hazardous' })).toBe('HOLC grade D · Hazardous');
 
     const formatted = formatFeatureProperties({
       OBJECTID: 42,
       GlobalID: '{abc}',
-      Base: 'UZROW',
-      Zoning: 'UZROW',
-      ZoningDetail: 'UZROW',
-      BaseDescription: 'Unzoned Right-of-Way',
+      Base: 'EH',
+      Zoning: 'EH',
+      ZoningDetail: 'EH',
+      BaseDescription: 'Unknown code',
       EmptyVal: '<Null>'
     });
     expect(formatted.primary.map(r => r.label)).toEqual(['Base zoning', 'Zoning description']);
@@ -547,19 +562,20 @@ describe('curated popular ranking and map feature formatting', () => {
     expect(civicInterestScore(all[1])).toBeGreaterThan(500);
   });
 
-  it('matches case-insensitive attributes via pickField and boosts core Cameron layers in locationRelevance', () => {
-    expect(pickField({ fld_zone: 'VE', sfha_tf: 'T' }, ['FLD_ZONE', 'ZONE'])).toBe('VE');
-    expect(pickField({ MUNAME: 'Harlingen clay' }, ['muname', 'NAME'])).toBe('Harlingen clay');
+  it('matches case-insensitive attributes via pickField and boosts core St. Louis layers in locationRelevance', () => {
+    expect(pickField({ fld_zone: 'AE', sfha_tf: 'T' }, ['FLD_ZONE', 'ZONE'])).toBe('AE');
+    // wards.pmtiles upper-cases its property names; pickField is case-insensitive.
+    expect(pickField({ DISTRICT: '14', NAME: 'WARD 14' }, ['district', 'WARD'])).toBe('14');
     expect(pickField({ empty: '  ' }, ['empty', 'missing'])).toBeNull();
 
-    const loc = { label: 'Point Isabel Lighthouse', lon: -97.2072, lat: 26.0778 };
-    expect(locationRelevance({ id: 'fema-nfhl-flood-zones', spatial: true }, loc, { floodZone: { zone: 'X', highRisk: false } })).toEqual({
+    const loc = { label: 'Forest Park', lon: -90.2869, lat: 38.6386 };
+    expect(locationRelevance({ id: 'floodplain', spatial: true }, loc, { floodZone: { zone: 'X', highRisk: false } })).toEqual({
       relevant: true,
       rank: 0,
       badge: null,
       answer: 'Zone X · minimal flood risk'
     });
-    expect(locationRelevance({ id: 'usa-structures-buildings', spatial: true }, loc, {})).toEqual({
+    expect(locationRelevance({ id: 'overture-buildings', spatial: true }, loc, {})).toEqual({
       relevant: true,
       rank: 1,
       badge: null,

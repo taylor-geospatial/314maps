@@ -1,7 +1,7 @@
 // Live 1 km 3D pixel-art neighborhood engine:
 // - Parallel HTTP/2 range reads via hyparquet against live Source Coop GeoParquets
-//   (USA Structures buildings, CCAD parcels, BMetro stops, RGVMPO collisions, fire/EMS, permits)
-// - z14 PMTiles MVT decoding for pre-clipped FEMA floodplains, resacas/waterbodies, and parks/refuges
+//   (Overture buildings, city parcels, CSB 311 requests, SLMPD crime incidents)
+// - z14 PMTiles MVT decoding for pre-clipped city floodplain, Overture water, and city parks
 // - Zero-dep WKB decode + even-odd scanline polygon voxelizer onto a fixed 160x160 grid
 // - Adaptive 0.8 / 1.0 / 1.2 km window from built coverage, <1ms lens switching,
 //   activity column binning, and municipal/county coverage detection.
@@ -15,50 +15,46 @@ import { getCachedCatalogGroups } from './saCatalogIndex';
 import { callTypePlain, humanCase } from './saPlainLanguage';
 import { isInStLouisCity, projectPoint } from './saProjections';
 
-export const NB_BASE = 'https://data.source.coop/isaaccorley/956maps';
+export const NB_BASE = 'https://data.source.coop/tge-labs/st-louis-open-data-mirror';
 
+// Layers the 3D diorama draws from, all in the City of St. Louis mirror.
+//
+// Layers from the previous deployment with no St. Louis equivalent were dropped rather
+// than faked: transit stops (Metro GTFS is not mirrored yet), building permits (the
+// city's permit tables carry no geometry -- they join by parcel handle, so a radius
+// query is not possible), flowlines, wildlife refuges and soil survey. The scene simply
+// renders without them, and `loadNeighborhood3d` reports anything that failed in
+// `unavailable` so the view can hide affected lenses instead of erroring.
 export const NB_PATHS = {
-  buildings: 'parcels-and-property/usa-structures-buildings/usa-structures-buildings.parquet',
-  parcels: 'parcels-and-property/cameron-cad-parcels-2026/cameron-cad-parcels-2026.parquet',
-  flood: 'environment-and-water/fema-nfhl-flood-zones/fema-nfhl-flood-zones.parquet',
-  creeks: 'environment-and-water/nhdplus-waterbodies/nhdplus-waterbodies.parquet',
-  creeksLines: 'environment-and-water/nhdplus-flowlines/nhdplus-flowlines.parquet',
-  resacas: 'environment-and-water/cob-resacas/cob-resacas.parquet',
-  parks: 'environment-and-water/cob-parks-boundaries/cob-parks-boundaries.parquet',
-  harlingenParks: 'environment-and-water/harlingen-parks/harlingen-parks.parquet',
-  refuges: 'environment-and-water/usfws-wildlife-refuges/usfws-wildlife-refuges.parquet',
-  via: 'transportation-and-borders/cob-bmetro-stops/cob-bmetro-stops.parquet',
-  calls311: 'safety-and-emergency/rgvmpo-collisions-severity/rgvmpo-collisions-severity.parquet',
-  sapd7d: 'safety-and-emergency/cameron-fire-ems-stations/cameron-fire-ems-stations.parquet',
-  permits: 'civic-and-boundaries/cob-building-permits/cob-building-permits.parquet'
+  buildings: 'urban-development-and-planning/overture-buildings/overture-buildings.parquet',
+  parcels: 'urban-development-and-planning/parcels/parcels.parquet',
+  flood: 'environment/floodplain/floodplain.parquet',
+  water: 'environment/overture-water/overture-water.parquet',
+  parks: 'leisure-and-culture/parks/parks.parquet',
+  calls311: 'government/csb-311-requests/csb-311-requests.parquet',
+  crime: 'law-safety-and-justice/crime/crime.parquet'
 };
 
-// Default byte lengths from the finalized 262-collection Cameron County index
+// Default byte lengths from the published 314maps index (catalog/index.json)
 export const DEFAULT_BYTES = {
-  buildings: 20436337,
-  parcels: 30598272,
-  via: 33136,
-  calls311: 639876,
-  sapd7d: 9503,
-  permits: 993973
+  buildings: 27246275,
+  parcels: 31605385,
+  calls311: 83652949,
+  crime: 20150000
 };
 
 const NB_ID_BY_KEY = {
-  buildings: 'usa-structures-buildings',
-  parcels: 'cameron-cad-parcels-2026',
-  via: 'cob-bmetro-stops',
-  calls311: 'rgvmpo-collisions-severity',
-  sapd7d: 'cameron-fire-ems-stations',
-  permits: 'cob-building-permits'
+  buildings: 'overture-buildings',
+  parcels: 'parcels',
+  calls311: 'csb-311-requests',
+  crime: 'crime'
 };
 
 const INITIAL_FETCH_BY_FILE = {
-  'usa-structures-buildings.parquet': 512 * 1024,
-  'cameron-cad-parcels-2026.parquet': 512 * 1024,
-  'rgvmpo-collisions-severity.parquet': 128 * 1024,
-  'cob-building-permits.parquet': 128 * 1024,
-  'cameron-fire-ems-stations.parquet': 16 * 1024,
-  'cob-bmetro-stops.parquet': 32 * 1024
+  'overture-buildings.parquet': 512 * 1024,
+  'parcels.parquet': 512 * 1024,
+  'csb-311-requests.parquet': 512 * 1024,
+  'crime.parquet': 256 * 1024
 };
 
 export function buildBytesByKey(entries) {
@@ -133,78 +129,101 @@ export const F_FLOODWAY = 3;
 
 export const FLOOD_ZONE_NAMES = ['none', 'moderate', 'high', 'floodway'];
 
-// Occupancy classes
+// Occupancy classes, keyed on the Overture buildings `subtype` vocabulary.
 export const OCC = {
-  Residential: 1,
-  Commercial: 2,
-  Government: 3,
-  Education: 3,
-  Assembly: 3,
-  Industrial: 4,
-  'Utility and Misc': 4,
-  Agriculture: 5,
+  residential: 1,
+  commercial: 2,
+  civic: 3,
+  education: 3,
+  medical: 3,
+  religious: 3,
+  entertainment: 3,
+  industrial: 4,
+  transportation: 4,
+  service: 4,
+  military: 4,
+  agricultural: 5,
+  outbuilding: 6,
   Unclassified: 6
 };
 
+// Fallback heights in metres keyed on the Overture buildings `class` vocabulary,
+// used only when a footprint carries neither `height` nor `num_floors`.
 const H_FALLBACK = {
-  'Single Family Dwelling': 4.5,
-  'Multi - Family Dwelling': 9,
-  'Manufactured Home': 3.5,
-  'Retail Trade': 6,
-  'Professional/Technical Services': 7,
-  'Entertainment and Recreation': 7.5,
-  'Personal and Repair Services': 5.5,
-  'Wholesale Trade': 7,
-  'Medical Office/Clinic': 8,
-  'Hotel/Motel': 12,
-  Light: 6.5,
-  Heavy: 9,
-  Government: 9,
-  'Church/Membership Organization': 8,
-  Agriculture: 4,
-  'Pre-K - 12 Schools': 7,
-  'Other Educational Buildings': 7.5,
-  'Colleges/Universities': 12,
-  Hospital: 18
+  house: 5,
+  detached: 5,
+  semidetached_house: 5,
+  terrace: 6.5,
+  bungalow: 4,
+  apartments: 12,
+  residential: 7,
+  dormitory: 12,
+  hotel: 18,
+  retail: 6,
+  supermarket: 7,
+  commercial: 8,
+  office: 15,
+  kiosk: 3,
+  industrial: 8,
+  warehouse: 9,
+  factory: 9,
+  school: 8,
+  university: 14,
+  college: 12,
+  kindergarten: 5,
+  hospital: 20,
+  church: 12,
+  chapel: 8,
+  cathedral: 24,
+  civic: 9,
+  government: 12,
+  public: 10,
+  museum: 11,
+  library: 9,
+  stadium: 20,
+  garage: 3,
+  garages: 3,
+  shed: 3,
+  carport: 3,
+  greenhouse: 4,
+  barn: 6,
+  farm: 5,
+  service: 4,
+  parking: 9,
+  transportation: 7
 };
 
-function estimateBuildingHeightM(occ, prim, sqft, sqmeters) {
-  if (prim && Object.prototype.hasOwnProperty.call(H_FALLBACK, prim)) {
-    return H_FALLBACK[prim];
+// Overture typically carries `height` in metres; where it does not, `num_floors`
+// is the next best signal, then a class-based fallback.
+const M_PER_FLOOR = 3.2;
+
+function estimateBuildingHeightM(occ, prim, floors) {
+  const nFloors = Number(floors);
+  if (Number.isFinite(nFloors) && nFloors > 0) {
+    return Math.max(2.5, nFloors * M_PER_FLOOR);
   }
-  const areaSqft = Number(sqft) > 0
-    ? Number(sqft)
-    : Number(sqmeters) > 0
-      ? Number(sqmeters) * 10.7639
-      : 0;
-  if (occ === 'Residential') {
-    if (areaSqft >= 6000) return 9;
-    if (areaSqft >= 3200) return 6.5;
-    return 4.5;
+  const cls = String(prim || '').trim().toLowerCase();
+  if (cls && Object.prototype.hasOwnProperty.call(H_FALLBACK, cls)) {
+    return H_FALLBACK[cls];
   }
-  if (occ === 'Commercial' || occ === 'Government' || occ === 'Education' || occ === 'Assembly') {
-    if (areaSqft >= 40000) return 12;
-    if (areaSqft >= 15000) return 9;
-    if (areaSqft >= 5000) return 6.5;
-    return 5.5;
-  }
-  if (occ === 'Industrial' || occ === 'Utility and Misc') {
-    if (areaSqft >= 15000) return 8.5;
-    return 6;
-  }
-  if (occ === 'Agriculture') {
-    return 4;
-  }
-  if (areaSqft >= 15000) return 8;
-  if (areaSqft >= 4500) return 6;
-  return 5;
+  if (occ === 'residential') return 6;
+  if (occ === 'commercial') return 8;
+  if (occ === 'civic' || occ === 'education' || occ === 'medical' || occ === 'religious') return 9;
+  if (occ === 'industrial' || occ === 'transportation' || occ === 'service') return 8;
+  if (occ === 'agricultural' || occ === 'outbuilding') return 4;
+  return 6;
 }
 
-function parcelLandUseFromStateCd(statecd) {
-  const code = String(statecd || '').trim().toUpperCase();
+// City parcel records carry a zoning district letter plus a vacant-lot flag, which
+// together drive the voxel ground classes (lot / plaza / vacant).
+function parcelLandUseFromZoning(zoning, vacantLot) {
+  if (Number(vacantLot) === 1) return 'Vacant';
+  const code = String(zoning || '').trim().toUpperCase();
   if (!code) return '';
-  if (/^(?:C|D|E)/.test(code)) return 'Vacant';
-  if (/^(?:F|J|X)/.test(code)) return 'Commercial';
+  const lead = code[0];
+  if (lead === 'J' || lead === 'K') return 'Utility';
+  if (lead === 'F' || lead === 'G' || lead === 'H' || lead === 'I') return 'Commercial';
+  if (lead === 'L') return 'Exempt';
   return 'Residential';
 }
 
@@ -213,27 +232,36 @@ function parcelLandUseFromStateCd(statecd) {
 const OCC_MAT = [0, 1, 4, 13, 14, 5, 2];
 
 // Activity beacon columns, keyed to the Gateway Stainless palette in
-// src/theme/variables.scss: river blue, fleur gold, park green, brick red.
+// src/theme/variables.scss: glazed terracotta-gold for 311 requests, brick red for crime.
 export const ACTIVITY_COLORS = {
-  via: { color: '#15577b', capColor: '#ffffff' },
   311: { color: '#bd8634', capColor: '#f6e3b4' },
-  permit: { color: '#65814c', capColor: '#bcd1a6' },
-  sapd: { color: '#a62f26', capColor: '#ef8e7e' }
+  crime: { color: '#a62f26', capColor: '#ef8e7e' }
 };
 
 const KIND_OFFSETS = {
-  via: [1, 1],
-  311: [2, 1],
-  permit: [1, 2],
-  sapd: [2, 2]
+  311: [1, 1],
+  crime: [2, 2]
 };
 
+// The largest St. Louis County municipalities: an address matching one of these is
+// outside the city limits, where only county-wide layers answer.
 const SUBURBAN_CITIES = [
-  'Harlingen', 'San Benito', 'Los Fresnos', 'La Feria', 'Port Isabel',
-  'South Padre Island', 'Laguna Vista', 'Rancho Viejo', 'Palm Valley',
-  'Rio Hondo', 'Primera', 'Combes', 'Santa Rosa', 'Los Indios',
-  'Bayview', 'Indian Lake', 'Starbase', 'Cameron Park', 'Laguna Heights',
-  'Olmito', 'Laureles', 'Boca Chica'
+  'Florissant', 'Chesterfield', 'University City', 'Ballwin', 'Wildwood',
+  'Kirkwood', 'Maryland Heights', 'Hazelwood', 'Webster Groves', 'Ferguson',
+  'Clayton', 'Creve Coeur', 'Town and Country', 'Manchester', 'Brentwood',
+  'Richmond Heights', 'Maplewood', 'Overland', 'Berkeley', 'Jennings',
+  'Bridgeton', 'Olivette', 'Shrewsbury', 'Affton', 'Mehlville', 'Oakville',
+  'Lemay', 'Spanish Lake', 'Normandy', 'Bellefontaine Neighbors',
+  'Black Jack', 'Dellwood', 'Crestwood', 'Sunset Hills', 'Fenton',
+  'Valley Park', 'Des Peres', 'Ladue', 'Frontenac', 'Glendale',
+  'Rock Hill', 'Pagedale', 'Wellston', 'Pine Lawn', 'Vinita Park',
+  'Hanley Hills', 'Velda Village Hills', 'Moline Acres', 'Riverview',
+  'Calverton Park', 'Cool Valley', 'Northwoods', 'Country Club Hills',
+  'Glen Echo Park', 'Uplands Park', 'Bel-Ridge', 'Bel-Nor', 'Greendale',
+  'Eureka', 'Ellisville', 'Clarkson Valley', 'Grantwood Village',
+  'Marlborough', 'Green Park', 'St. Ann', 'Woodson Terrace', 'Edmundson',
+  'Breckenridge Hills', 'Charlack', 'Sycamore Hills', 'St. John',
+  'Kinloch', 'East St. Louis', 'Cahokia Heights', 'Granite City'
 ];
 
 const SUBURBAN_RE = new RegExp(`\\b(${SUBURBAN_CITIES.map(c => c.replace(/\./g, '\\.')).join('|')})\\b`, 'i');
@@ -349,7 +377,24 @@ function statNum(v) {
   return NaN;
 }
 
-function rowGroupBoxes(metadata) {
+// GeoParquet "covering" column name. Most St. Louis city/county mirror files call it
+// `bbox`, but some (notably government/csb-311-requests) ship it as `geometry_bbox`,
+// and collection metadata is not a reliable guide — so sniff the real schema per file.
+export const BBOX_COLUMN_CANDIDATES = ['bbox', 'geometry_bbox'];
+
+export function detectBboxColumn(metadata) {
+  const names = Array.isArray(metadata?.schema)
+    ? new Set(metadata.schema.map(s => s?.name).filter(Boolean))
+    : new Set();
+  for (const candidate of BBOX_COLUMN_CANDIDATES) {
+    if (names.has(candidate)) {
+      return candidate;
+    }
+  }
+  return BBOX_COLUMN_CANDIDATES[0];
+}
+
+function rowGroupBoxes(metadata, bboxColumn = 'bbox') {
   const boxes = new Float64Array(metadata.row_groups.length * 4);
   const starts = new Float64Array(metadata.row_groups.length + 1);
   let start = 0;
@@ -361,16 +406,16 @@ function rowGroupBoxes(metadata) {
       const path = col.meta_data?.path_in_schema?.join('.');
       const s = col.meta_data?.statistics;
       if (!s) continue;
-      if (path === 'bbox.xmin') {
+      if (path === `${bboxColumn}.xmin`) {
         const n = statNum(s.min_value ?? s.min);
         if (!Number.isNaN(n)) box[0] = n;
-      } else if (path === 'bbox.xmax') {
+      } else if (path === `${bboxColumn}.xmax`) {
         const n = statNum(s.max_value ?? s.max);
         if (!Number.isNaN(n)) box[1] = n;
-      } else if (path === 'bbox.ymin') {
+      } else if (path === `${bboxColumn}.ymin`) {
         const n = statNum(s.min_value ?? s.min);
         if (!Number.isNaN(n)) box[2] = n;
-      } else if (path === 'bbox.ymax') {
+      } else if (path === `${bboxColumn}.ymax`) {
         const n = statNum(s.max_value ?? s.max);
         if (!Number.isNaN(n)) box[3] = n;
       }
@@ -381,13 +426,28 @@ function rowGroupBoxes(metadata) {
   return { boxes, starts };
 }
 
-function existingColumns(metadata, requested) {
+function existingColumns(metadata, requested, bboxColumn = 'bbox') {
   if (!Array.isArray(requested) || !Array.isArray(metadata?.schema)) {
     return requested;
   }
   const available = new Set(metadata.schema.slice(1).map(s => s?.name).filter(Boolean));
-  const filtered = requested.filter(col => available.has(col));
-  return filtered.length > 0 ? filtered : requested;
+  const mapped = requested.map(col => (col === 'bbox' ? bboxColumn : col));
+  const filtered = mapped.filter(col => available.has(col));
+  return filtered.length > 0 ? filtered : mapped;
+}
+
+// Normalizes a row read from a file whose covering column is not literally `bbox`
+// so every downstream consumer can keep reading `row.bbox`.
+function withBboxAlias(rows, bboxColumn) {
+  if (bboxColumn === 'bbox' || !Array.isArray(rows)) {
+    return rows;
+  }
+  for (const r of rows) {
+    if (r && r.bbox === undefined && r[bboxColumn] !== undefined) {
+      r.bbox = r[bboxColumn];
+    }
+  }
+  return rows;
 }
 
 export function openParquet(url, byteLength, { initialFetchSize = null } = {}) {
@@ -398,7 +458,8 @@ export function openParquet(url, byteLength, { initialFetchSize = null } = {}) {
       const file = createBoundedAsyncBuffer(raw);
       const fetchSize = initialFetchSizeFor(url, file.byteLength, initialFetchSize);
       const metadata = await parquetMetadataAsync(file, { geoparquet: false, initialFetchSize: fetchSize });
-      return { file, metadata, ...rowGroupBoxes(metadata) };
+      const bboxColumn = detectBboxColumn(metadata);
+      return { file, metadata, bboxColumn, ...rowGroupBoxes(metadata, bboxColumn) };
     })().catch(err => {
       pqCache.delete(url);
       throw err;
@@ -421,7 +482,7 @@ export async function readParquetTable(url, byteLength, columns, { signal = null
     if (signal?.aborted) {
       throw makeAbortError();
     }
-    const cols = columns ? existingColumns(pq.metadata, columns) : undefined;
+    const cols = columns ? existingColumns(pq.metadata, columns, pq.bboxColumn) : undefined;
     const rows = await parquetReadObjects({
       file: withSignalFile(pq.file, signal),
       metadata: pq.metadata,
@@ -429,7 +490,7 @@ export async function readParquetTable(url, byteLength, columns, { signal = null
       compressors,
       utf8: false
     });
-    return rows;
+    return withBboxAlias(rows, pq.bboxColumn);
   })();
   if (cacheKey) {
     const cached = run.catch(err => {
@@ -462,11 +523,12 @@ export async function queryParquetBBox(url, byteLength, box, columns, { where = 
     else ranges.push([starts[i], starts[i + 1]]);
   }
   const baseCols = columns.includes('bbox') ? columns : [...columns, 'bbox'];
-  const cols = existingColumns(metadata, baseCols);
+  const cols = existingColumns(metadata, baseCols, pq.bboxColumn);
   const file = withSignalFile(pq.file, signal);
   const chunks = await Promise.all(
     ranges.map(([rowStart, rowEnd]) =>
       parquetReadObjects({ file, metadata, columns: cols, rowStart, rowEnd, compressors, utf8: false })
+        .then(rows => withBboxAlias(rows, pq.bboxColumn))
     )
   );
   if (signal?.aborted) {
@@ -489,15 +551,11 @@ export async function queryParquetBBox(url, byteLength, box, columns, { where = 
 }
 
 const SHARED_LAYER_COLS = {
-  calls311: ['Crash_Seve', 'Crash_Year', 'Street_Nam', 'bbox'],
-  permits: ['PermitType', 'PermitCategory', 'IssuedDate', 'JobValue', 'Address', 'bbox'],
-  sapd7d: ['name', 'facility_type', 'address', 'bbox'],
-  via: ['stop_name', 'stop_code', 'stop_id', 'bbox']
+  calls311: ['PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE', 'PROBLEMCODE', 'STATUS', 'DATETIMEINIT', 'DATETIMECLOSED', 'bbox'],
+  crime: ['NIBRSCategory', 'Offense', 'CrimeAgainst', 'IncidentDate', 'bbox']
 };
 
-export function readViaStopsTable(url, byteLength, { signal = null } = {}) {
-  return readParquetTable(url, byteLength, SHARED_LAYER_COLS.via, { signal, cacheFullTable: true });
-}
+export { SHARED_LAYER_COLS };
 
 export function querySharedNeighborhoodParquet(key, lon, lat, {
   catalogBaseUrl = NB_BASE,
@@ -510,10 +568,6 @@ export function querySharedNeighborhoodParquet(key, lon, lat, {
   const resolvedBytes = resolveBytesByKey(base, bytesByKey);
   const url = urlOverride || `${base}/${NB_PATHS[key]}`;
   const byteLength = byteLengthOverride ?? resolvedBytes[key];
-
-  if (key === 'via') {
-    return readViaStopsTable(url, byteLength, { signal }).then(rows => ({ rows, rowGroups: rows.length, rgCount: 1 }));
-  }
 
   const cacheKey = `${url}|${Number(lon).toFixed(5)},${Number(lat).toFixed(5)}`;
   if (sharedLayerCache.has(cacheKey)) {
@@ -542,7 +596,7 @@ export function querySharedNeighborhoodParquet(key, lon, lat, {
   }
 
   const proj = projectPoint(lon, lat);
-  const win = nbWindow(lon, lat, proj.x2279, proj.y2279, 600);
+  const win = nbWindow(lon, lat, proj.x26915, proj.y26915, 600);
   const cols = SHARED_LAYER_COLS[key];
   const req = queryParquetBBox(url, byteLength, win.g, cols, { signal }).catch(err => {
     sharedLayerCache.delete(cacheKey);
@@ -641,10 +695,10 @@ export function prefetchNeighborhoodFooters({ catalogBaseUrl = NB_BASE, bytesByK
   const bytes = resolveBytesByKey(base, bytesByKey);
 
   const jobs = [
-    ...['buildings', 'parcels', 'via', 'calls311', 'sapd7d', 'permits'].map(k =>
+    ...['buildings', 'parcels', 'calls311', 'crime'].map(k =>
       openParquet(pqUrl(k), bytes[k]).catch(() => null)
     ),
-    ...['flood', 'creeks', 'parks'].map(k =>
+    ...['flood', 'water', 'parks'].map(k =>
       openPMTiles(pmUrl(k)).getHeader().catch(() => null)
     )
   ];
@@ -789,9 +843,11 @@ export function makeFrame(lon, lat, halfM, grid = GRID) {
   };
 }
 
-export function make2278ToGrid(frame, proj = (lo, la) => {
+// Builds the affine from the briefing's metric CRS (EPSG:26915, UTM 15N) onto the
+// voxel grid. Derived from the projection function itself, so it is unit-agnostic.
+export function makeMetricToGrid(frame, proj = (lo, la) => {
   const p = projectPoint(lo, la);
-  return [p.x2279, p.y2279];
+  return [p.x26915, p.y26915];
 }) {
   const d = 0.002;
   const [x0, y0] = proj(frame.lon, frame.lat);
@@ -986,7 +1042,7 @@ export function voxelizeNeighborhood(rows, opts) {
   const F = makeFrame(lon, lat, halfM, opts.grid || GRID);
   const { W, H } = F;
   const N = W * H;
-  const to2278 = opts.proj2278 ? make2278ToGrid(F, opts.proj2278) : null;
+  const toMetric = opts.projMetric ? makeMetricToGrid(F, opts.projMetric) : null;
 
   const ground = new Uint8Array(N).fill(rows.parcels ? G_STREET : G_UNKNOWN);
   const flood = new Uint8Array(N);
@@ -1011,25 +1067,17 @@ export function voxelizeNeighborhood(rows, opts) {
     }
   }
 
-  // Parks and creeks
+  // Parks and water
   const features = [];
   for (const r of rows.parks || []) {
     if (!hasGeom(r)) continue;
-    const ft = Boolean(r.wkb);
-    if (ft && !to2278) continue;
-    const name = r.adtn_nam || r.City_Parks || r.ORGNAME || r.name || r.ParkName || 'Park';
-    const id = features.push({ kind: 'park', name, type: r.RSL_TYPE || r.type || r.ParkType || '' });
+    const name = r.TEXT_ || r.name || r.names || r.ParkName || 'Park';
+    const id = features.push({ kind: 'park', name, type: r.NEW_CLASS || r.CLASS || r.type || '' });
     for (const poly of geomOf(r)) {
+      // Every City of St. Louis mirror GeoParquet is WGS84 lon/lat, and PMTiles rings
+      // are already unprojected, so park rings never need the metric transform.
       for (const ring of poly) {
-        if (!ft) {
-          F.ringToGrid(ring);
-          continue;
-        }
-        for (let i = 0; i < ring.length; i += 2) {
-          const g = to2278(ring[i], ring[i + 1]);
-          ring[i] = g[0];
-          ring[i + 1] = g[1];
-        }
+        F.ringToGrid(ring);
       }
       fillPolygon(poly, W, H, i => {
         ground[i] = G_PARK;
@@ -1038,10 +1086,10 @@ export function voxelizeNeighborhood(rows, opts) {
     }
   }
 
-  for (const r of rows.creeks || []) {
+  for (const r of rows.water || []) {
     if (!hasGeom(r)) continue;
-    const name = r.Name || r.NAME || r.GNIS_NAME || r.gnis_name || r.GNIS_Name || r.name || 'Resaca / Waterway';
-    const id = features.push({ kind: 'creek', name });
+    const name = r.names || r.Name || r.NAME || r.name || (r.subtype ? humanCase(r.subtype) : 'Waterway');
+    const id = features.push({ kind: 'water', name });
     if (r.polys) {
       for (const poly of r.polys) {
         for (const ring of poly) F.ringToGrid(ring);
@@ -1052,7 +1100,7 @@ export function voxelizeNeighborhood(rows, opts) {
       }
       continue;
     }
-    const widthM = /Rio Grande|Arroyo Colorado/i.test(name) ? 14 : /Resaca|Creek|River/i.test(name) ? 7 : 5;
+    const widthM = /Mississippi|Missouri/i.test(name) ? 24 : /River|Canal/i.test(name) ? 10 : /Creek|Branch|Stream/i.test(name) ? 6 : 5;
     const rad = Math.max(0.6, widthM / 2 / F.cell);
     for (const line of geomOf(r)) {
       F.ringToGrid(line);
@@ -1067,16 +1115,13 @@ export function voxelizeNeighborhood(rows, opts) {
   for (const r of rows.flood || []) {
     if (!hasGeom(r)) continue;
     const sfha = r.sfha ?? r.SFHA_TF;
-    const subty = r.subty ?? r.ZONE_SUBTY ?? '';
+    const subty = String(r.subty ?? r.FLOOD_TYPE ?? r.ZONE_SUBTY ?? '').toUpperCase();
+    const floodway = String(r.FLOODWAY ?? '').toUpperCase();
     const zone = String(r.zone ?? r.FLD_ZONE ?? '').toUpperCase();
-    const cls =
-      sfha === 'T' || /^(?:A|AE|AH|AO|AR|V|VE)$/.test(zone)
-        ? /FLOODWAY/.test(subty) || zone === 'V' || zone === 'VE'
-          ? F_FLOODWAY
-          : F_HIGH
-        : /0\.2 PCT|1 PCT FUTURE|1 PCT DEPTH/.test(subty)
-          ? F_MODERATE
-          : F_NONE;
+    const isHigh = sfha === 'T' || /^(?:A|AE|AH|AO|AR)$/.test(zone) || /\b100\s*YEAR\b/.test(subty);
+    const cls = isHigh
+      ? (/FLOODWAY/.test(floodway) || /FLOODWAY/.test(subty) ? F_FLOODWAY : F_HIGH)
+      : (/0\.2\s*PCT|\b500\s*YEAR\b|PROTECTED\s*BY\s*LEVEE/.test(`${zone} ${subty}`) ? F_MODERATE : F_NONE);
     if (!cls) continue;
     for (const poly of geomOf(r)) {
       for (const ring of poly) F.ringToGrid(ring);
@@ -1103,7 +1148,7 @@ export function voxelizeNeighborhood(rows, opts) {
     let hM = Number(r.h);
     let hEst = false;
     if (!(hM > 0)) {
-      hM = estimateBuildingHeightM(r.occ, r.prim, r.sqft, r.sqm);
+      hM = estimateBuildingHeightM(r.occ, r.prim, r.floors);
       hEst = true;
     }
     for (const p of b.polys) {
@@ -1206,10 +1251,12 @@ export function voxelizeNeighborhood(rows, opts) {
       if (!Number.isFinite(rx) || !Number.isFinite(ry)) continue;
       let gx;
       let gy;
-      const isFeet = Math.abs(rx) > 180 || Math.abs(ry) > 90;
-      if (isFeet) {
-        if (!to2278) continue;
-        [gx, gy] = to2278(rx, ry);
+      // Activity pins arrive as lon/lat from the WGS84 mirrors; the projected branch
+      // is kept so a non-degree source can still be placed without reprojecting upstream.
+      const isProjected = Math.abs(rx) > 180 || Math.abs(ry) > 90;
+      if (isProjected) {
+        if (!toMetric) continue;
+        [gx, gy] = toMetric(rx, ry);
       } else {
         gx = F.gx(rx);
         gy = F.gy(ry);
@@ -1218,10 +1265,8 @@ export function voxelizeNeighborhood(rows, opts) {
       pins.push({ kind, gx, gy, row: r });
     }
   };
-  addPts(rows.via, 'via');
   addPts(rows.calls311, '311');
-  addPts(rows.sapd7d, 'sapd');
-  addPts(rows.permits, 'permit');
+  addPts(rows.crime, 'crime');
 
   const stats = {
     halfM,
@@ -1275,7 +1320,7 @@ export function sceneForLens(scene, lens = 'neighborhood') {
     const bi = bIdx[i];
     if (lens === 'flood' && flood[i]) {
       // Flood drape: 8 floodway (#a84220), 9 SFHA (#cf7440), 10 moderate (#e6c27a).
-      // Minimal flood leaves ground untouched; creeks remain teal water.
+      // Minimal flood leaves ground untouched; water stays teal.
       if (g[i] !== G_WATER) {
         g[i] = flood[i] === F_FLOODWAY ? 8 : flood[i] === F_HIGH ? 9 : 10;
       }
@@ -1306,10 +1351,8 @@ export function sceneForLens(scene, lens = 'neighborhood') {
 
 export function normalizeHighlightKind(kind) {
   const k = String(kind || '').toLowerCase();
-  if (k === 'police' || k === 'sapd') return 'sapd';
-  if (k === 'permits' || k === 'permit') return 'permit';
-  if (k === 'bus' || k === 'via' || k === 'transit') return 'via';
-  if (k === '311') return '311';
+  if (k === 'police' || k === 'crime') return 'crime';
+  if (k === '311' || k === 'csb') return '311';
   return '';
 }
 
@@ -1319,13 +1362,11 @@ function pinMatchesCategory(pin, category) {
   if (!needle || needle === 'everything else' || needle === 'other') return true;
   const r = pin.row || {};
   const candidates = [
-    r.TYPENAME,
-    r.Category,
-    r.ProblemType,
-    r['PERMIT TYPE'],
-    r['WORK TYPE'],
-    r.stop_name,
-    r.routes_served,
+    r.PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE,
+    r.PROBLEMCODE,
+    r.NIBRSCategory,
+    r.Offense,
+    r.CrimeAgainst,
     r.type,
     r.cat
   ].filter(Boolean);
@@ -1447,7 +1488,7 @@ export function toLegacyDioramaJSON(scene, lens = 'neighborhood') {
 // ---------------------------------------------------------------- Coverage, Summaries & Tooltips
 
 export function countPinsByKind(pins, center = null, maxDistCells = Infinity) {
-  const counts = { via: 0, 311: 0, sapd: 0, permit: 0 };
+  const counts = { 311: 0, crime: 0 };
   for (const p of pins || []) {
     if (center && Number.isFinite(maxDistCells)) {
       const d = Math.hypot(p.gx - center.gx, p.gy - center.gy);
@@ -1469,27 +1510,29 @@ export function detectCoverage(scene, label = '', { briefingCoverage = null } = 
   const textMatch = strippedText.match(SUBURBAN_RE);
   const city = textMatch ? textMatch[1] : null;
 
-  if (briefingCoverage === 'cosa') {
-    return { coverage: 'cosa', city: null };
+  if (briefingCoverage === 'city') {
+    return { coverage: 'city', city: null };
   }
-  if (briefingCoverage === 'suburban') {
+  if (briefingCoverage === 'municipal' || briefingCoverage === 'suburban') {
     return { coverage: 'suburban', city };
   }
 
   const pinCounts = countPinsByKind(scene?.pins);
-  const cosaTotal = pinCounts['311'] + pinCounts.sapd + pinCounts.permit;
+  // City-only layers: CSB 311 requests and SLMPD crime incidents stop at the city line.
+  const cityTotal = pinCounts['311'] + pinCounts.crime;
   const targetAddr = scene?.target?.building >= 0 ? scene.buildings[scene.target.building]?.addr || '' : '';
   const combined = `${strippedText} ${targetAddr.replace(STREET_SUFFIX_RE, '')}`;
   const combinedMatch = combined.match(SUBURBAN_RE);
   const matchedCity = combinedMatch ? combinedMatch[1] : null;
+  const saysCity = /\bSt\.?\s*Louis\s*(?:City)?\b/i.test(rawText) && !matchedCity;
 
-  if (matchedCity && !/,\s*Brownsville\b/i.test(rawText) && cosaTotal <= 8) {
+  if (matchedCity && cityTotal <= 8) {
     return { coverage: 'suburban', city: matchedCity };
   }
-  if ((scene?.stats?.buildings || 0) >= 20 && cosaTotal <= 4 && !/,\s*Brownsville\b/i.test(rawText)) {
+  if ((scene?.stats?.buildings || 0) >= 20 && cityTotal <= 4 && !saysCity) {
     return { coverage: 'suburban', city: matchedCity };
   }
-  return { coverage: 'county', city: null };
+  return { coverage: 'region', city: null };
 }
 
 export function buildReadyPayload(scene, label = '', { briefingCoverage = null } = {}) {
@@ -1509,9 +1552,11 @@ export function formatBuildingSelection(b) {
   if (!b) return null;
   return {
     occCls: b.occLabel || 'Unclassified',
-    primOcc: b.prim || '',
+    primOcc: b.prim ? humanCase(String(b.prim).replace(/_/g, ' ')) : '',
     heightFt: Math.max(1, Math.round(b.hM * M_TO_FT)),
     heightEstimated: Boolean(b.hEst),
+    // Overture building footprints carry no published floor area, so this is 0
+    // unless a source that does supply it is wired in.
     sqft: b.sqft || 0,
     distanceM: b.distM || 0,
     floodZone: FLOOD_ZONE_NAMES[b.flood] || 'none',
@@ -1536,7 +1581,7 @@ export function describeNeighborhoodEntity(scene, id) {
     return {
       category: 'Waterway',
       title: humanCase(feat.name),
-      subtitle: 'Cameron County resaca, creek, or coastal channel',
+      subtitle: 'River, creek, lake, or channel',
       chips: [],
       address: ''
     };
@@ -1587,7 +1632,7 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
         ? 'yours touches it'
         : 'yours does not'
       : '';
-    const base = `${high.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} buildings here touch FEMA's 100-year floodplain`;
+    const base = `${high.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} buildings here touch the 100-year floodplain`;
     return yours ? `${base} · ${yours}` : base;
   }
 
@@ -1596,7 +1641,8 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
     const counts = countPinsByKind(scene.pins, scene.target, rCells);
     if (coverage === 'suburban') {
       const place = suburbanCity || 'this community';
-      return `Municipal permits and service layers vary by city; countywide, state, and federal layers apply in ${place}`;
+      // CSB 311 and SLMPD crime are city-only datasets; county municipalities run their own.
+      return `City service-request and crime records stop at the city line; county, state, and federal layers still apply in ${place}`;
     }
     const near311 = scene.pins.filter(p => {
       if (p.kind !== '311') return false;
@@ -1604,7 +1650,7 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
     });
     const topMap = new Map();
     for (const p of near311) {
-      const t = p.row?.TYPENAME || p.row?.Category;
+      const t = p.row?.PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE || p.row?.PROBLEMCODE;
       if (t) topMap.set(t, (topMap.get(t) || 0) + 1);
     }
     let topType = '';
@@ -1615,7 +1661,7 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
         topCount = v;
       }
     }
-    const base = `${counts['311'].toLocaleString('en-US')} city service requests in 90 days within ¼ mi`;
+    const base = `${counts['311'].toLocaleString('en-US')} city service requests in 2 years within ¼ mi`;
     return topType ? `${base} · most common: ${callTypePlain(topType)}` : base;
   }
 
@@ -1637,9 +1683,11 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
     }
   }
   const domLabel =
-    /Single Family/i.test(dom) ? 'Mostly single-family homes'
-    : /Multi.*Family/i.test(dom) ? 'Mostly multifamily buildings'
-    : /Retail|Commercial/i.test(dom) ? 'Mostly commercial buildings'
+    /^(?:house|detached|semidetached|bungalow|residential)/i.test(dom) ? 'Mostly single-family homes'
+    : /^(?:apartments|terrace|dormitory)/i.test(dom) ? 'Mostly flats and apartment buildings'
+    : /^(?:retail|supermarket|commercial|office|kiosk)/i.test(dom) ? 'Mostly commercial buildings'
+    : /^(?:industrial|warehouse|factory)/i.test(dom) ? 'Mostly industrial buildings'
+    : /^(?:garage|garages|shed|carport|outbuilding)/i.test(dom) ? 'Mostly garages and outbuildings'
     : `Mostly ${dom.toLowerCase()}`;
 
   return `${domLabel} · ${total.toLocaleString('en-US')} buildings in this ${spanKm} km · tallest ${maxFt.toLocaleString('en-US')} ft`;
@@ -1665,38 +1713,26 @@ function withTimeout(promise, ms, label) {
 
 function mapRawToVoxelRows(res) {
   const pt = r => ({ ...r, x: r.bbox.xmin, y: r.bbox.ymin });
-  const mergedCreeks = [
-    ...(res.creeks?.rows || []),
-    ...(res.resacas?.rows || []),
-    ...(res.creeksLines?.rows || [])
-  ];
-  const mergedParks = [
-    ...(res.parks?.rows || []),
-    ...(res.harlingenParks?.rows || []),
-    ...(res.refuges?.rows || [])
-  ];
   return {
     buildings: (res.buildings?.rows || []).map(r => ({
-      id: r.BUILD_ID,
-      occ: r.OCC_CLS,
-      prim: r.PRIM_OCC,
-      addr: r.PROP_ADDR,
-      h: r.HEIGHT ?? null,
-      sqft: r.SQFEET,
-      sqm: r.SQMETERS,
+      id: r.id ?? r.building_id,
+      occ: r.subtype,
+      prim: r.class,
+      addr: '',
+      h: r.height ?? null,
+      floors: r.num_floors ?? null,
       wkb: r.geometry
     })),
     parcels: res.parcels?.rows?.map(r => ({
-      lu: r.land_use_group || parcelLandUseFromStateCd(r.statecd),
+      lu: parcelLandUseFromZoning(r.Zoning, r.VacantLot),
+      addr: r.SITEADDR,
       wkb: r.geometry
     })),
     flood: res.flood?.rows,
-    creeks: mergedCreeks,
-    parks: mergedParks,
-    via: res.via?.rows?.map(pt),
-    sapd7d: res.sapd7d?.rows?.map(pt),
+    water: res.water?.rows,
+    parks: res.parks?.rows,
     calls311: res.calls311?.rows?.map(pt),
-    permits: res.permits?.rows?.map(pt)
+    crime: res.crime?.rows?.map(pt)
   };
 }
 
@@ -1712,8 +1748,9 @@ export function fetchNeighborhoodLayers(lon, lat, {
   const pmUrl = k => pqUrl(k).replace(/\.parquet$/, '.pmtiles');
 
   const proj = projectPoint(lon, lat);
-  const win = nbWindow(lon, lat, proj.x2279, proj.y2279, 600);
-  const sincePermitsMs = now.getTime() - 730 * 864e5;
+  const win = nbWindow(lon, lat, proj.x26915, proj.y26915, 600);
+  // Activity pins show the last two years so a block reads as "lived in", not archival.
+  const sinceActivityMs = now.getTime() - 730 * 864e5;
 
   const timed = async (k, p) => {
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -1731,41 +1768,31 @@ export function fetchNeighborhoodLayers(lon, lat, {
     'buildings',
     withTimeout(
       queryParquetBBox(pqUrl('buildings'), bytes.buildings, win.g, [
-        'BUILD_ID', 'OCC_CLS', 'PRIM_OCC', 'PROP_ADDR', 'SQMETERS', 'SQFEET', 'geometry'
+        'id', 'subtype', 'class', 'height', 'num_floors', 'geometry'
       ], { signal }),
       4000,
       'buildings'
     )
   );
 
+  const sinceFilter = field => res => ({
+    ...res,
+    rows: (res.rows || []).filter(r => {
+      const raw = r[field];
+      if (!raw) return true;
+      const ts = raw instanceof Date ? raw.getTime() : Date.parse(String(raw));
+      return !Number.isFinite(ts) || ts >= sinceActivityMs;
+    })
+  });
+
   const sharedOpts = { catalogBaseUrl: base, bytesByKey: bytes, signal };
   const tier2 = [
-    timed('parcels', queryParquetBBox(pqUrl('parcels'), bytes.parcels, win.g, ['statecd', 'proptype', 'geometry'], { signal })),
+    timed('parcels', queryParquetBBox(pqUrl('parcels'), bytes.parcels, win.g, ['Zoning', 'VacantLot', 'SITEADDR', 'geometry'], { signal })),
     timed('flood', queryPMTilesBBox(pmUrl('flood'), win.g, { signal })),
-    timed('creeks', queryPMTilesBBox(pmUrl('creeks'), win.g, { signal })),
-    timed('resacas', queryPMTilesBBox(pmUrl('resacas'), win.g, { signal })),
-    timed('creeksLines', queryPMTilesBBox(pmUrl('creeksLines'), win.g, { signal })),
+    timed('water', queryPMTilesBBox(pmUrl('water'), win.g, { signal })),
     timed('parks', queryPMTilesBBox(pmUrl('parks'), win.g, { signal })),
-    timed('harlingenParks', queryPMTilesBBox(pmUrl('harlingenParks'), win.g, { signal })),
-    timed('refuges', queryPMTilesBBox(pmUrl('refuges'), win.g, { signal })),
-    timed('via', querySharedNeighborhoodParquet('via', lon, lat, sharedOpts).then(res => ({
-      ...res,
-      rows: (res.rows || []).filter(r => {
-        const b = r.bbox;
-        return b && b.xmin <= win.g.xmax && b.xmax >= win.g.xmin && b.ymin <= win.g.ymax && b.ymax >= win.g.ymin;
-      })
-    }))),
-    timed('sapd7d', querySharedNeighborhoodParquet('sapd7d', lon, lat, sharedOpts)),
-    timed('calls311', querySharedNeighborhoodParquet('calls311', lon, lat, sharedOpts)),
-    timed('permits', querySharedNeighborhoodParquet('permits', lon, lat, sharedOpts).then(res => ({
-      ...res,
-      rows: (res.rows || []).filter(r => {
-        const raw = r.IssuedDate || r['DATE ISSUED'];
-        if (!raw) return true;
-        const ts = raw instanceof Date ? raw.getTime() : Date.parse(String(raw));
-        return !Number.isFinite(ts) || ts >= sincePermitsMs;
-      })
-    })))
+    timed('calls311', querySharedNeighborhoodParquet('calls311', lon, lat, sharedOpts).then(sinceFilter('DATETIMEINIT'))),
+    timed('crime', querySharedNeighborhoodParquet('crime', lon, lat, sharedOpts).then(sinceFilter('IncidentDate')))
   ];
 
   return { tier1, tier2, win };
@@ -1773,8 +1800,12 @@ export function fetchNeighborhoodLayers(lon, lat, {
 
 /**
  * Full 2-tier progressive neighborhood load:
- * - Tier 1 (USA Structures buildings) triggers onFirstPaint() as soon as ready
- * - Tier 2 (CCAD parcels, FEMA flood, resacas/waterbodies, parks/refuges, transit, collisions, fire/EMS, permits) resolves full scene
+ * - Tier 1 (Overture buildings) triggers onFirstPaint() as soon as ready
+ * - Tier 2 (city parcels, floodplain, Overture water, city parks, CSB 311 requests,
+ *   SLMPD crime incidents) resolves the full scene
+ *
+ * Any tier-2 layer that fails is reported in `unavailable` rather than thrown, so the
+ * caller hides the affected lens instead of losing the whole diorama.
  */
 export async function loadNeighborhood3d(center, {
   label = '',
@@ -1792,11 +1823,11 @@ export async function loadNeighborhood3d(center, {
   }
 
   const isAborted = () => Boolean(signal?.aborted);
-  const proj2278 = (lo, la) => {
+  const projMetric = (lo, la) => {
     const p = projectPoint(lo, la);
-    return [p.x2279, p.y2279];
+    return [p.x26915, p.y26915];
   };
-  const voxOpts = { lon, lat, proj2278, landmarks };
+  const voxOpts = { lon, lat, projMetric, landmarks };
 
   const { tier1, tier2 } = fetchNeighborhoodLayers(lon, lat, { catalogBaseUrl, bytesByKey, signal });
   const [, bRes] = await tier1;
