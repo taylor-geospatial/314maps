@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import homeConfig from '../../config/home.config.js';
 import MapView from '../../src/components/MapView.vue';
 import StacBrowser from '../../src/StacBrowser.vue';
-import { SHARE_QUERY_KEYS, isInCameron } from '../../src/utils/saConstants';
+import { SHARE_QUERY_KEYS, isInStLouisCity } from '../../src/utils/saConstants';
 import { rowAnswerFor } from '../../src/utils/saDuckdb';
 import { formatFieldValue, humanizeFieldName, pickFeatureTitle } from '../../src/utils/saFeatureFormat';
 import { geocodeAddress, normalizeGazetteerQuery } from '../../src/utils/saGeocoder';
@@ -445,12 +445,12 @@ describe('Data fidelity & performance regression suite', () => {
       expect(parsed.base.meaning).toContain('Harlingen');
     });
 
-    it('exports zero-dep SHARE_QUERY_KEYS and isInCameron from saConstants', () => {
+    it('exports zero-dep SHARE_QUERY_KEYS and isInStLouisCity from saConstants', () => {
       expect(SHARE_QUERY_KEYS.has('at')).toBe(true);
-      expect(isInCameron(-97.4975, 25.9017)).toBe(true);
-      expect(isInCameron(-97.2072, 26.0778)).toBe(true);
-      expect(isInCameron(-98.4861, 29.426)).toBe(false);
-      expect(isInCameron(-74.006, 40.7128)).toBe(false);
+      expect(isInStLouisCity(-90.1994, 38.6031)).toBe(true);
+      expect(isInStLouisCity(-90.303, 38.6556)).toBe(true);
+      expect(isInStLouisCity(-98.4861, 29.426)).toBe(false);
+      expect(isInStLouisCity(-74.006, 40.7128)).toBe(false);
     });
   });
 

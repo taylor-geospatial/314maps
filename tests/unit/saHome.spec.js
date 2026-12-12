@@ -22,7 +22,7 @@ import {
   sortEntries
 } from '../../src/utils/saHome';
 import { formatFeatureProperties, formatFieldValue, humanizeFieldName, pickFeatureTitle } from '../../src/utils/saFeatureFormat';
-import { isInCameron, projectPoint } from '../../src/utils/saProjections';
+import { isInStLouisCity, projectPoint } from '../../src/utils/saProjections';
 import { looksLikeAddressQuery, placeKindLabel, searchLocalPlaces } from '../../src/utils/saGeocoder';
 import { locationRelevance, pickField } from '../../src/utils/saDuckdb';
 import { cleanStacEntity } from '../../src/utils/saStacClean';
@@ -353,18 +353,18 @@ describe('index hydration and type filters', () => {
   });
 });
 
-describe('Cameron County projections, local places, and location relevance', () => {
-  it('validates Cameron County bounds and projects Downtown Brownsville to EPSG:2279 and EPSG:3857', () => {
-    expect(isInCameron(-97.4975, 25.9017)).toBe(true);
-    expect(isInCameron(-97.2072, 26.0778)).toBe(true);
-    expect(isInCameron(-98.4861, 29.4260)).toBe(false); // San Antonio
-    const pt = projectPoint(-97.4975, 25.9017);
-    // Downtown Brownsville in NAD83 / Texas South (ftUS) is near (1313836, 16490913).
-    expect(pt.x2279).toBeGreaterThan(1300000);
-    expect(pt.x2279).toBeLessThan(1330000);
-    expect(pt.y2279).toBeGreaterThan(16450000);
-    expect(pt.y2279).toBeLessThan(16550000);
-    expect(pt.x3857).toBeLessThan(-10800000);
+describe('St. Louis projections, local places, and location relevance', () => {
+  it('validates St. Louis city bounds and projects Soulard to EPSG:26915 and EPSG:3857', () => {
+    expect(isInStLouisCity(-90.1994, 38.6031)).toBe(true);
+    expect(isInStLouisCity(-90.303, 38.6556)).toBe(true);
+    expect(isInStLouisCity(-98.4861, 29.426)).toBe(false); // San Antonio
+    const pt = projectPoint(-90.1994, 38.6031);
+    // Soulard in NAD83 / UTM zone 15N is near (743880, 4276454).
+    expect(pt.x26915).toBeGreaterThan(700000);
+    expect(pt.x26915).toBeLessThan(800000);
+    expect(pt.y26915).toBeGreaterThan(4250000);
+    expect(pt.y26915).toBeLessThan(4300000);
+    expect(pt.x3857).toBeLessThan(-10000000);
   });
 
   it('ranks local places and detects address-like queries (785xx ZIPs)', () => {

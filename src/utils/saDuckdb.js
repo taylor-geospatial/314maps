@@ -149,8 +149,8 @@ export function getDuckDB() {
 
 function crsKind(crs) {
   const text = String(crs || '');
-  if (/2279|6589/.test(text)) {
-    return '2279';
+  if (/26915/.test(text)) {
+    return '26915';
   }
   if (/3857/.test(text)) {
     return '3857';
@@ -163,8 +163,8 @@ function pointDistanceMiles(bbox, crs, coords) {
     return Infinity;
   }
   const kind = crsKind(crs);
-  if (kind === '2279') {
-    return Math.hypot(bbox.xmin - coords.x2279, bbox.ymin - coords.y2279) / 5280;
+  if (kind === '26915') {
+    return Math.hypot(bbox.xmin - coords.x26915, bbox.ymin - coords.y26915) / 1609.34;
   }
   if (kind === '3857') {
     const cosLat = Math.cos((coords.lat * Math.PI) / 180);
@@ -178,9 +178,9 @@ function pointDistanceMiles(bbox, crs, coords) {
 
 function bboxForRadius(crs, coords, radiusMiles) {
   const kind = crsKind(crs);
-  if (kind === '2279') {
-    const r = radiusMiles * 5280;
-    return { xmin: coords.x2279 - r, xmax: coords.x2279 + r, ymin: coords.y2279 - r, ymax: coords.y2279 + r };
+  if (kind === '26915') {
+    const r = radiusMiles * 1609.34;
+    return { xmin: coords.x26915 - r, xmax: coords.x26915 + r, ymin: coords.y26915 - r, ymax: coords.y26915 + r };
   }
   if (kind === '3857') {
     const cosLat = Math.max(0.2, Math.cos((coords.lat * Math.PI) / 180));

@@ -44,7 +44,7 @@
 import { defineAsyncComponent, markRaw } from 'vue';
 import maplibregl from 'maplibre-gl';
 import MapMixin from './maps/MapMixin.js';
-import { isInCameron } from '../utils/saProjections.js';
+import { isInStLouisRegion } from '../utils/saProjections.js';
 import LayerControl from './maps/LayerControl.vue';
 import TextControl from './maps/TextControl.vue';
 import TerrainControl from './maps/TerrainControl.vue';
@@ -136,7 +136,7 @@ export default {
       const q = this.$route?.query || {};
       const lat = Number(q['.lat'] ?? q.lat);
       const lon = Number(q['.lon'] ?? q.lon);
-      if (!Number.isFinite(lat) || !Number.isFinite(lon) || !isInCameron(lon, lat)) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || !isInStLouisRegion(lon, lat)) {
         return null;
       }
       const rawZoom = Number(q['.z'] ?? q.z);

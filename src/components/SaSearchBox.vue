@@ -133,7 +133,7 @@ import BIconGeoAltFill from '~icons/bi/geo-alt-fill';
 import BIconMap from '~icons/bi/map';
 import BIconSearch from '~icons/bi/search';
 import BIconTable from '~icons/bi/table';
-import { isInCameron } from '../utils/saConstants';
+import { isInStLouisRegion } from '../utils/saConstants';
 import {
   geocodeAddress,
   hasCachedAddressLookup,
@@ -455,8 +455,8 @@ export default defineComponent({
           this.locating = false;
           const lon = pos.coords.longitude;
           const lat = pos.coords.latitude;
-          if (!isInCameron(lon, lat)) {
-            this.geoError = 'Your current location is outside Cameron County. Try searching a Cameron County address or city.';
+          if (!isInStLouisRegion(lon, lat)) {
+            this.geoError = 'Your current location is outside the St. Louis region. Try searching a St. Louis address or neighborhood.';
             return;
           }
           this.focused = false;

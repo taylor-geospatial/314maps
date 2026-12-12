@@ -13,7 +13,7 @@ import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
 import { getCachedCatalogGroups } from './saCatalogIndex';
 import { callTypePlain, humanCase } from './saPlainLanguage';
-import { isInCameron, projectPoint } from './saProjections';
+import { isInStLouisCity, projectPoint } from './saProjections';
 
 export const NB_BASE = 'https://data.source.coop/isaaccorley/956maps';
 
@@ -1785,7 +1785,7 @@ export async function loadNeighborhood3d(center, {
 } = {}) {
   const lon = Number(center?.lon);
   const lat = Number(center?.lat);
-  if (!isInCameron(lon, lat)) {
+  if (!isInStLouisCity(lon, lat)) {
     return { outOfBounds: true, scene: null, ready: null, unavailable: {} };
   }
 

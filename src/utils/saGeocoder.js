@@ -5,7 +5,7 @@
 //         HTTP Range requests (234k Cameron County 9-1-1 addresses, streets, subdivisions & civic POIs).
 
 import homeConfig from '../../config/home.config';
-import { isInCameron } from './saConstants';
+import { isInStLouisRegion } from './saConstants';
 import {
   hasCachedRowGroup,
   normalizeGazetteerQuery,
@@ -165,7 +165,7 @@ export async function suggestAddresses(query, signal) {
     collectionUrl: GAZETTEER_COLLECTION_URL,
     limit: 5,
     signal,
-    boundsCheck: isInCameron,
+    boundsCheck: isInStLouisRegion,
     kindLabelFn: placeKindLabel
   });
 }
@@ -175,7 +175,7 @@ export async function geocodeAddress(query, _unusedKey = null, signal = undefine
     collectionUrl: GAZETTEER_COLLECTION_URL,
     limit: 4,
     signal,
-    boundsCheck: isInCameron,
+    boundsCheck: isInStLouisRegion,
     kindLabelFn: placeKindLabel
   });
   return hits;

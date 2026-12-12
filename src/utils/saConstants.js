@@ -1,22 +1,35 @@
-// Zero-dependency constants & Cameron County bounds shared across entry shell,
+// Zero-dependency constants & St. Louis bounds shared across entry shell,
 // share URL parsing, geocoder, and 3D neighborhood engine (keeps proj4 out of entry bundle).
 
 export const SHARE_QUERY_KEYS = new Set(['at', 'place', 'label', 'lens']);
 export const DEFAULT_LENS = 'neighborhood';
 export const VALID_LENSES = new Set(['neighborhood', 'flood', 'activity']);
 
-// Cameron County strict bbox is [-97.92, 25.82, -97.10, 26.44];
-// padded ±0.04 deg for offshore South Padre Island / Boca Chica & border bridge tolerance.
-export function isInCameron(lon, lat) {
+// City of St. Louis tight bbox: [-90.36, 38.49, -90.13, 38.81].
+// Used for "is this inside the city" checks (location-briefing relevance,
+// address-geocoding acceptance, neighborhood diorama bounds).
+export function isInStLouisCity(lon, lat) {
   return (
     Number.isFinite(lon) &&
     Number.isFinite(lat) &&
-    lon >= -97.96 &&
-    lon <= -97.06 &&
-    lat >= 25.78 &&
-    lat <= 26.48
+    lon >= -90.36 &&
+    lon <= -90.13 &&
+    lat >= 38.49 &&
+    lat <= 38.81
   );
 }
 
-// Backwards-compatible alias for internal callers during incremental porting.
-export const isInBexar = isInCameron;
+// St. Louis region wide bbox: [-90.75, 38.35, -89.95, 38.95].
+// Covers St. Louis County and the near Metro East (Illinois) side of the
+// river. Used for geocoder/search bounds checks where results just outside
+// the city limits (e.g. St. Louis County places) should still be accepted.
+export function isInStLouisRegion(lon, lat) {
+  return (
+    Number.isFinite(lon) &&
+    Number.isFinite(lat) &&
+    lon >= -90.75 &&
+    lon <= -89.95 &&
+    lat >= 38.35 &&
+    lat <= 38.95
+  );
+}

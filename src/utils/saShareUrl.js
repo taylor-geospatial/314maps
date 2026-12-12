@@ -7,7 +7,7 @@
 // Also accepts legacy `label=` and bare `?place=Starbase` (geocoded on load).
 
 import homeConfig from '../../config/home.config.js';
-import { DEFAULT_LENS, SHARE_QUERY_KEYS, VALID_LENSES, isInCameron } from './saConstants';
+import { DEFAULT_LENS, SHARE_QUERY_KEYS, VALID_LENSES, isInStLouisRegion } from './saConstants';
 import { geocodeAddress, loadLocalPlaces, looksLikeAddressQuery, searchLocalPlaces } from './saGeocoder';
 import { fold } from './saHome';
 
@@ -44,7 +44,7 @@ export function parseAtParam(at) {
   }
   const lat = Number(parts[0].trim());
   const lon = Number(parts[1].trim());
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !isInCameron(lon, lat)) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !isInStLouisRegion(lon, lat)) {
     return null;
   }
   return { lat, lon };
@@ -194,7 +194,7 @@ export async function resolvePlaceFromText(query, {
       && fold(starter.label || '') === folded
       && Number.isFinite(Number(starter.lon))
       && Number.isFinite(Number(starter.lat))
-      && isInCameron(Number(starter.lon), Number(starter.lat))
+      && isInStLouisRegion(Number(starter.lon), Number(starter.lat))
     ) {
       return { ...starter, source: 'url' };
     }
@@ -229,7 +229,7 @@ export async function resolvePlaceFromText(query, {
     if (
       Number.isFinite(Number(top.lon))
       && Number.isFinite(Number(top.lat))
-      && isInCameron(Number(top.lon), Number(top.lat))
+      && isInStLouisRegion(Number(top.lon), Number(top.lat))
       && (fold(top.label || '') === folded || !looksLikeAddressQuery(text))
     ) {
       return { ...top, source: 'url' };
@@ -254,7 +254,7 @@ export async function resolvePlaceFromText(query, {
     localHits.length > 0
     && Number.isFinite(Number(localHits[0].lon))
     && Number.isFinite(Number(localHits[0].lat))
-    && isInCameron(Number(localHits[0].lon), Number(localHits[0].lat))
+    && isInStLouisRegion(Number(localHits[0].lon), Number(localHits[0].lat))
   ) {
     return { ...localHits[0], source: 'url' };
   }

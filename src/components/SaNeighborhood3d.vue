@@ -83,7 +83,7 @@ import {
   sceneForLens,
   summarizeScene
 } from '../utils/saNeighborhood3d';
-import { isInCameron } from '../utils/saProjections';
+import { isInStLouisCity } from '../utils/saProjections';
 import { createVoxelScene, decodeScene, loadDowntownDiorama } from '../utils/saVoxelRenderer';
 
 const LEGENDS = {
@@ -155,7 +155,7 @@ export default defineComponent({
     return {
       localLens: this.lens || 'neighborhood',
       loading: false,
-      outOfBexar: false,
+      outOfCity: false,
       loadError: false,
       hasLiveScene: false,
       unavailable: {},
@@ -170,11 +170,11 @@ export default defineComponent({
       return this.localLens;
     },
     isLiveMode() {
-      return Boolean(this.hasLiveScene && this.center && !this.outOfBexar);
+      return Boolean(this.hasLiveScene && this.center && !this.outOfCity);
     },
     statusChip() {
       if (this.loading) return 'Building your block…';
-      if (this.outOfBexar) return '3D model covers Cameron County';
+      if (this.outOfCity) return '3D model covers Cameron County';
       if (this.loadError && this.center) return 'Live 3D unavailable · showing Cameron County preview';
       return '';
     },
@@ -363,7 +363,7 @@ export default defineComponent({
       this._abort = null;
 
       if (!this.center || !Number.isFinite(Number(this.center.lon)) || !Number.isFinite(Number(this.center.lat))) {
-        this.outOfBexar = false;
+        this.outOfCity = false;
         this.loadError = false;
         this.restoreDowntown(true);
         return;
@@ -371,15 +371,15 @@ export default defineComponent({
 
       const lon = Number(this.center.lon);
       const lat = Number(this.center.lat);
-      if (!isInCameron(lon, lat)) {
-        this.outOfBexar = true;
+      if (!isInStLouisCity(lon, lat)) {
+        this.outOfCity = true;
         this.loadError = false;
         this.loading = false;
         this.restoreDowntown(false);
         return;
       }
 
-      this.outOfBexar = false;
+      this.outOfCity = false;
       this.loadError = false;
       this.loading = true;
       const controller = new AbortController();
@@ -412,7 +412,7 @@ export default defineComponent({
         if (!this._mounted || controller.signal.aborted || result.aborted) return;
 
         if (result.outOfBounds) {
-          this.outOfBexar = true;
+          this.outOfCity = true;
           this.loading = false;
           this.restoreDowntown(false);
           return;
