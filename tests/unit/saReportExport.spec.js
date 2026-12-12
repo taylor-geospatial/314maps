@@ -307,6 +307,36 @@ function findZipFilenames(bytes) {
 }
 
 describe('saReportExport & saReportEnrich helpers', () => {
+  it('sizes the PDF meter label column so no label can reach the pills', async () => {
+    const { jsPDF } = await import('jspdf');
+    const { meterLabelColW, METER_LABEL_PT } = await import('../../src/utils/saReportPdf');
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
+
+    // Every label the shared builder can emit, including the conditional flood row.
+    const rows = buildRiskMeterRows({
+      lead: { level: 0 },
+      vacancy: { level: 0 },
+      holc: { level: 0 },
+      market: { level: 0 },
+      flood: { level: 0 },
+      floodRelevant: true
+    });
+    const labelW = meterLabelColW(doc, rows);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(METER_LABEL_PT);
+    // The regression: the pills used to start at a hard-coded x + 64 while
+    // "Vacancy & Blight" measures ~80 pt, so the pill rectangles painted over the
+    // label glyphs. The column is now measured, so every label ends before them.
+    for (const r of rows) {
+      const w = doc.getTextWidth(r.label);
+      expect(w, `"${r.label}" must fit inside the measured label column`).toBeLessThan(labelW);
+      expect(w).toBeGreaterThan(0);
+    }
+    expect(labelW).toBeGreaterThan(64);
+    expect(labelW).toBeLessThanOrEqual(118);
+  });
+
   it('orders the shared meter rows and drops flood unless the address is near a floodplain', () => {
     const info = level => ({ level, word: 'w', meaning: 'm' });
     const all = {

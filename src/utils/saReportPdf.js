@@ -92,7 +92,7 @@ function drawFooter(doc, pageNum) {
   doc.text(`Page ${pageNum} of 2`, PAGE_W - MX, 765, { align: 'right' });
 }
 
-const METER_LABEL_PT = 9.5;
+export const METER_LABEL_PT = 9.5;
 const METER_SEG_W = 20;
 const METER_SEG_GAP = 3;
 const METER_BAR_W = 4 * METER_SEG_W + 3 * METER_SEG_GAP; // 89 pt
@@ -107,7 +107,7 @@ const METER_WORD_W = 62;
  * painted over it. Measuring once for the whole card keeps every pill aligned and
  * guarantees the label has somewhere to sit.
  */
-function meterLabelColW(doc, rows) {
+export function meterLabelColW(doc, rows) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(METER_LABEL_PT);
   let widest = 0;
