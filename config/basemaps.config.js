@@ -1,4 +1,4 @@
-// Map configuration for 956maps (Cameron County, South Texas).
+// Map configuration for 314maps (St. Louis, Missouri).
 //
 // Vector basemaps from CARTO plus Esri World Imagery for aerial context.
 
@@ -23,16 +23,17 @@ const BASEMAPS = [
   },
 ];
 
-// Cameron County spans roughly [-97.92, 25.82] to [-97.10, 26.44].
+// St. Louis city bbox: [-90.36, 38.49, -90.13, 38.81]; region (city + county +
+// near Metro East) bbox: [-90.75, 38.35, -89.95, 38.95].
 //
-// maxBounds caps how far the map can zoom out while keeping the full county
-// and adjacent Gulf / Laguna Madre coast visible on ultrawide displays.
+// maxBounds caps how far the map can zoom out while keeping the city and
+// St. Louis County visible on ultrawide displays.
 export const MAP_CONSTRAINTS = {
-  center: [-97.4975, 26.0500],
-  zoom: 10,
+  center: [-90.2, 38.63],
+  zoom: 11,
   minZoom: 8,
   maxZoom: 19,
-  maxBounds: [[-99.6, 24.8], [-95.5, 27.5]],
+  maxBounds: [[-90.9, 38.2], [-89.8, 39.1]],
   cooperativeGestures: true,
 };
 
