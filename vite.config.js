@@ -105,16 +105,16 @@ export default defineConfig(async ({ mode }) => {
   // Dual-host support: SITE_BASE_PATH drives both Vite base and config.pathPrefix
   // unless SB_pathPrefix was explicitly passed.
   const resolvedBasePath = normalizeBasePath(
-    env.pathPrefix ?? rawEnv.SITE_BASE_PATH ?? config.pathPrefix ?? "/956maps/"
+    env.pathPrefix ?? rawEnv.SITE_BASE_PATH ?? config.pathPrefix ?? "/314maps/"
   );
   config.pathPrefix = resolvedBasePath;
 
   const siteOrigin = String(
-    rawEnv.SITE_ORIGIN || (resolvedBasePath === "/" ? "https://956maps.com" : "https://isaaccorley.github.io")
+    rawEnv.SITE_ORIGIN || "https://research.taylorgeospatial.org"
   ).trim().replace(/\/+$/, "");
   const siteUrl = `${siteOrigin}${resolvedBasePath.replace(/\/+$/, "")}`;
   const catalogBaseUrl = String(
-    rawEnv.CATALOG_BASE_URL || "https://data.source.coop/isaaccorley/956maps"
+    rawEnv.CATALOG_BASE_URL || "https://data.source.coop/tge-labs/314maps"
   ).trim().replace(/\/+$/, "");
 
   const dynamicConfig = ["true", "1", "yes"].includes(
