@@ -18,7 +18,7 @@ let cachedDataPromise = null;
 function loadVoxelData() {
   if (!cachedDataPromise) {
     const base = import.meta.env.BASE_URL || '/';
-    cachedDataPromise = fetch(`${base.replace(/\/+$/, '')}/data/cameron_hero_voxel.json`)
+    cachedDataPromise = fetch(`${base.replace(/\/+$/, '')}/data/stl_hero_voxel.json`)
       .then(res => (res.ok ? res.json() : null))
       .catch(() => null);
   }
@@ -64,7 +64,7 @@ export default defineComponent({
             kind: 'landmark',
             kindLabel: lm.cat || 'Landmark',
             label: lm.name,
-            subtitle: lm.addr || 'Cameron County, TX',
+            subtitle: lm.addr || 'St. Louis, MO',
             lon: lm.lon,
             lat: lm.lat,
             source: 'diorama'

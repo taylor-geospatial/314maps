@@ -21,6 +21,7 @@ import { buildReportModel, renderContextMapPlot } from '../../src/utils/saReport
 import { buildPdfBlob } from '../../src/utils/saReportPdf';
 import { buildPptxBlob } from '../../src/utils/saReportPptx';
 import { parseLocationQuery } from '../../src/utils/saShareUrl';
+import { decodeScene } from '../../src/utils/saVoxelRenderer';
 
 function encodePolygonWKB(rings) {
   let totalPts = 0;
@@ -514,10 +515,20 @@ describe('Data fidelity & performance regression suite', () => {
       expect(zips.every(z => /^63\d{3}$/.test(z.n))).toBe(true);
     });
 
-    // TODO(design-pass): scripts/stl_neighborhoods_summary.json and
-    // public/data/stl_hero_voxel.json are functional placeholders pending
-    // the dedicated St. Louis data/design pass (see AGENTS.md); their
+    // TODO(design-pass): scripts/stl_neighborhoods_summary.json is a real
+    // but functional-placeholder data snapshot (see AGENTS.md); its
     // integrity is covered by scripts/verify-314maps.mjs and the build step,
     // not by hardcoded Cameron-place assertions here.
+
+    it('loads a decodable St. Louis hero voxel scene with real downtown landmarks', () => {
+      const voxel = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/stl_hero_voxel.json'), 'utf8'));
+      const decoded = decodeScene(voxel);
+      expect(decoded.W).toBe(144);
+      expect(decoded.H).toBe(144);
+      expect(decoded.landmarks.some(l => l.slug === 'gateway-arch')).toBe(true);
+      expect(decoded.landmarks.some(l => l.slug === 'mississippi-river')).toBe(true);
+      expect(decoded.ground.includes(4)).toBe(true);
+      expect(decoded.ground.includes(5)).toBe(true);
+    });
   });
 });

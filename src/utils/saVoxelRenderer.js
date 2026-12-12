@@ -1,13 +1,14 @@
 /**
- * 956maps — Real-Data Cameron County Isometric Pixel-Art Voxel Renderer
+ * 314maps — Real-Data St. Louis Isometric Pixel-Art Voxel Renderer
  * Zero-dependency Canvas2D integer 2:1 pixel-art rasterizer with Uint32 pixel-exact hitmap,
- * cast shadows, recessed resaca/Laguna Madre shimmer, 4-way isometric rotation, live neighborhood lenses,
+ * cast shadows, recessed riverfront shimmer, 4-way isometric rotation, live neighborhood lenses,
  * ¼-mile walk ring, activity beacon columns, and in-model tooltips.
  */
 
 // Material palette: [top, left, right, rim, windowColor|null]
-// Grounded in 956maps coastal limestone & terracotta palette: warm limestone #f7f4ee/#efe7d8,
-// sandstone #e3d5c0, terracotta #a84220, ochre #c88a2e, coastal teal #1b5e63, sage #5a7d68.
+// TODO(design-pass): this is still the 956maps coastal limestone & terracotta palette
+// (warm limestone #f7f4ee/#efe7d8, sandstone #e3d5c0, terracotta #a84220, ochre #c88a2e,
+// coastal teal #1b5e63, sage #5a7d68); a St. Louis palette is a design-pass follow-up.
 export const MATERIALS = {
   1:  ['#f7f4ee', '#e3d5c0', '#c8b49a', '#ffffff', '#b7a48c'], // Limestone / Residential
   2:  ['#efe7d8', '#dcc8ad', '#bea586', '#faf5eb', '#9f876a'], // Warm sandstone / Unclassified
@@ -268,7 +269,7 @@ export function createVoxelScene(container, initialScene, options = {}) {
   canvas.setAttribute(
     'aria-label',
     options.ariaLabel ||
-      'Interactive isometric pixel-art diorama of Cameron County featuring Point Isabel Lighthouse, Queen Isabella Causeway, Port Isabel Waterfront, and Laguna Madre Bay'
+      'Interactive isometric pixel-art diorama of downtown St. Louis featuring the Gateway Arch, Eads Bridge, and the Mississippi River'
   );
   stage.appendChild(canvas);
 
@@ -1369,7 +1370,7 @@ let sharedDowntownPromise = null;
 export function loadDowntownDiorama() {
   if (!sharedDowntownPromise) {
     const base = import.meta.env.BASE_URL || '/';
-    sharedDowntownPromise = fetch(`${base.replace(/\/+$/, '')}/data/cameron_hero_voxel.json`)
+    sharedDowntownPromise = fetch(`${base.replace(/\/+$/, '')}/data/stl_hero_voxel.json`)
       .then(res => (res.ok ? res.json() : null))
       .catch(() => null);
   }
