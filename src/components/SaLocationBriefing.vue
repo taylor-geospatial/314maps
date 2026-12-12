@@ -139,7 +139,6 @@
           :lens="currentLens"
           :highlight="effectiveHighlight"
           :radiusM="400"
-          :catalogBaseUrl="catalogBaseUrl"
           :bytesByKey="bytesByKey"
           :briefingCoverage="briefing?.coverage || ''"
           @lens-change="onLensChange"
@@ -283,7 +282,6 @@ import BIconCheck2 from '~icons/bi/check2';
 import BIconChevronDown from '~icons/bi/chevron-down';
 import BIconDownload from '~icons/bi/download';
 import BIconLink45deg from '~icons/bi/link-45deg';
-import homeConfig from '../../config/home.config';
 import { buildBytesByKey } from '../utils/saNeighborhood3d';
 import {
   buildTakeaway,
@@ -349,10 +347,6 @@ export default defineComponent({
     mapState: {
       type: Object,
       default: null
-    },
-    catalogBaseUrl: {
-      type: String,
-      default: homeConfig.catalogBaseUrl
     },
     lens: {
       type: String,
@@ -849,8 +843,7 @@ export default defineComponent({
           entries: this.entries,
           shareUrl: this.shareUrl,
           lens: this.currentLens,
-          templateId: this.selectedTemplate,
-          catalogBaseUrl: this.catalogBaseUrl
+          templateId: this.selectedTemplate
         };
         if (format === 'pdf') {
           await exportBriefingPdf(opts);

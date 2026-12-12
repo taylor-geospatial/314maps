@@ -383,11 +383,15 @@ export function summarizePresidentialPrecinct(rows, resultsKey) {
   };
 }
 
+// Resolves against DEFAULT_BASE (the City of St. Louis mirror) and COUNTY_BASE (the
+// St. Louis County mirror) only -- never against a caller-supplied base. The 314maps
+// root catalog (config/home.config.js `catalogBaseUrl`) hosts metadata only, not data
+// bytes, so it must never be plumbed in here. See AGENTS.md "Data wiring: base URLs".
 export async function lookupLocation(
   point,
-  { catalogBaseUrl = DEFAULT_BASE, entries = [], onStage = null, signal = null, now = new Date() } = {}
+  { entries = [], onStage = null, signal = null, now = new Date() } = {}
 ) {
-  const base = catalogBaseUrl.replace(/\/+$/, '');
+  const base = DEFAULT_BASE;
   const coords = projectPoint(point.lon, point.lat);
   const { lon, lat } = coords;
   const layerById = new Map(

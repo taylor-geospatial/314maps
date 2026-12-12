@@ -14,7 +14,6 @@ import {
   zoningPlain
 } from './saPlainLanguage';
 import {
-  DEFAULT_CATALOG_BASE,
   DEFAULT_REPORT_TEMPLATE,
   enrichReportData,
   getReportTemplate,
@@ -953,7 +952,6 @@ async function prepareReportAssets({
   shareUrl,
   lens,
   templateId = DEFAULT_REPORT_TEMPLATE,
-  catalogBaseUrl = DEFAULT_CATALOG_BASE,
   timeoutMs = 4000,
   skipEnrich = false,
   loadTile
@@ -968,7 +966,6 @@ async function prepareReportAssets({
       : enrichReportData(tpl.id, {
           location,
           briefing,
-          catalogBaseUrl,
           entries,
           timeoutMs
         }),
