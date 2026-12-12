@@ -43,7 +43,7 @@ Keep site-local changes isolated to these files so upstream `portolan-browser` c
 | `src/components/SaHome.vue`, `SaVoxelHero.vue`, `SaSearchBox.vue`, `SaLocationBriefing.vue`, `SaCategoryFilter.vue`, `SaDatasetRow.vue`, `SaCodeAccess.vue`, `maps/SaFeatureInspector.vue` | Home page (voxel hero, unified dataset + address search, live DuckDB-WASM briefing, Popular ranking, map/table filters, collapsed dev disclosure) and MapLibre click-to-inspect feature card |
 | `src/components/SaFooter.vue`, `SaSnapshotSources.vue` | Quiet attribution, last-updated date, official portal links/link columns, and the live-catalog snapshot source list |
 | `src/components/SaAgentQuestions.vue`, `SaNeighborhood3d.vue` | Cross-dataset question cards on the home page, and the 3D neighborhood diorama used from location briefings |
-| `src/components/SaRiskMeter.vue`, `SaCategoryBars.vue`, `SaCivicList.vue`, `SaZoningSummary.vue` | Briefing risk meters (Flood / Vacancy & blight / Redlining legacy), activity bar charts (311 requests, crime incidents), civic row list, and the zoning summary card |
+| `src/components/SaRiskMeter.vue`, `SaCategoryBars.vue`, `SaCivicList.vue`, `SaZoningSummary.vue` | Briefing meters (Lead pipes / Vacancy & blight / Redlining legacy / Market strength, plus a conditional Flood row), activity bar charts (311 requests, crime incidents), civic row list, and the zoning summary card |
 | `src/views/SaQuestionAnswer.vue` | Per-question static/agent answer page; must render question + agent prompt gracefully even with no answer JSON on disk |
 | `src/data/saAgentQuestions.js`, `saAgentQuestionsAll.js`, `saAnswerTeasers.js` | Featured + full St. Louis cross-dataset question set and home-page answer teaser stubs |
 | `public/answers/*.json` | Per-question generated answer payloads (optional; UI degrades gracefully when absent) |
@@ -73,9 +73,29 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
   land-bank and vacancy parcels) use a 150 m radius with GeoParquet row-group bbox pruning.
   311 is 1.5M rows in 76 Hilbert-ordered row groups, so a 150 m box reads ~2 groups.
 - **Layers with no St. Louis equivalent were dropped, not faked.** No fire stations, hospitals,
-  soil survey, storm surge, transit stops, colonias or crash data are mirrored. The briefing's
-  three risk meters are therefore Flood (city `floodplain`), Vacancy & blight
-  (`vacancy-composite` + `lra-property`) and Redlining legacy (`holc-redlining`).
+  soil survey, storm surge, transit stops, colonias or crash data are mirrored.
+- **The briefing's meters, and why Flood is conditional.** The band is Lead pipes
+  (`lead-service-lines`, 400 m), Vacancy & blight (`vacancy-composite` + `lra-property`,
+  150 m), Redlining legacy (`holc-redlining`), Market strength (`market-value-analysis`),
+  and — only when the point is inside or within 250 m of a polygon — Flood (`floodplain`).
+  The city floodplain layer is 329 polygons along the rivers, so an unconditional Flood row
+  read "Not mapped" for most of the city; `briefing.floodNearby.within` gates both that row
+  and the 3D Flood lens tab, via `queryPmtilesNear` in `saPmtilesLookup.js`. The order and
+  the conditional live in `buildRiskMeterRows` (`saReportExport.js`) so the page, the PDF
+  and the PPTX render one list — do not hand-write the rows in a renderer again.
+- **Lead meter breakpoints are measured, and must stay that way.** 25/50/75% unknown-or-lead
+  are the quartiles of the real citywide distribution (all 112,950 service points binned into
+  400 m cells, the 781 cells with ≥20 points: p25 32.5, p50 60.0, p75 76.0; citywide 57.2%
+  unknown or lead, 9.9% confirmed). Re-measure before changing them — a scale calling 40%
+  "high" marks three-quarters of the city the same colour. `LEAD_BREAKS` in
+  `saPlainLanguage.js` carries the derivation.
+- **`parcels.VacantLot` is `0 / -1`, not `0 / 1`.** The Access-style boolean caught the 3D
+  engine out: `parcelLandUseFromZoning` tested for `1` and so matched none of the city's
+  23,151 vacant parcels. Any new read of an assessor boolean (`VacantLot`, `OWNEROCC`) must
+  test `-1`.
+- **MVA cluster values are not all single letters.** `MVACluster` carries `Insufficient Data`
+  alongside A–I; match the whole value, because taking its first character scores it as
+  cluster I, the weakest band.
 - **Permits have no geometry.** `occupancy-permits`, `electrical-permits`, `plumbing-permits`,
   `mechanical-permits` and `street-permits` all join by parcel handle / city block, so a
   radius permits chart is impossible. The activity band is two cards, not three.
