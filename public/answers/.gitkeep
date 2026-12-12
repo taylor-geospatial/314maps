@@ -1,3 +1,0 @@
-# Generated per-question answer payloads land here (public/answers/<question-id>.json).
-# None have been generated for St. Louis yet; this file keeps the directory in the
-# repo so a fresh checkout matches what the UI and saQuestionAnswer.spec.js expect.

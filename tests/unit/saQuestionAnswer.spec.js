@@ -465,8 +465,8 @@ describe('SaQuestionAnswer.vue', () => {
   });
 });
 
-describe('public/answers/*.json integrity (empty pending the St. Louis data-generation pass)', () => {
-  it('has no published answer JSON yet, an empty teaser stub, and graceful fallbacks for all 50 questions', () => {
+describe('public/answers/*.json integrity (generated St. Louis answers, synced 1:1 with saAnswerTeasers.js)', () => {
+  it('has exactly 50 published answer JSON files, a teaser entry for every question, and parseable payloads', () => {
     const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
     const answersDir = resolve(rootDir, 'public/answers');
     const allQuestions = [...FEATURED_AGENT_QUESTIONS, ...REMAINING_AGENT_QUESTIONS];
@@ -474,18 +474,28 @@ describe('public/answers/*.json integrity (empty pending the St. Louis data-gene
     expect(existsSync(answersDir)).toBe(true);
     expect(allQuestions).toHaveLength(50);
 
-    // No St. Louis answers have been generated yet -- the directory and the
-    // teaser stub are both intentionally empty (see src/data/saAnswerTeasers.js).
+    // scripts/generate-teasers.mjs regenerates src/data/saAnswerTeasers.js from
+    // these files; every one of the 50 curated questions now has an answer.
     const files = readdirSync(answersDir).filter(f => f.endsWith('.json'));
-    expect(files).toHaveLength(0);
-    expect(Object.keys(SA_ANSWER_TEASERS)).toHaveLength(0);
+    expect(files).toHaveLength(50);
+    expect(Object.keys(SA_ANSWER_TEASERS)).toHaveLength(50);
 
-    // getAnswerTeaser/getAnswerHeadline must degrade to '' for every question,
-    // never throw, with no answer JSON on disk.
     for (const q of allQuestions) {
-      expect(existsSync(resolve(answersDir, `${q.id}.json`))).toBe(false);
-      expect(getAnswerTeaser(q.id)).toBe('');
-      expect(getAnswerHeadline(q.id)).toBe('');
+      const answerPath = resolve(answersDir, `${q.id}.json`);
+      expect(existsSync(answerPath)).toBe(true);
+
+      const parsed = JSON.parse(readFileSync(answerPath, 'utf8'));
+      expect(parsed.id).toBe(q.id);
+      expect(typeof parsed.generatedAt).toBe('string');
+      expect(parsed.generatedAt.length).toBeGreaterThan(0);
+      // caveats must be a STRING -- SaQuestionAnswer.vue renders it directly
+      // as text and does not handle an array/object shape.
+      expect(typeof parsed.caveats).toBe('string');
+
+      // getAnswerTeaser/getAnswerHeadline must read the same shortAnswer/
+      // headline straight out of the answer JSON, with no throw.
+      expect(getAnswerTeaser(q.id)).toBe(parsed.shortAnswer.trim());
+      expect(getAnswerHeadline(q.id)).toBe(parsed.headline.trim());
     }
   });
 });

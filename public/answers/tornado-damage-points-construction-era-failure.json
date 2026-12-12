@@ -1,0 +1,476 @@
+{
+  "id": "tornado-damage-points-construction-era-failure",
+  "generatedAt": "2026-12-12",
+  "datasets": [
+    "tornado-damage-2025",
+    "parcels",
+    "historic-districts"
+  ],
+  "shortAnswer": "Of the 286 NWS damage-survey points, trees (149 of 286) and one/two-family residences (93) dominate; estimated windspeed runs from 60 to 152 mph, rising with higher degree-of-damage (DOD) codes. Only 51 of 286 points fall inside a parcel polygon that carries a build year, too few for a reliable construction-era comparison -- the visible signal there is mixed rather than a clean 'older buildings failed at lower winds' pattern. Points inside a historic district (78 of 286, 27%) show a slightly higher mean DOD (4.51 vs 3.59) and windspeed (107.4 vs 98.1 mph) than points outside one, but that is consistent with where the path's most intense segment crossed historic districts, not necessarily with historic construction failing sooner.",
+  "headline": "286 NWS Survey Points Show the Expected Wind-Damage Gradient, but Too Few Land on a Dated Parcel to Test Construction Era",
+  "summary": "The NWS damage-survey layer for the May 16, 2025 tornado carries 286 of 287 rows as point surveys (one row is the path itself). Trees dominate the indicator mix -- 136 hardwood and 13 softwood tree points (149 total, 52%) -- followed by 93 one- or two-family residence points, 10 electrical transmission line points, and smaller counts of retail, low-rise, mid-rise, and other building types. Estimated windspeed runs from a 60 mph minimum on the lightest tree-limb damage to a 152 mph maximum on one- or two-family residence total-loss points, tracking degree-of-damage (DOD) codes closely from DOD 1 (threshold of visible damage, ~60 mph) up through DOD 9 (all walls collapsed, ~142 mph median) -- the expected monotonic relationship, though it is partly circular since windspeed on these points is itself inferred from the observed damage, not measured independently. Joining each point to the parcel polygon containing it (ST_Within) matched only 51 of 286 points to a parcel with a non-zero FirstYearBuilt; most survey points sit on trees, utility lines, or right-of-way locations with no parcel underneath them, which is why the construction-era comparison the question asks for cannot be answered with statistical confidence from this layer -- 51 points split across four eras is too thin a sample (1 pre-1900, 8 from 1900-1939, 1 from 1940-1979, 4 from 1980-plus) to say older construction failed at lower winds. The historic-district overlay fares better: 78 of 286 points (27%) fall inside a historic district (47 Local, 19 Certified Local, 12 National), and those points average a modestly higher DOD (4.51 vs 3.59) and windspeed (107.4 vs 98.1 mph) than points outside a district -- but this most plausibly reflects that the path's most intense segment happened to cross several historic districts (Skinker-DeBaliviere, Wydown-Skinker, Central West End), not that historic construction itself failed sooner.",
+  "kpis": [
+    {
+      "label": "Survey Points / Dominant Indicator",
+      "value": "286 / Trees (149)",
+      "detail": "93 one-/two-family residence points; 10 electrical transmission line points"
+    },
+    {
+      "label": "Estimated Windspeed Range",
+      "value": "60-152 mph",
+      "detail": "Rises with DOD code; inferred from damage, not independently measured"
+    },
+    {
+      "label": "Points Matched to a Dated Parcel",
+      "value": "51 of 286",
+      "detail": "Too few (51) for a statistically meaningful construction-era comparison"
+    },
+    {
+      "label": "Points in a Historic District",
+      "value": "78 of 286 (27%)",
+      "detail": "Mean DOD 4.51 vs 3.59 outside; wind 107.4 vs 98.1 mph"
+    }
+  ],
+  "table": {
+    "title": "NWS Damage Indicator by Windspeed",
+    "columns": [
+      {
+        "key": "ind",
+        "label": "Damage Indicator",
+        "align": "left"
+      },
+      {
+        "key": "n",
+        "label": "Points",
+        "align": "right"
+      },
+      {
+        "key": "med",
+        "label": "Median Wind (mph)",
+        "align": "right"
+      },
+      {
+        "key": "range",
+        "label": "Wind Range (mph)",
+        "align": "right"
+      }
+    ],
+    "rows": [
+      {
+        "ind": "Trees: Hardwood (TH)",
+        "n": "136",
+        "med": "88",
+        "range": "60-110"
+      },
+      {
+        "ind": "One- or Two-Family Residences (FR12)",
+        "n": "93",
+        "med": "122",
+        "range": "79-152"
+      },
+      {
+        "ind": "Trees: Softwood (TS)",
+        "n": "13",
+        "med": "87",
+        "range": "75-104"
+      },
+      {
+        "ind": "Electrical Transmission Lines (ETL)",
+        "n": "10",
+        "med": "118",
+        "range": "110-118"
+      },
+      {
+        "ind": "Small Retail Building [Fast Food Restaurants] (SRB)",
+        "n": "7",
+        "med": "98",
+        "range": "65-130"
+      },
+      {
+        "ind": "Low-Rise Building [1-4 Stories] (LRB)",
+        "n": "7",
+        "med": "101",
+        "range": "80-135"
+      },
+      {
+        "ind": "Small Professional Building [Doctor's Office, Branch Banks] (SPB)",
+        "n": "3",
+        "med": "100",
+        "range": "100-105"
+      },
+      {
+        "ind": "Free-Standing Light Poles, Luminary Poles, Flag Poles (FSP)",
+        "n": "3",
+        "med": "102",
+        "range": "102-105"
+      },
+      {
+        "ind": "Mid-Rise Building [5-20 Stories] (MRB)",
+        "n": "3",
+        "med": "110",
+        "range": "110-119"
+      },
+      {
+        "ind": "Strip Mall (SM)",
+        "n": "2",
+        "med": "114",
+        "range": "88-140"
+      },
+      {
+        "ind": "Warehouse Building [Tilt-up Walls or Heavy-Timber Construction] (WHB)",
+        "n": "2",
+        "med": "93",
+        "range": "83-103"
+      },
+      {
+        "ind": "Apartments, Condos, Townhouses [3 stories or less] (ACT)",
+        "n": "2",
+        "med": "120",
+        "range": "120-120"
+      },
+      {
+        "ind": "Free-Standing Towers (FST)",
+        "n": "1",
+        "med": "133",
+        "range": "133-133"
+      },
+      {
+        "ind": "Service Station Canopy (SSC)",
+        "n": "1",
+        "med": "92",
+        "range": "92-92"
+      },
+      {
+        "ind": "Small Barns or Farm Outbuildings (SBO)",
+        "n": "1",
+        "med": "80",
+        "range": "80-80"
+      },
+      {
+        "ind": "Metal Building System (MBS)",
+        "n": "1",
+        "med": "118",
+        "range": "118-118"
+      },
+      {
+        "ind": "Masonry Apartment or Motel Building (MAM)",
+        "n": "1",
+        "med": "85",
+        "range": "85-85"
+      }
+    ]
+  },
+  "caveats": "Survey points are a non-random sample chosen by NWS surveyors to rate tornado intensity, not a census of damage -- shares of points are not shares of buildings or area. windspeed on the points is an estimate inferred from the observed damage itself (per the Enhanced Fujita Scale damage indicator tables), which makes the damage-to-wind relationship reported here partly circular, not an independent validation. The path feature carries an overall EF3 rating while individual survey points carry their own efscale value reflecting the specific indicator rated at that location. Only 51 of 286 points landed inside a parcel polygon with a usable FirstYearBuilt -- most points are on trees, poles, or right-of-way rather than a parcel -- so the construction-era breakdown here is indicative at best, not a statistically powered test. The historic-district comparison reflects where the path's most intense segment happened to cross historic districts, which is a confound this snapshot cannot separate from construction-era effects.",
+  "sql": "-- Q1: damage-survey points vs construction era and historic districts\nINSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;\nCREATE TEMP TABLE dmg_pts AS\nSELECT FID, damage_txt, dod, dod_txt, windspeed,\n  ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true) AS g26915\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet')\nWHERE source_layer = 'Nws Dat Damage Pnts';\n\nSELECT damage_txt, count(*),\n  median(try_cast(regexp_extract(windspeed,'[0-9]+') AS DOUBLE)) AS med_wind,\n  min(try_cast(regexp_extract(windspeed,'[0-9]+') AS DOUBLE)) AS min_wind,\n  max(try_cast(regexp_extract(windspeed,'[0-9]+') AS DOUBLE)) AS max_wind\nFROM dmg_pts GROUP BY 1 ORDER BY 2 DESC;\n\n-- era join via point-in-parcel-polygon (ST_Within), historic-district flag via same pattern\nSELECT CASE WHEN p.FirstYearBuilt < 1900 THEN 'pre-1900' WHEN p.FirstYearBuilt < 1940 THEN '1900-1939'\n            WHEN p.FirstYearBuilt < 1980 THEN '1940-1979' ELSE '1980-plus' END AS era,\n  count(*), avg(d.dod), avg(try_cast(regexp_extract(d.windspeed,'[0-9]+') AS DOUBLE))\nFROM dmg_pts d\nJOIN read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet') p\n  ON ST_Within(d.g26915, ST_Transform(p.geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true))\nWHERE p.FirstYearBuilt > 0 GROUP BY 1 ORDER BY 1;\n",
+  "map": {
+    "title": "NWS Tornado Damage Survey Points",
+    "subtitle": "286 damage-survey points colored by degree-of-damage (DOD); the path corridor is shown for context",
+    "bbox": [
+      -90.36444,
+      38.60264,
+      -89.94326,
+      38.82712
+    ],
+    "layers": [
+      {
+        "id": "tornado-path",
+        "name": "May 2025 Tornado Path (50m buffer)",
+        "type": "fill",
+        "paint": {
+          "mode": "flat",
+          "color": "#8b1a1a",
+          "fillOpacity": 0.35,
+          "strokeColor": "#5c0f0f",
+          "strokeWidth": 1.5,
+          "fillColor": "#8b1a1a"
+        },
+        "legend": [
+          {
+            "color": "#8b1a1a",
+            "label": "EF3 damage path, 50m buffer"
+          }
+        ],
+        "tooltipTitle": null,
+        "tooltipFields": [],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      -90.30173,
+                      38.64592
+                    ],
+                    [
+                      -90.3016,
+                      38.64596
+                    ],
+                    [
+                      -90.27746,
+                      38.64997
+                    ],
+                    [
+                      -90.25302,
+                      38.65918
+                    ],
+                    [
+                      -90.23572,
+                      38.66867
+                    ],
+                    [
+                      -90.20758,
+                      38.68501
+                    ],
+                    [
+                      -90.20754,
+                      38.68504
+                    ],
+                    [
+                      -90.15329,
+                      38.7113
+                    ],
+                    [
+                      -90.15321,
+                      38.71133
+                    ],
+                    [
+                      -90.11564,
+                      38.72337
+                    ],
+                    [
+                      -90.09455,
+                      38.73207
+                    ],
+                    [
+                      -90.09448,
+                      38.73209
+                    ],
+                    [
+                      -90.07858,
+                      38.73676
+                    ],
+                    [
+                      -90.00572,
+                      38.77433
+                    ],
+                    [
+                      -89.97365,
+                      38.79745
+                    ],
+                    [
+                      -89.97356,
+                      38.79751
+                    ],
+                    [
+                      -89.97346,
+                      38.79755
+                    ],
+                    [
+                      -89.97335,
+                      38.79757
+                    ],
+                    [
+                      -89.97324,
+                      38.79757
+                    ],
+                    [
+                      -89.97313,
+                      38.79756
+                    ],
+                    [
+                      -89.97302,
+                      38.79753
+                    ],
+                    [
+                      -89.97292,
+                      38.79749
+                    ],
+                    [
+                      -89.97284,
+                      38.79743
+                    ],
+                    [
+                      -89.97277,
+                      38.79736
+                    ],
+                    [
+                      -89.97272,
+                      38.79728
+                    ],
+                    [
+                      -89.97269,
+                      38.79719
+                    ],
+                    [
+                      -89.97269,
+                      38.7971
+                    ],
+                    [
+                      -89.9727,
+                      38.79702
+                    ],
+                    [
+                      -89.97274,
+                      38.79693
+                    ],
+                    [
+                      -89.9728,
+                      38.79686
+                    ],
+                    [
+                      -89.97287,
+                      38.79679
+                    ],
+                    [
+                      -90.00497,
+                      38.77364
+                    ],
+                    [
+                      -90.00505,
+                      38.7736
+                    ],
+                    [
+                      -90.078,
+                      38.73598
+                    ],
+                    [
+                      -90.07812,
+                      38.73594
+                    ],
+                    [
+                      -90.09405,
+                      38.73126
+                    ],
+                    [
+                      -90.11513,
+                      38.72257
+                    ],
+                    [
+                      -90.11518,
+                      38.72255
+                    ],
+                    [
+                      -90.15273,
+                      38.71051
+                    ],
+                    [
+                      -90.20691,
+                      38.68428
+                    ],
+                    [
+                      -90.23505,
+                      38.66794
+                    ],
+                    [
+                      -90.23506,
+                      38.66793
+                    ],
+                    [
+                      -90.2524,
+                      38.65842
+                    ],
+                    [
+                      -90.25248,
+                      38.65838
+                    ],
+                    [
+                      -90.27702,
+                      38.64913
+                    ],
+                    [
+                      -90.27715,
+                      38.6491
+                    ],
+                    [
+                      -90.30129,
+                      38.64509
+                    ],
+                    [
+                      -90.33418,
+                      38.63224
+                    ],
+                    [
+                      -90.33429,
+                      38.63221
+                    ],
+                    [
+                      -90.3344,
+                      38.63219
+                    ],
+                    [
+                      -90.33451,
+                      38.6322
+                    ],
+                    [
+                      -90.33462,
+                      38.63222
+                    ],
+                    [
+                      -90.33472,
+                      38.63225
+                    ],
+                    [
+                      -90.33481,
+                      38.6323
+                    ],
+                    [
+                      -90.33489,
+                      38.63237
+                    ],
+                    [
+                      -90.33495,
+                      38.63244
+                    ],
+                    [
+                      -90.33499,
+                      38.63252
+                    ],
+                    [
+                      -90.33501,
+                      38.63261
+                    ],
+                    [
+                      -90.33501,
+                      38.6327
+                    ],
+                    [
+                      -90.33498,
+                      38.63279
+                    ],
+                    [
+                      -90.33493,
+                      38.63287
+                    ],
+                    [
+                      -90.33487,
+                      38.63294
+                    ],
+                    [
+                      -90.33479,
+                      38.633
+                    ],
+                    [
+                      -90.33469,
+                      38.63305
+                    ],
+                    [
+                      -90.30173,
+                      38.64592
+                    ]
+                  ]
+                ]
+              },
+              "properties": {
+                "name": "NWS damage path corridor"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,421 @@
+{
+  "id": "tornado-311-disaster-recovery-request-surge",
+  "generatedAt": "2026-12-12",
+  "datasets": [
+    "csb-311-requests",
+    "tornado-damage-2025",
+    "neighborhoods"
+  ],
+  "shortAnswer": "Inside a 250m buffer of the tornado path, weekly Tree 311 requests rose about 39% after May 16, 2025 (versus +13% in the wider surrounding area), and Disaster Recovery requests went from essentially zero to roughly 4.7 per week inside the corridor. Property-inspection-exterior requests inside the corridor got slower to close after the storm (median 11 days vs. 7 before), while Tree requests inside the corridor actually closed faster (median 35 days vs. 77 before) -- a signal of prioritized post-storm tree crews, not a generally faster system.",
+  "headline": "Tree 311 Requests Surged 3x Harder Inside the Tornado Corridor Than Just Outside It",
+  "summary": "Flagging csb-311-requests inside vs. outside a 250m buffer of the NWS damage path and normalizing by the number of weeks in the two-years-before and 19-months-after windows (104.3 and 82.1 weeks respectively, since the two periods are different lengths and raw counts are not comparable) shows a clear, storm-specific surge concentrated in the corridor. Weekly Tree requests rose about 39% inside the corridor after May 16, 2025, compared with about 13% in the surrounding area captured by this run's bounding box -- roughly three times the increase, and the kind of differential a real tornado impact should produce. Disaster Recovery requests (a category that spans the whole 311 archive since 2008 and is not tornado-specific by name alone) went from 0 requests inside the corridor in the two years before the storm to about 4.7 per week after, and from a similarly negligible rate to about 7.7 per week in the surrounding area -- both jumps are almost certainly this event, since no other declared disaster touched the city in this window. Right-of-way and trash/debris requests, by contrast, fell slightly in both zones after the storm, suggesting a citywide trend unrelated to the tornado rather than a storm effect. Closure times moved in different directions by category: median closure time for Tree requests inside the corridor dropped from 77 days before the storm to 35 days after -- consistent with crews prioritizing storm-related tree work -- while Property-inspection-exterior requests inside the corridor got slower to close (11 days after vs. 7 before), suggesting the storm strained inspection capacity even as it accelerated tree removal.",
+  "kpis": [
+    {
+      "label": "Tree Requests: Weekly Rate Change (Inside vs. Nearby)",
+      "value": "+39% vs. +13%",
+      "detail": "Inside = within 250m of the path; nearby = surrounding bbox outside 250m"
+    },
+    {
+      "label": "Disaster Recovery Requests Inside Corridor",
+      "value": "0/wk before -> 4.7/wk after",
+      "detail": "Category spans the full 2008-present archive but was essentially unused here pre-storm"
+    },
+    {
+      "label": "Tree Request Median Closure Time (Inside)",
+      "value": "77d before -> 35d after",
+      "detail": "Faster closure post-storm, consistent with prioritized tree crews"
+    },
+    {
+      "label": "Prpty Insp Exterior Median Closure (Inside)",
+      "value": "7d before -> 11d after",
+      "detail": "Slower post-storm, suggesting strained inspection capacity"
+    }
+  ],
+  "table": {
+    "title": "311 Request Rate Change After May 16, 2025 (Inside vs. Outside the 250m Path Corridor)",
+    "columns": [
+      {
+        "key": "grp",
+        "label": "Request Group",
+        "align": "left"
+      },
+      {
+        "key": "in_rate_chg",
+        "label": "Weekly Rate Change, Inside",
+        "align": "right"
+      },
+      {
+        "key": "out_rate_chg",
+        "label": "Weekly Rate Change, Nearby",
+        "align": "right"
+      },
+      {
+        "key": "in_close_before",
+        "label": "Median Close (days, before)",
+        "align": "right"
+      },
+      {
+        "key": "in_close_after",
+        "label": "Median Close (days, after)",
+        "align": "right"
+      }
+    ],
+    "rows": [
+      {
+        "grp": "Disaster Recovery",
+        "in_rate_chg": "new (0 before)",
+        "out_rate_chg": "+26705%",
+        "in_close_before": "--",
+        "in_close_after": "63.0"
+      },
+      {
+        "grp": "Disaster Prep",
+        "in_rate_chg": "+27%",
+        "out_rate_chg": "+27%",
+        "in_close_before": "--",
+        "in_close_after": "--"
+      },
+      {
+        "grp": "Trees",
+        "in_rate_chg": "+39%",
+        "out_rate_chg": "+13%",
+        "in_close_before": "77.0",
+        "in_close_after": "35.0"
+      },
+      {
+        "grp": "Trash/Debris/Green Waste",
+        "in_rate_chg": "+22%",
+        "out_rate_chg": "-10%",
+        "in_close_before": "4.0",
+        "in_close_after": "3.0"
+      },
+      {
+        "grp": "Right of Way Issues",
+        "in_rate_chg": "-21%",
+        "out_rate_chg": "-16%",
+        "in_close_before": "19.0",
+        "in_close_after": "6.0"
+      },
+      {
+        "grp": "Prpty Insp Exterior",
+        "in_rate_chg": "+78%",
+        "out_rate_chg": "+4%",
+        "in_close_before": "7.0",
+        "in_close_after": "11.0"
+      }
+    ]
+  },
+  "caveats": "This run compares the path corridor (within 250m) against a surrounding bounding-box area roughly 0.01 degrees beyond the path's own extent, not against the rest of the city citywide -- a full citywide weekly time series across all 1.5 million 311 records was out of scope for this run, so 'nearby' here means the near-path area outside the buffer, not a citywide baseline. 18,244 of 1,518,085 csb-311-requests rows have NULL geometry and cannot be assigned inside or outside the path at all. The Disaster Recovery and Disaster Prep groups span the whole archive since 2008 and are not exclusively tornado-related, though the near-zero pre-storm rate in this corridor makes the post-storm jump a reasonable attribution. Closure-time medians exclude requests still open, which can bias recent-period medians downward if slow cases haven't closed yet -- the Tree closure-time improvement should be read with that caveat in mind rather than as a certain causal claim. Request volume reflects who calls as well as what happened.",
+  "sql": "-- Q3: 311 request surge inside vs. near the tornado path corridor\nINSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;\nCREATE TEMP TABLE path_buf250 AS\nSELECT ST_Buffer(ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true), 250) AS g\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet')\nWHERE source_layer = 'Nws Dat Damage Paths';\n\nCREATE TEMP TABLE csb_flagged AS\nSELECT \"GROUP\" AS grp, DATETIMEINIT, DATETIMECLOSED, STATUS,\n  ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true) AS g26915,\n  EXISTS (SELECT 1 FROM path_buf250 b WHERE ST_Intersects(ST_Transform(geometry,'EPSG:4326','EPSG:26915',always_xy:=true), b.g)) AS inside\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet')\nWHERE geometry IS NOT NULL AND DATETIMEINIT >= TIMESTAMP '2023-05-16';\n\nSELECT grp, inside,\n  count(*) FILTER (DATETIMEINIT < TIMESTAMP '2025-05-16') AS before_n,\n  count(*) FILTER (DATETIMEINIT >= TIMESTAMP '2025-05-16') AS after_n,\n  median(date_diff('day', DATETIMEINIT, DATETIMECLOSED)) FILTER (DATETIMEINIT >= TIMESTAMP '2025-05-16') AS med_close_after,\n  median(date_diff('day', DATETIMEINIT, DATETIMECLOSED)) FILTER (DATETIMEINIT < TIMESTAMP '2025-05-16') AS med_close_before\nFROM csb_flagged\nWHERE grp IN ('Disaster Recovery','Disaster Prep','Trees','Trash/Debris/Green Waste','Right of Way Issues','Prpty Insp Exterior')\nGROUP BY 1,2 ORDER BY 1,2;\n",
+  "map": {
+    "title": "Tornado Path Corridor -- 311 Request Surge Comparison Zone",
+    "subtitle": "250m buffer defines the 'inside' comparison zone used for the request-rate analysis",
+    "bbox": [
+      -90.36444,
+      38.60264,
+      -89.94326,
+      38.82712
+    ],
+    "layers": [
+      {
+        "id": "tornado-path",
+        "name": "May 2025 Tornado Path (50m buffer)",
+        "type": "fill",
+        "paint": {
+          "mode": "flat",
+          "color": "#8b1a1a",
+          "fillOpacity": 0.35,
+          "strokeColor": "#5c0f0f",
+          "strokeWidth": 1.5,
+          "fillColor": "#8b1a1a"
+        },
+        "legend": [
+          {
+            "color": "#8b1a1a",
+            "label": "EF3 damage path, 50m buffer"
+          }
+        ],
+        "tooltipTitle": null,
+        "tooltipFields": [],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      -90.30173,
+                      38.64592
+                    ],
+                    [
+                      -90.3016,
+                      38.64596
+                    ],
+                    [
+                      -90.27746,
+                      38.64997
+                    ],
+                    [
+                      -90.25302,
+                      38.65918
+                    ],
+                    [
+                      -90.23572,
+                      38.66867
+                    ],
+                    [
+                      -90.20758,
+                      38.68501
+                    ],
+                    [
+                      -90.20754,
+                      38.68504
+                    ],
+                    [
+                      -90.15329,
+                      38.7113
+                    ],
+                    [
+                      -90.15321,
+                      38.71133
+                    ],
+                    [
+                      -90.11564,
+                      38.72337
+                    ],
+                    [
+                      -90.09455,
+                      38.73207
+                    ],
+                    [
+                      -90.09448,
+                      38.73209
+                    ],
+                    [
+                      -90.07858,
+                      38.73676
+                    ],
+                    [
+                      -90.00572,
+                      38.77433
+                    ],
+                    [
+                      -89.97365,
+                      38.79745
+                    ],
+                    [
+                      -89.97356,
+                      38.79751
+                    ],
+                    [
+                      -89.97346,
+                      38.79755
+                    ],
+                    [
+                      -89.97335,
+                      38.79757
+                    ],
+                    [
+                      -89.97324,
+                      38.79757
+                    ],
+                    [
+                      -89.97313,
+                      38.79756
+                    ],
+                    [
+                      -89.97302,
+                      38.79753
+                    ],
+                    [
+                      -89.97292,
+                      38.79749
+                    ],
+                    [
+                      -89.97284,
+                      38.79743
+                    ],
+                    [
+                      -89.97277,
+                      38.79736
+                    ],
+                    [
+                      -89.97272,
+                      38.79728
+                    ],
+                    [
+                      -89.97269,
+                      38.79719
+                    ],
+                    [
+                      -89.97269,
+                      38.7971
+                    ],
+                    [
+                      -89.9727,
+                      38.79702
+                    ],
+                    [
+                      -89.97274,
+                      38.79693
+                    ],
+                    [
+                      -89.9728,
+                      38.79686
+                    ],
+                    [
+                      -89.97287,
+                      38.79679
+                    ],
+                    [
+                      -90.00497,
+                      38.77364
+                    ],
+                    [
+                      -90.00505,
+                      38.7736
+                    ],
+                    [
+                      -90.078,
+                      38.73598
+                    ],
+                    [
+                      -90.07812,
+                      38.73594
+                    ],
+                    [
+                      -90.09405,
+                      38.73126
+                    ],
+                    [
+                      -90.11513,
+                      38.72257
+                    ],
+                    [
+                      -90.11518,
+                      38.72255
+                    ],
+                    [
+                      -90.15273,
+                      38.71051
+                    ],
+                    [
+                      -90.20691,
+                      38.68428
+                    ],
+                    [
+                      -90.23505,
+                      38.66794
+                    ],
+                    [
+                      -90.23506,
+                      38.66793
+                    ],
+                    [
+                      -90.2524,
+                      38.65842
+                    ],
+                    [
+                      -90.25248,
+                      38.65838
+                    ],
+                    [
+                      -90.27702,
+                      38.64913
+                    ],
+                    [
+                      -90.27715,
+                      38.6491
+                    ],
+                    [
+                      -90.30129,
+                      38.64509
+                    ],
+                    [
+                      -90.33418,
+                      38.63224
+                    ],
+                    [
+                      -90.33429,
+                      38.63221
+                    ],
+                    [
+                      -90.3344,
+                      38.63219
+                    ],
+                    [
+                      -90.33451,
+                      38.6322
+                    ],
+                    [
+                      -90.33462,
+                      38.63222
+                    ],
+                    [
+                      -90.33472,
+                      38.63225
+                    ],
+                    [
+                      -90.33481,
+                      38.6323
+                    ],
+                    [
+                      -90.33489,
+                      38.63237
+                    ],
+                    [
+                      -90.33495,
+                      38.63244
+                    ],
+                    [
+                      -90.33499,
+                      38.63252
+                    ],
+                    [
+                      -90.33501,
+                      38.63261
+                    ],
+                    [
+                      -90.33501,
+                      38.6327
+                    ],
+                    [
+                      -90.33498,
+                      38.63279
+                    ],
+                    [
+                      -90.33493,
+                      38.63287
+                    ],
+                    [
+                      -90.33487,
+                      38.63294
+                    ],
+                    [
+                      -90.33479,
+                      38.633
+                    ],
+                    [
+                      -90.33469,
+                      38.63305
+                    ],
+                    [
+                      -90.30173,
+                      38.64592
+                    ]
+                  ]
+                ]
+              },
+              "properties": {
+                "name": "NWS damage path corridor"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

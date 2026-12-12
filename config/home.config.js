@@ -27,9 +27,16 @@ const CATALOG_BASE_URL = (
 ).replace(/\/+$/, '');
 
 export default {
-  // 80 collections (city + county mirrors) at last build; read the live count
-  // from index.json wherever the UI can, this is only a copy/SEO fallback.
-  totalCollections: 80,
+  // 91 collections (city + county mirrors), matching `collection_count` in
+  // the live catalog index as of 2026-12-12
+  // (https://data.source.coop/tge-labs/314maps/index.json). The UI already
+  // reads the live count wherever it can -- src/components/SaHome.vue's
+  // `entries.length` drives the "N city and regional datasets" hero copy
+  // dynamically from the fetched index/catalog, not from this constant.
+  // This value is only a copy/SEO fallback for code paths that cannot fetch
+  // index.json. The catalog is growing; bump this number if it drifts
+  // noticeably from the live index.
+  totalCollections: 91,
 
   // Datasets linked under the search box as starting points, by exact catalog index id.
   starterIds: [

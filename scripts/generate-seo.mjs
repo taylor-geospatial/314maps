@@ -456,7 +456,7 @@ function buildLlmsTxt(index, grouped, subdivisions = []) {
   return lines.join('\n');
 }
 
-function buildLlmsFullTxt(index, grouped) {
+function buildLlmsFullTxt(index, grouped, answeredCount = 0) {
   const totalDatasets = index.collections.length;
   const totalRows = Number.isFinite(index.row_count)
     ? index.row_count.toLocaleString('en-US')
@@ -469,6 +469,13 @@ function buildLlmsFullTxt(index, grouped) {
     `> Built by Taylor Geospatial Engine (https://taylorgeospatial.org). Complete single-file reference for all ${totalDatasets} St. Louis public datasets (${totalRows} total records, catalog updated ${updated}). Primary site: ${SITE_URL}/ | Summary guide: ${SITE_URL}/llms.txt | Catalog root: ${CATALOG_BASE}/catalog.json`,
     ''
   ];
+
+  if (answeredCount > 0) {
+    lines.push(
+      `> ${answeredCount} curated cross-dataset questions already have precomputed answers -- reproducible DuckDB SQL, KPIs, and an interactive map -- at ${SITE_URL}/questions/. Read a question's own answer page before re-deriving a query from scratch.`,
+      ''
+    );
+  }
 
   for (const group of grouped) {
     lines.push(`## ${group.title} (${group.items.length} datasets)`);
@@ -2013,7 +2020,7 @@ async function main() {
 
   writeFileSync(join(DIST, 'robots.txt'), buildRobotsTxt(), 'utf8');
   writeFileSync(join(DIST, 'llms.txt'), buildLlmsTxt(index, grouped, subdivisions), 'utf8');
-  writeFileSync(join(DIST, 'llms-full.txt'), buildLlmsFullTxt(index, grouped), 'utf8');
+  writeFileSync(join(DIST, 'llms-full.txt'), buildLlmsFullTxt(index, grouped, answeredIds.length), 'utf8');
   writeFileSync(join(DIST, 'sitemap.xml'), buildSitemapXml(index, subdivisions, answeredIds), 'utf8');
   writeFileSync(join(datasetsDir, 'index.html'), buildDirectoryHtml(index, grouped), 'utf8');
   writeFileSync(join(questionsDir, 'index.html'), buildQuestionsHtml(index, updatedDate, answersMap), 'utf8');
