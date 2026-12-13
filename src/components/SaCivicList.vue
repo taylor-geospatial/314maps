@@ -1,15 +1,16 @@
 <template>
   <dl class="sa-civic-dl">
     <component
-      :is="row.entry ? 'StacLink' : 'div'"
+      :is="rowTag(row)"
       v-for="row in rows"
       :key="row.key"
-      v-bind="row.entry ? { data: row.entry.link, title: row.entry.title, state: row.spatial ? mapState : null, hideIcon: true } : {}"
+      v-bind="rowBindings(row)"
       class="sa-civic-row"
       :class="{
-        'is-link': Boolean(row.entry),
+        'is-link': Boolean(row.entry) || Boolean(row.href),
         'is-wide': Boolean(row.incomeScale),
-        'is-muted': Boolean(row.muted)
+        'is-muted': Boolean(row.muted),
+        'is-external': Boolean(row.href)
       }"
     >
       <dt class="sa-civic-k">{{ row.label }}</dt>
@@ -45,6 +46,30 @@ export default defineComponent({
     mapState: {
       type: Object,
       default: null
+    }
+  },
+  methods: {
+    rowTag(row) {
+      // A row can point at a catalog dataset (StacLink, in-app), at an outside
+      // page such as a city ward profile (a plain anchor), or at nothing.
+      if (row?.href) {
+        return 'a';
+      }
+      return row?.entry ? 'StacLink' : 'div';
+    },
+    rowBindings(row) {
+      if (row?.href) {
+        return { href: row.href, target: '_blank', rel: 'noopener noreferrer' };
+      }
+      if (row?.entry) {
+        return {
+          data: row.entry.link,
+          title: row.entry.title,
+          state: row.spatial ? this.mapState : null,
+          hideIcon: true
+        };
+      }
+      return {};
     }
   }
 });
@@ -89,6 +114,14 @@ export default defineComponent({
     grid-column: 1 / -1;
   }
 
+  // Leaving the site is worth a mark; the arrow is decorative, the rel/target
+  // pair on the anchor is what actually matters.
+  &.is-external .sa-civic-val::after {
+    content: " \2197";
+    color: $sa-muted;
+    font-weight: 400;
+  }
+
   // A coverage statement, not a measurement: it reads as prose and is allowed to
   // wrap, because truncating "City of St. Louis schools only" to an ellipsis is
   // how a caveat turns back into a claim.
@@ -97,6 +130,8 @@ export default defineComponent({
     font-weight: 400;
     font-style: italic;
     white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
   }
 }
 

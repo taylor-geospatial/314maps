@@ -360,8 +360,10 @@ export default defineComponent({
   .sa-meter-row {
     grid-template-columns: auto minmax(0, 1fr) 24px;
     grid-template-areas:
-      "label label info"
-      "track word  info";
+      "label    label    info"
+      "track    word     info"
+      "code     code     info"
+      "cityonly cityonly info";
     row-gap: 0.3rem;
     column-gap: 0.5rem;
     padding: 0.5rem 0.2rem;
@@ -391,8 +393,22 @@ export default defineComponent({
     width: 18px;
   }
 
+  // Was `display: none`, which was defensible when this column held a
+  // restatement of the verdict. It now carries the radius the reading was taken
+  // over ("41.6% unknown or lead within 400 m"), so hiding it on phones hid the
+  // one number that makes the row self-explanatory. It gets its own line
+  // instead, left-aligned under the meter rather than right-aligned off it.
   .sa-meter-code {
-    display: none;
+    grid-area: code;
+    text-align: left;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .sa-meter-cityonly {
+    grid-area: cityonly;
+    grid-column: auto;
   }
 }
 </style>

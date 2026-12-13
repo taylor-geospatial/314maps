@@ -6,6 +6,7 @@ import {
   buildTakeaway,
   callTypePlain,
   floodPlain,
+  floodReadingFor,
   holcPlain,
   humanCase,
   leadPlain,
@@ -334,9 +335,9 @@ export function buildReportModel({
   const takeaway = rawTakeaway
     || `Civic snapshot and spatial risk briefing for ${placeLabel}, queried live from City of St. Louis open data.`;
 
-  const flood = b.floodZone
-    ? floodPlain(b.floodZone.zone, b.floodZone.subtype, b.floodZone.highRisk ? 'T' : '')
-    : floodPlain('');
+  // Shared with the page: a point just outside a mapped zone reads as "outside
+  // it", not "not mapped".
+  const flood = floodReadingFor(b);
   const vacancy = vacancyPlain(b.vacancy
     ? {
       count: b.vacancy.count,
@@ -399,6 +400,10 @@ export function buildReportModel({
     shareUrl: canonicalUrl,
     metaSubtitle,
     takeaway,
+    // The 3D model is built from City of St. Louis extracts, so outside the city
+    // the export has no model to print -- same verdict the page uses to collapse
+    // its 3D panel.
+    outsideCity: CITY_ONLY_COVERAGES.has(String(b.coverage || 'city')),
     risks: { flood, vacancy, holc, lead, market, floodRelevant },
     riskMeters: buildRiskMeterRows({
       flood,

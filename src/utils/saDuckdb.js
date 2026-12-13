@@ -1,15 +1,22 @@
 // Fast in-browser civic lookup engine for live "Around this address" briefings
 // against Source Cooperative PMTiles & GeoParquet files (hyparquet Range GETs, zero backend).
 
+import { lookupCityInsights } from './saCityInsights';
+import { lookupCountyBriefing } from './saCountyBriefing';
+import {
+  COUNTY_BASE,
+  DEFAULT_BASE,
+  pickField,
+  resolveOptionalLayer,
+  resolvePmtilesUrl
+} from './saLayerResolve';
 import { queryParquetBBox, readParquetTable } from './saNeighborhood3d';
 import { floodPlain } from './saPlainLanguage';
 import { queryPmtilesNear, queryPmtilesPoint } from './saPmtilesLookup';
 import { projectPoint } from './saProjections';
 
-const DEFAULT_BASE = 'https://data.source.coop/tge-labs/st-louis-open-data-mirror';
-// St. Louis County mirror: a separate Source Cooperative repository, so county layers
-// cannot be resolved against the city base URL.
-export const COUNTY_BASE = 'https://data.source.coop/tge-labs/st-louis-county-open-data-mirror';
+// Re-exported because callers (and the specs) have always imported them here.
+export { COUNTY_BASE, pickField };
 
 let dbPromise = null;
 
@@ -284,48 +291,6 @@ function toTimestampMs(raw) {
   return null;
 }
 
-export function pickField(row, candidates) {
-  if (!row || typeof row !== 'object') {
-    return null;
-  }
-  const entries = Object.entries(row);
-  for (const name of candidates) {
-    const wanted = name.toLowerCase();
-    for (const [k, v] of entries) {
-      if (k.toLowerCase() === wanted && v !== null && v !== undefined && String(v).trim() !== '') {
-        return v;
-      }
-    }
-  }
-  return null;
-}
-
-function resolveOptionalLayer(layerById, base, id, defaultRelPath, defaultCrs = 'EPSG:4326') {
-  const entry = layerById.get(id);
-  if (!entry && layerById.size > 0) {
-    return null;
-  }
-  return {
-    entry: entry || null,
-    url: entry?.dataUrl || `${base}/${defaultRelPath}`,
-    crs: entry?.crs || defaultCrs
-  };
-}
-
-function resolvePmtilesUrl(layerById, base, id, defaultRelPath, optional = false) {
-  const entry = layerById.get(id);
-  if (optional && !entry && layerById.size > 0) {
-    return null;
-  }
-  if (entry?.pmtilesUrl) {
-    return entry.pmtilesUrl;
-  }
-  if (entry?.dataUrl && /\.parquet(\?.*)?$/i.test(entry.dataUrl)) {
-    return entry.dataUrl.replace(/\.parquet(\?.*)?$/i, '.pmtiles$1');
-  }
-  return `${base}/${defaultRelPath}`;
-}
-
 function pickWorstFloodRow(rows) {
   if (!Array.isArray(rows) || rows.length === 0) {
     return null;
@@ -514,7 +479,18 @@ export async function lookupLocation(
     landBank: null,
     vacancy: null,
     nearby311: null,
-    recentCrime: null
+    recentCrime: null,
+    // Populated only outside the city limits (see saCountyBriefing.js).
+    countyCivic: null,
+    nationalTract: null,
+    nationalHealth: null,
+    // Populated only inside the city limits (see saCityInsights.js).
+    recentSales: null,
+    transit: null,
+    places: null,
+    permits: null,
+    nearestPark: null,
+    nearestFireStation: null
   };
 
   const isAborted = () => Boolean(signal?.aborted);
@@ -757,12 +733,19 @@ export async function lookupLocation(
 
   emit(1);
 
+  // Every layer in stage 2 below is a City of St. Louis extract. Outside the
+  // city line they return nothing -- and that nothing used to be rendered as
+  // "None nearby", a false all-clear. They are not queried at all now; the rows
+  // say what the layer covers instead, and stage 2b answers from county and
+  // national sources.
+  const isCity = briefing.coverage === 'city';
+
   // Stage 2: nearest school, land-bank & vacancy parcels and open 311 requests within
   // 150 m, plus the Nov-2024 presidential result for the resolved precinct
   // (hyparquet Range GETs with GeoParquet row-group bbox pruning).
   const nearbyBox = crs => bboxForRadius(crs, coords, NEARBY_RADIUS_MILES);
   const stage2Queries = [
-    schoolLayer
+    isCity && schoolLayer
       ? readParquetTable(schoolLayer.url, schoolLayer.entry?.bytes, ['USER_School_Name', 'USER_School_System', 'USER_Street_Address', 'bbox'], { signal, cacheFullTable: true }).then(rows => {
           let best = null;
           let bestDist = Infinity;
@@ -782,7 +765,7 @@ export async function lookupLocation(
           return best ? { ...best, miles: Math.round(bestDist * 100) / 100 } : null;
         })
       : Promise.resolve(null),
-    lraLayer
+    isCity && lraLayer
       ? queryParquetBBox(
           lraLayer.url,
           lraLayer.entry?.bytes,
@@ -813,7 +796,7 @@ export async function lookupLocation(
           };
         })
       : Promise.resolve(null),
-    vacancyLayer
+    isCity && vacancyLayer
       ? queryParquetBBox(
           vacancyLayer.url,
           vacancyLayer.entry?.bytes,
@@ -835,7 +818,7 @@ export async function lookupLocation(
           };
         })
       : Promise.resolve(null),
-    csb311Layer
+    isCity && csb311Layer
       ? queryParquetBBox(
           csb311Layer.url,
           csb311Layer.entry?.bytes,
@@ -872,7 +855,7 @@ export async function lookupLocation(
           };
         })
       : Promise.resolve(null),
-    crimeLayer
+    isCity && crimeLayer
       ? queryParquetBBox(
           crimeLayer.url,
           crimeLayer.entry?.bytes,
@@ -902,7 +885,7 @@ export async function lookupLocation(
           };
         })
       : Promise.resolve(null),
-    leadLayer
+    isCity && leadLayer
       ? queryParquetBBox(
           leadLayer.url,
           leadLayer.entry?.bytes,
@@ -918,7 +901,7 @@ export async function lookupLocation(
           return summarizeLeadServiceLines(hits);
         })
       : Promise.resolve(null),
-    electionLayer && briefing.electionPrecinct?.resultsKey
+    isCity && electionLayer && briefing.electionPrecinct?.resultsKey
       ? readParquetTable(
           electionLayer.url,
           electionLayer.entry?.bytes,
@@ -928,7 +911,20 @@ export async function lookupLocation(
       : Promise.resolve(null)
   ];
 
-  const s2 = await Promise.allSettled(stage2Queries);
+  // Stage 2b, in the same wave as stage 2 so it costs wall time, not latency:
+  // the rows that only one side of the city line can answer. Inside the city
+  // that is sales / transit / places / permits / parks; outside it that is the
+  // county's civic boundaries, the FEMA county flood delivery and the national
+  // ACS + CDC tract files, which are the only mirrored sources that reach a
+  // county address at all.
+  const sidePromise = isCity
+    ? lookupCityInsights(lon, lat, { layerById, signal, now }).catch(() => null)
+    : lookupCountyBriefing(lon, lat, { layerById, signal }).catch(() => null);
+
+  const [s2, side] = await Promise.all([
+    Promise.allSettled(stage2Queries),
+    sidePromise
+  ]);
   if (isAborted()) {
     return briefing;
   }
@@ -956,6 +952,39 @@ export async function lookupLocation(
     s2Patch.election2024 = s2[6].value;
   }
   Object.assign(briefing, s2Patch);
+
+  if (side) {
+    if (isCity) {
+      Object.assign(briefing, side);
+    }
+    else {
+      briefing.countyCivic = side.countyCivic || null;
+      briefing.nationalTract = side.nationalTract || null;
+      briefing.nationalHealth = side.nationalHealth || null;
+      // Outside the city the flood meter is the county's FEMA delivery, and it
+      // keeps the city row's conditional: a point nowhere near a mapped polygon
+      // gets no flood row rather than a meaningless "Not mapped".
+      if (side.countyFlood?.floodNearby) {
+        briefing.floodNearby = side.countyFlood.floodNearby;
+      }
+      if (side.countyFlood?.floodZone) {
+        briefing.floodZone = side.countyFlood.floodZone;
+      }
+      // The county zoning layer covers unincorporated areas only, so a point
+      // inside a municipality is "zoned by <municipality>", not unzoned.
+      if (!briefing.zoning && side.countyCivic?.zoning?.code) {
+        briefing.zoning = {
+          base: side.countyCivic.zoning.code,
+          baseDescription: '',
+          specDistrict: '',
+          specDistrictDescription: '',
+          zoning: side.countyCivic.zoning.code,
+          caseNo: '',
+          municipality: ''
+        };
+      }
+    }
+  }
 
   emit(3);
   return briefing;

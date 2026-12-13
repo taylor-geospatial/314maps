@@ -96,7 +96,10 @@ export const METER_LABEL_PT = 9.5;
 const METER_SEG_W = 20;
 const METER_SEG_GAP = 3;
 const METER_BAR_W = 4 * METER_SEG_W + 3 * METER_SEG_GAP; // 89 pt
-const METER_WORD_W = 62;
+// Wide enough for the longest verdict the shared reader produces ("Outside the
+// mapped zone"). At 62 it silently clipped to "Outside the", because the word is
+// drawn as splitTextToSize(...)[0] -- first line only, no ellipsis.
+const METER_WORD_W = 124;
 
 /**
  * Width of the label column, measured from the labels that will actually be drawn.
@@ -410,30 +413,59 @@ function renderPage1(doc, model, visuals) {
   const visGap = 12;
   const visW = (CONTENT_W - visGap) / 2;
 
-  // Left: 3D Neighborhood
-  drawCard(doc, MX, visY, visW, visH);
+  // Outside the city there is no model to print -- the layers behind it are a
+  // City of St. Louis extract -- so the 3D card is dropped rather than filled
+  // with a placeholder, and the context map, which IS real everywhere, takes
+  // the whole row. Printing an empty frame is the same dead space the page used
+  // to show.
   const nb = visuals?.neighborhood3d;
-  drawSectionKicker(doc, nb?.lens === 'flood' ? '3D Flood Lens Model' : 'Live 1 km 3D Neighborhood', MX + 10, visY + 15);
-  if (nb?.dataUrl) {
-    const r3d = fitRect(nb.width, nb.height, MX + 8, visY + 21, visW - 16, 156);
-    doc.addImage(nb.dataUrl, 'PNG', r3d.x, r3d.y, r3d.w, r3d.h);
+  const mapW = visW;
+  if (model.outsideCity) {
+    // Left: the same compact coverage note the page shows, rather than a frame
+    // around a placeholder image of a model that does not exist here.
+    drawCard(doc, MX, visY, visW, visH);
+    drawSectionKicker(doc, '3D Model Coverage', MX + 10, visY + 15);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    setText(doc, BRAND.ink);
+    doc.text('3D view covers the City of St. Louis', MX + 10, visY + 36);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.2);
+    setText(doc, BRAND.inkSoft);
+    const whereLines = doc.splitTextToSize(
+      safe(
+        `This address is in ${model.metaSubtitle.split('\u00b7')[0].trim() || 'St. Louis County'}, outside the city limits, so the building-footprint model and the city layers behind it do not reach it. The civic, flood and census readings in this brief come from St. Louis County and national sources.`,
+        300
+      ),
+      visW - 20
+    ).slice(0, 6);
+    doc.text(whereLines, MX + 10, visY + 52);
   }
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.1);
-  setText(doc, BRAND.muted);
-  doc.text(
-    safe(nb?.summary || '1 km isometric building footprint model with 1/4-mile walk ring', 84),
-    MX + 10,
-    visY + visH - 9
-  );
+  else {
+    // Left: 3D Neighborhood
+    drawCard(doc, MX, visY, visW, visH);
+    drawSectionKicker(doc, nb?.lens === 'flood' ? '3D Flood Lens Model' : 'Live 1 km 3D Neighborhood', MX + 10, visY + 15);
+    if (nb?.dataUrl) {
+      const r3d = fitRect(nb.width, nb.height, MX + 8, visY + 21, visW - 16, 156);
+      doc.addImage(nb.dataUrl, 'PNG', r3d.x, r3d.y, r3d.w, r3d.h);
+    }
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.1);
+    setText(doc, BRAND.muted);
+    doc.text(
+      safe(nb?.summary || '1 km isometric building footprint model with 1/4-mile walk ring', 84),
+      MX + 10,
+      visY + visH - 9
+    );
+  }
 
-  // Right: 2D Context Map
+  // Right: 2D Context Map -- real on both sides of the city line.
   const mapX = MX + visW + visGap;
-  drawCard(doc, mapX, visY, visW, visH);
+  drawCard(doc, mapX, visY, mapW, visH);
   drawSectionKicker(doc, '1/4-Mile Context Map', mapX + 10, visY + 15);
   const mp = visuals?.contextMap;
   if (mp?.dataUrl) {
-    const rm = fitRect(mp.width, mp.height, mapX + 8, visY + 21, visW - 16, 156);
+    const rm = fitRect(mp.width, mp.height, mapX + 8, visY + 21, mapW - 16, 156);
     doc.addImage(mp.dataUrl, 'PNG', rm.x, rm.y, rm.w, rm.h);
   }
   doc.setFont('helvetica', 'normal');
