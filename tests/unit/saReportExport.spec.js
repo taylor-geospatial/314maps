@@ -97,6 +97,14 @@ const SAMPLE_BRIEFING = {
       { label: 'Simple Assault', n: 16 }
     ],
     other: 50
+  },
+  permits: {
+    count: 14,
+    radiusM: 150,
+    fromYear: 2024,
+    toYear: 2025,
+    recentKind: 'electrical',
+    recentYear: 2025
   }
 };
 
@@ -524,15 +532,40 @@ describe('saReportExport & saReportEnrich helpers', () => {
     // The Port Authority overlay is suppressed as a chip; TIF and CID are not.
     expect(model.zoning.overlays.some(o => o.code === 'PA')).toBe(true);
     expect(model.zoning.overlays.some(o => o.code === 'TIF')).toBe(true);
-    // The activity band carries 311 requests and crime incidents; permits have no geometry.
+    // The activity band carries 311 requests, crime incidents, and permits
+    // (via the trade collections' -joined parquet siblings). None of the
+    // three is unavailable here -- the briefing fetched all of them.
     expect(model.activity.calls311.total).toBe(71);
+    expect(model.activity.calls311.unavailable).toBe(false);
     expect(model.activity.police.total).toBe(86);
+    expect(model.activity.police.unavailable).toBe(false);
+    expect(model.activity.permits.total).toBe(14);
+    expect(model.activity.permits.unavailable).toBe(false);
+    expect(model.activity.permits.totalDetail).toBe('most recent: electrical 2025');
     const expectedSite = `${String(homeConfig.siteUrl).replace(/\/+$/, '')}/`;
     expect(model.shareUrl).toContain(`${expectedSite}#/?at=38.6270,-90.1994`);
     expect(model.shareUrl).not.toContain('github.com');
     expect(BRAND.footer).toContain('314maps');
     expect(BRAND.footer).toContain('Taylor Geospatial');
     expect(BRAND.footer).not.toContain('github.com');
+  });
+
+  it('marks a failed Activity fetch as unavailable, never a false zero', () => {
+    // This is the exact shape lookupCityInsights/lookupLocation leave behind
+    // when a section's fetch rejects post-retry inside the city: the key is
+    // present and null, not merely absent. A PDF built from this must say
+    // "Data unavailable at export time", not print 0.
+    const model = buildReportModel({
+      location: { label: '4100 Delmar', subtitle: 'St. Louis, MO 63108', lat: 38.6361, lon: -90.2412 },
+      briefing: { ...SAMPLE_BRIEFING, nearby311: null, recentCrime: null, permits: null },
+      templateId: 'overview'
+    });
+    expect(model.activity.calls311.unavailable).toBe(true);
+    expect(model.activity.calls311.total).toBe(0);
+    expect(model.activity.police.unavailable).toBe(true);
+    expect(model.activity.permits.unavailable).toBe(true);
+    // A failed fetch must not read the same as a confirmed-quiet corridor.
+    expect(model.activity.hasAny).toBe(false);
   });
 
   it('handles coverage outside the city limits cleanly', () => {

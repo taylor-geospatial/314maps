@@ -291,14 +291,23 @@ export async function queryPermits(lon, lat, { layerById, signal = null, now = n
   const box = degBox(lon, lat, BLOCK_RADIUS_M);
   const thisYear = now.getFullYear();
 
+  const layers = PERMIT_LAYERS.map(([id, , rel]) => resolveJoinedLayer(layerById, DEFAULT_BASE, id, rel));
   const settled = await Promise.allSettled(
-    PERMIT_LAYERS.map(([id, , rel]) => {
-      const layer = resolveJoinedLayer(layerById, DEFAULT_BASE, id, rel);
-      return layer
-        ? queryParquetBBox(layer.url, undefined, box, ['PERMIT_YEAR', 'bbox'], { signal })
-        : Promise.resolve({ rows: [] });
-    })
+    layers.map(layer => (layer
+      ? queryParquetBBox(layer.url, undefined, box, ['PERMIT_YEAR', 'bbox'], { signal })
+      : Promise.resolve({ rows: [] })))
   );
+
+  // Every trade layer that actually exists in the index failed to fetch (a
+  // network blip, not "no permits here" -- a layer missing from the index
+  // resolves to `Promise.resolve({ rows: [] })` above and is never counted as
+  // an attempt). Say so rather than returning a confident zero: this is the
+  // export silent-zero bug for Building Permits.
+  const attempted = layers.filter(Boolean).length;
+  const failed = settled.filter((r, i) => layers[i] && r.status === 'rejected').length;
+  if (attempted > 0 && failed === attempted) {
+    return null;
+  }
 
   let latestYear = null;
   for (let i = 0; i < settled.length; i++) {

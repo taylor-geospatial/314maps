@@ -299,6 +299,65 @@ describe('Data fidelity & performance regression suite', () => {
     });
   });
 
+  describe('Export silent-zeros guard: Building Permits wiring & unavailable-section labeling', () => {
+    // 4100 Delmar-shaped fixture: a busy corridor where the Activity fetch for
+    // Crime Incidents failed (net::ERR_ABORTED, after the one retry saNeighborhood3d.js
+    // now attempts). The export must show a real nonzero 311/permits count and must
+    // label Crime Incidents "unavailable", never a confident zero.
+    const overviewModel = buildReportModel({
+      location: { label: '4100 Delmar', lat: 38.6361, lon: -90.2412 },
+      briefing: {
+        coverage: 'city',
+        municipality: 'City of St. Louis',
+        zip: '63108',
+        neighborhoods: [{ name: 'Central West End', type: 'Neighborhood' }],
+        zoning: { base: 'I', zoning: 'I' },
+        nearby311: {
+          total: 42,
+          open: 9,
+          radiusM: 150,
+          windowMonths: 12,
+          items: [{ label: 'Graffiti on public property', n: 15 }],
+          other: 27
+        },
+        permits: { count: 8, radiusM: 150, fromYear: 2024, toYear: 2025, recentKind: 'electrical', recentYear: 2025 },
+        // The fetch for this section failed (post-retry) -- null, not a count.
+        recentCrime: null
+      },
+      templateId: 'overview'
+    });
+
+    it('builds a model where a real count and an unavailable section coexist correctly', () => {
+      expect(overviewModel.activity.calls311.total).toBe(42);
+      expect(overviewModel.activity.calls311.unavailable).toBe(false);
+      expect(overviewModel.activity.permits.total).toBe(8);
+      expect(overviewModel.activity.permits.unavailable).toBe(false);
+      expect(overviewModel.activity.police.unavailable).toBe(true);
+      expect(overviewModel.activity.police.total).toBe(0);
+    });
+
+    it('PPTX text shows the real 311 and permits counts and labels crime data unavailable, never 0', async () => {
+      const pptxBlob = await buildPptxBlob(overviewModel, { snapshot3d: null, contextMap: null });
+      const JSZip = (await import('jszip')).default;
+      const zip = await JSZip.loadAsync(await pptxBlob.arrayBuffer());
+      let allSlideXml = '';
+      for (const name of Object.keys(zip.files)) {
+        if (name.startsWith('ppt/slides/slide') && name.endsWith('.xml')) {
+          allSlideXml += await zip.files[name].async('string');
+        }
+      }
+      expect(allSlideXml).toContain('42');
+      expect(allSlideXml).toContain('8');
+      expect(allSlideXml).toContain('Building Permits');
+      expect(allSlideXml).toContain('Data unavailable at export time');
+    });
+
+    it('PDF renders without error for the same mixed real/unavailable activity data', async () => {
+      const pdfBlob = await buildPdfBlob(overviewModel, { snapshot3d: null, contextMap: null });
+      expect(pdfBlob.size).toBeGreaterThan(2000);
+    });
+  });
+
   describe('P0-1: Tainted canvas recovery allocates a fresh canvas', () => {
     it('recovers from SecurityError on canvas.toDataURL using a fresh clean canvas', async () => {
       const canvases = [];

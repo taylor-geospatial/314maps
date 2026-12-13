@@ -51,15 +51,17 @@
           <button
             type="button"
             class="sa-snap-btn sa-snap-export"
-            :class="{ 'is-open': exportMenuOpen, 'is-busy': Boolean(exportingFormat) }"
+            :class="{ 'is-open': exportMenuOpen, 'is-busy': Boolean(exportingFormat) || !exportReady }"
             :aria-expanded="exportMenuOpen ? 'true' : 'false'"
             aria-haspopup="dialog"
-            :disabled="Boolean(exportingFormat)"
+            :disabled="Boolean(exportingFormat) || !exportReady"
+            :title="!exportReady ? 'Preparing data…' : ''"
+            :aria-label="!exportReady ? 'Preparing data, export not ready yet' : 'Export'"
             @click="toggleExportMenu"
           >
-            <span v-if="exportingFormat" class="sa-export-spinner" aria-hidden="true" />
+            <span v-if="exportingFormat || !exportReady" class="sa-export-spinner" aria-hidden="true" />
             <BIconDownload v-else class="sa-snap-btn-icon" aria-hidden="true" />
-            <span>{{ exportingFormat ? 'Exporting…' : 'Export' }}</span>
+            <span>{{ exportingFormat ? 'Exporting…' : (!exportReady ? 'Preparing data…' : 'Export') }}</span>
             <BIconChevronDown class="sa-export-caret" :class="{ 'is-open': exportMenuOpen }" aria-hidden="true" />
           </button>
 
@@ -269,6 +271,12 @@
           @highlight="onBarHover"
           @pin-highlight="onBarPin"
         />
+        <!-- The fetch itself failed post-settle (net::ERR_ABORTED, after the
+             one retry saNeighborhood3d.js attempts) -- distinct from a
+             confirmed-quiet corridor, which simply has no card to show. -->
+        <p v-else-if="policeUnavailable" class="sa-activity-unavailable" role="status">
+          {{ $t('sa.home.location.activityUnavailable', { title: 'Crime incidents' }) }}
+        </p>
         <SaCategoryBars
           v-if="calls311Bars"
           title="311 requests"
@@ -284,6 +292,9 @@
           @highlight="onBarHover"
           @pin-highlight="onBarPin"
         />
+        <p v-else-if="calls311Unavailable" class="sa-activity-unavailable" role="status">
+          {{ $t('sa.home.location.activityUnavailable', { title: '311 requests' }) }}
+        </p>
       </div>
     </div>
 
@@ -1075,11 +1086,32 @@ export default defineComponent({
     hasAnyActivity() {
       return Boolean(this.policeBars || this.calls311Bars);
     },
+    // `loading` only ever goes false once lookupLocation's whole stage-2 wave
+    // has settled (success or per-section failure -- see saDuckdb.js's
+    // Promise.allSettled), so a raw briefing field that is still null at that
+    // point was attempted and failed, never merely "not fetched yet". That is
+    // the one signal that distinguishes "couldn't load this" from "checked,
+    // nothing here" (briefing.recentCrime / nearby311 are confident objects,
+    // even a `{ total: 0 }` one, the moment the query itself succeeds).
+    policeUnavailable() {
+      return !this.loading && !this.isSuburbanCoverage && Boolean(this.briefing) && !this.briefing.recentCrime;
+    },
+    calls311Unavailable() {
+      return !this.loading && !this.isSuburbanCoverage && Boolean(this.briefing) && !this.briefing.nearby311;
+    },
     showActivitySkeleton() {
       return this.loading && !this.hasAnyActivity && !this.isSuburbanCoverage;
     },
     showActivityBand() {
-      return this.showActivitySkeleton || this.hasAnyActivity || this.isSuburbanCoverage;
+      return this.showActivitySkeleton || this.hasAnyActivity || this.isSuburbanCoverage
+        || this.policeUnavailable || this.calls311Unavailable;
+    },
+    // Export readiness: gate the button on the same settle signal, so a click
+    // fired before the Activity fetches land can never snapshot a still-null
+    // section as a confident zero. `exportingFormat` (actively building a
+    // file) disables the button too, independently of this.
+    exportReady() {
+      return !this.loading;
     }
   },
   watch: {
@@ -1183,6 +1215,12 @@ export default defineComponent({
       }
     },
     toggleExportMenu() {
+      // Belt-and-suspenders: the button is already disabled+spinner while
+      // !exportReady, but a click that lands mid-toggle (or a synthetic
+      // click from a test) must not open the menu on an unsettled briefing.
+      if (!this.exportReady) {
+        return;
+      }
       if (this.exportMenuOpen) {
         this.closeExportMenu();
       }
@@ -1230,7 +1268,7 @@ export default defineComponent({
       }
     },
     async runExport(format) {
-      if (this.exportingFormat) {
+      if (this.exportingFormat || !this.exportReady) {
         return;
       }
       this.exportingFormat = format;
@@ -1773,6 +1811,17 @@ export default defineComponent({
   margin: 0 0 0.6rem;
   color: $sa-muted;
   font-size: 0.85rem;
+}
+
+// A failed fetch, not a quiet corridor: deliberately plainer than the live
+// chart it replaces, but still a sentence, not a blank space where a card
+// used to be.
+.sa-activity-unavailable {
+  margin: 0;
+  padding: 0.75rem 0;
+  color: $sa-muted;
+  font-size: 0.85rem;
+  font-style: italic;
 }
 
 .sa-activity-grid {

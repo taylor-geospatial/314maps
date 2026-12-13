@@ -208,10 +208,22 @@ function formatCoords(lat, lon) {
   return `${lat.toFixed(4)}° N, ${Math.abs(lon).toFixed(4)}° W`;
 }
 
+// `raw === null` and `raw.total === 0` must never render the same way: null
+// means the fetch for this section never landed (failed, aborted, or the
+// network blip net::ERR_ABORTED that motivated this guard), while total: 0
+// means the query ran and genuinely found nothing. Collapsing them was the
+// export silent-zeros bug -- a real PDF for a busy corridor printed
+// 311/permits/police = 0 because the Activity panel's fetch had been
+// aborted, not because the corridor was quiet. Every caller of this (and of
+// formatPermitsBlock below) must check `.unavailable` before trusting
+// `.total`, and every renderer must print "Data unavailable at export time"
+// rather than a bar chart reading zero.
 function formatActivityBlock(raw, fallbackWindow, includeValuation = false) {
-  if (!raw || !raw.total) return null;
+  if (!raw) {
+    return { unavailable: true, total: 0, windowLabel: fallbackWindow, valuationLabel: '', items: [], other: 0 };
+  }
   const windowLabel = raw.windowLabel
-    || (raw.windowMonths ? `last ${raw.windowMonths} months${raw.radiusM ? ` · ${raw.radiusM} m` : ''}` : fallbackWindow);
+    || (raw.windowMonths ? `last ${raw.windowMonths} months${raw.radiusM ? ` · ${formatDistance(raw.radiusM)}` : ''}` : fallbackWindow);
   const items = (raw.items || [])
     .filter(it => it && it.n > 0)
     .slice(0, 4)
@@ -224,11 +236,33 @@ function formatActivityBlock(raw, fallbackWindow, includeValuation = false) {
     ? `${formatCurrency(Number(raw.valuation), true)} valuation`
     : '';
   return {
-    total: Number(raw.total),
+    unavailable: false,
+    total: Number(raw.total) || 0,
     windowLabel,
     valuationLabel,
     items,
     other
+  };
+}
+
+// Building permits carry a single count + "most recent" detail, never a
+// category breakdown, so they get their own (much smaller) formatter rather
+// than being forced into formatActivityBlock's items/other shape.
+function formatPermitsBlock(raw, fallbackWindow) {
+  if (!raw) {
+    return { unavailable: true, total: 0, windowLabel: fallbackWindow, totalDetail: '', items: [], other: 0 };
+  }
+  const windowLabel = raw.fromYear && raw.toYear
+    ? `${raw.fromYear}–${raw.toYear} · ${formatDistance(raw.radiusM)}`
+    : fallbackWindow;
+  const totalDetail = raw.recentKind && raw.recentYear ? `most recent: ${raw.recentKind} ${raw.recentYear}` : '';
+  return {
+    unavailable: false,
+    total: Number(raw.count) || 0,
+    windowLabel,
+    totalDetail,
+    items: [],
+    other: 0
   };
 }
 
@@ -406,8 +440,9 @@ export function buildReportModel({
         overlays: []
       };
 
-  const calls311 = formatActivityBlock(b.nearby311, 'last 12 months · 150 m', false);
-  const police = formatActivityBlock(b.recentCrime, 'last 12 months · 150 m', false);
+  const calls311 = formatActivityBlock(b.nearby311, `last 12 months · ${formatDistance(150)}`, false);
+  const police = formatActivityBlock(b.recentCrime, `last 12 months · ${formatDistance(150)}`, false);
+  const permits = formatPermitsBlock(b.permits, `last 2 years · ${formatDistance(150)}`);
   const coverage = nb3dReady?.coverage || b.coverage;
   const isSuburban = coverage === 'suburban' || coverage === 'municipal';
   const subRaw = location?.subtitle || '';
@@ -454,7 +489,11 @@ export function buildReportModel({
       suburbanCity,
       calls311,
       police,
-      hasAny: Boolean(calls311 || police)
+      permits,
+      // Object truthiness is no longer meaningful: formatActivityBlock /
+      // formatPermitsBlock always return an object now (unavailable or not).
+      // "Is there anything to show" means a confirmed nonzero count.
+      hasAny: calls311.total > 0 || police.total > 0 || permits.total > 0
     },
     extras: extras || {},
     sources: buildSourcesList(template.id, entries)

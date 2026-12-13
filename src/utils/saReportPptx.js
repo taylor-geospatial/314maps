@@ -295,7 +295,8 @@ function addHorizontalBarBlock(slide, pptx, {
   w,
   h,
   accentColor = BRAND.teal,
-  emptyNote = 'No records in this window.'
+  emptyNote = 'No records in this window.',
+  unavailable = false
 }) {
   addCard(slide, pptx, x, y, w, h);
 
@@ -312,6 +313,24 @@ function addHorizontalBarBlock(slide, pptx, {
     color: hex(BRAND.ink),
     margin: 0
   });
+
+  // Same guard as the PDF renderer: a failed/aborted fetch must read as
+  // unavailable, never as a bar chart reading zero.
+  if (unavailable) {
+    slide.addText('Data unavailable at export time -- try exporting again.', {
+      x: x + pad,
+      y: y + 0.42,
+      w: innerW,
+      h: 0.6,
+      fontFace: FONT_BODY,
+      fontSize: 9.5,
+      italic: true,
+      color: hex(BRAND.muted),
+      margin: 0
+    });
+    return;
+  }
+
   if (windowLabel) {
     slide.addText(windowLabel, {
       x: x + pad,
@@ -362,6 +381,11 @@ function addHorizontalBarBlock(slide, pptx, {
   }
 
   if (rows.length === 0) {
+    // A nonzero total with no category breakdown (Building Permits) is not
+    // "empty" -- only the renderer's zero-total case should print the note.
+    if (Number.isFinite(total) && total > 0) {
+      return;
+    }
     slide.addText(emptyNote, {
       x: x + pad,
       y: y + 1.22,
@@ -1586,7 +1610,8 @@ function buildSlide3Detail(pptx, model) {
       accentColor: BRAND.clay,
       emptyNote: model.activity.isSuburban
         ? `SLMPD records stop at the city line (${model.activity.suburbanCity}).`
-        : `No SLMPD incidents recorded within ${formatDistance(150)}.`
+        : `No SLMPD incidents recorded within ${formatDistance(150)}.`,
+      unavailable: Boolean(model.activity.police?.unavailable)
     });
 
     const off = ex.crimeOffenses;
@@ -1912,38 +1937,22 @@ function buildSlide4ActivityAndSources(pptx, model) {
     );
   }
   else {
-    const gap = 0.22;
-    // Two activity cards: the city's permit tables carry no geometry (they join by
-    // parcel handle), so a radius permits chart is not possible here.
-    const colW = (fullW - gap) / 2;
+    const gap = 0.2;
+    // Three activity cards, matching the PDF renderer: each of the four trade-permit
+    // collections also publishes a `-joined` parquet carrying the parcel polygon, so
+    // a radius Building Permits card is possible after all (see AGENTS.md).
+    const colW = (fullW - gap * 2) / 3;
+    const windowFallback = `last 12 months · ${formatDistance(150)}`;
     const blocks = model.templateId === 'real-estate'
       ? [
-          {
-            title: 'Crime Incidents',
-            data: model.activity.police,
-            fallbackWindow: 'last 12 months · 150 m',
-            accent: BRAND.clay
-          },
-          {
-            title: '311 Service Requests',
-            data: model.activity.calls311,
-            fallbackWindow: 'last 12 months · 150 m',
-            accent: BRAND.teal
-          }
+          { title: 'Building Permits', data: model.activity.permits, fallbackWindow: `last 2 years · ${formatDistance(150)}`, accent: BRAND.clay },
+          { title: '311 Service Requests', data: model.activity.calls311, fallbackWindow: windowFallback, accent: BRAND.teal },
+          { title: 'Crime Incidents', data: model.activity.police, fallbackWindow: windowFallback, accent: '#5A7D68' }
         ]
       : [
-          {
-            title: '311 Service Requests',
-            data: model.activity.calls311,
-            fallbackWindow: 'last 12 months · 150 m',
-            accent: BRAND.teal
-          },
-          {
-            title: 'Crime Incidents',
-            data: model.activity.police,
-            fallbackWindow: 'last 12 months · 150 m',
-            accent: BRAND.clay
-          }
+          { title: '311 Service Requests', data: model.activity.calls311, fallbackWindow: windowFallback, accent: BRAND.teal },
+          { title: 'Building Permits', data: model.activity.permits, fallbackWindow: `last 2 years · ${formatDistance(150)}`, accent: BRAND.clay },
+          { title: 'Crime Incidents', data: model.activity.police, fallbackWindow: windowFallback, accent: '#5A7D68' }
         ];
 
     blocks.forEach((blk, idx) => {
@@ -1951,7 +1960,7 @@ function buildSlide4ActivityAndSources(pptx, model) {
         title: blk.title,
         windowLabel: blk.data?.windowLabel || blk.fallbackWindow,
         total: blk.data?.total || 0,
-        totalDetail: blk.data?.valuationLabel || '',
+        totalDetail: blk.data?.totalDetail || blk.data?.valuationLabel || '',
         items: blk.data?.items || [],
         other: blk.data?.other || 0,
         x: MARGIN_X + idx * (colW + gap),
@@ -1959,7 +1968,8 @@ function buildSlide4ActivityAndSources(pptx, model) {
         w: colW,
         h: mainH,
         accentColor: blk.accent,
-        emptyNote: 'No activity recorded within 150 m.'
+        emptyNote: `No activity recorded within ${formatDistance(150)}.`,
+        unavailable: Boolean(blk.data?.unavailable)
       });
     });
   }

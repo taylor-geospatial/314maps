@@ -262,7 +262,8 @@ function drawBarColumn(doc, {
   w,
   h,
   accent = BRAND.teal,
-  emptyNote = 'No records in this window.'
+  emptyNote = 'No records in this window.',
+  unavailable = false
 }) {
   drawCard(doc, x, y, w, h);
   const pad = 10;
@@ -272,6 +273,18 @@ function drawBarColumn(doc, {
   doc.setFontSize(9);
   setText(doc, BRAND.ink);
   doc.text(safe(title, 30), x + pad, y + 16);
+
+  // A fetch that failed (or was still retrying when the export snapshot was
+  // taken) must never fall through to the "0 / No records" rendering below --
+  // that is the exact silent-zeros bug this guard exists to prevent.
+  if (unavailable) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8.4);
+    setText(doc, BRAND.muted);
+    const lines = doc.splitTextToSize(safe('Data unavailable at export time -- try exporting again.'), innerW);
+    doc.text(lines, x + pad, y + 44);
+    return;
+  }
 
   if (windowLabel) {
     doc.setFont('helvetica', 'normal');
@@ -301,7 +314,13 @@ function drawBarColumn(doc, {
     rows.push({ label: 'Everything else', n: other, isOther: true });
   }
 
+  // A nonzero total with no item breakdown (Building Permits: one count, no
+  // category chart) is not "empty" -- only print the empty note when the
+  // total itself is zero too.
   if (rows.length === 0) {
+    if (Number.isFinite(total) && total > 0) {
+      return;
+    }
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(8);
     setText(doc, BRAND.muted);
@@ -1168,21 +1187,21 @@ function renderPage2(doc, model) {
     const cw = (CONTENT_W - gap * 2) / 3;
     const blocks = model.templateId === 'real-estate'
       ? [
-          { title: 'Building Permits', data: model.activity.permits, fallback: 'last 12 months · 1/4 mi', accent: BRAND.clay },
+          { title: 'Building Permits', data: model.activity.permits, fallback: 'last 2 years · 1/4 mi', accent: BRAND.clay },
           { title: '311 Service Requests', data: model.activity.calls311, fallback: 'last 12 months · 1/4 mi', accent: BRAND.teal },
-          { title: '7-Day Police Calls', data: model.activity.police, fallback: 'last 7 days · 1/4 mi', accent: '#5A7D68' }
+          { title: 'Crime Incidents', data: model.activity.police, fallback: 'last 12 months · 1/4 mi', accent: '#5A7D68' }
         ]
       : [
           { title: '311 Service Requests', data: model.activity.calls311, fallback: 'last 12 months · 1/4 mi', accent: BRAND.teal },
-          { title: 'Building Permits', data: model.activity.permits, fallback: 'last 12 months · 1/4 mi', accent: BRAND.clay },
-          { title: '7-Day Police Calls', data: model.activity.police, fallback: 'last 7 days · 1/4 mi', accent: '#5A7D68' }
+          { title: 'Building Permits', data: model.activity.permits, fallback: 'last 2 years · 1/4 mi', accent: BRAND.clay },
+          { title: 'Crime Incidents', data: model.activity.police, fallback: 'last 12 months · 1/4 mi', accent: '#5A7D68' }
         ];
     blocks.forEach((blk, idx) => {
       drawBarColumn(doc, {
         title: blk.title,
         windowLabel: blk.data?.windowLabel || blk.fallback,
         total: blk.data?.total || 0,
-        totalDetail: blk.data?.valuationLabel || '',
+        totalDetail: blk.data?.totalDetail || blk.data?.valuationLabel || '',
         items: blk.data?.items || [],
         other: blk.data?.other || 0,
         x: MX + idx * (cw + gap),
@@ -1190,7 +1209,8 @@ function renderPage2(doc, model) {
         w: cw,
         h: actH,
         accent: blk.accent,
-        emptyNote: 'No activity recorded within 1/4 mile.'
+        emptyNote: 'No activity recorded within 1/4 mile.',
+        unavailable: Boolean(blk.data?.unavailable)
       });
     });
   }

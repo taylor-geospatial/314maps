@@ -139,6 +139,7 @@
         "filterNotice": "Showing datasets relevant to {place}",
         "error": "Could not load live neighborhood details right now. Datasets covering this area are still filtered below.",
         "activityLoading": "Loading nearby crime & 311 activity…",
+        "activityUnavailable": "{title}: couldn't load this just now. Refresh the page to try again.",
         "bands": {
           "land": "Property & housing conditions",
           "civic": "Community & civic",
