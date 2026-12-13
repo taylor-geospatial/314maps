@@ -8,6 +8,60 @@
 const MAX_CACHED_ROW_GROUPS = 24;
 const DEFAULT_COLUMNS = ['name', 'name_norm', 'level', 'feature_id', 'bbox', 'parent_name', 'class'];
 
+// ---------------------------------------------------------------------------
+// Deployment configuration.
+//
+// Everything region-specific or tunable about matching lives in this one block,
+// as plain frozen constants, and every matching rule below is a small pure
+// function that takes its inputs explicitly. That is deliberate: the same engine
+// is being upstreamed to `@cngeo/geocoder-core`, where these values arrive from
+// the gazetteer spec's own config rather than from source. Keep new knobs here
+// (not inline in the orchestration) so the port stays a mechanical lift.
+// ---------------------------------------------------------------------------
+
+/**
+ * Row-group budget for the miss-retry paths (range interpolation, directional
+ * retry, suffix relaxation). A retry must stay a bounded extra probe, never a
+ * scan of the index: each path binary-searches row-group statistics exactly as
+ * the primary path does and may read at most this many *uncached* groups.
+ */
+export const FALLBACK_ROW_GROUP_BUDGET = 8;
+
+/**
+ * Row groups a single range-interpolation probe may claim from that budget, and
+ * how many it reads at a time. The probe reads a pair, scans it, and stops as
+ * soon as a block matches -- so the common case (the block sits in the group
+ * next to the queried number) costs one read, and only a far-below block pays
+ * for the rest.
+ */
+export const RANGE_PROBE_MAX_GROUPS = 6;
+export const RANGE_PROBE_CHUNK = 2;
+
+/**
+ * How far below the queried number a block's low may start. The published city
+ * ranges have a median width of 2 and a 99th percentile of 78, and a few cross
+ * their hundred-block ("4191-4213"), so the probe considers lows down to
+ * N - RANGE_LOW_SPAN. Widening this costs only row-group statistics comparisons,
+ * never extra I/O: the probe still reads at most RANGE_PROBE_MAX_GROUPS groups.
+ */
+export const RANGE_LOW_SPAN = 150;
+
+/** Rows a bounded in-group window scan may visit (one 4,096-row group). */
+export const RANGE_SCAN_CAP = 4096;
+
+/**
+ * Match classes, weakest last. Hits carry `match` + `confidence` so callers can
+ * tell an exact row from an interpolated point or a did-you-mean suggestion.
+ * Only `exact` is produced when the primary prefix search finds anything.
+ */
+export const MATCH_CONFIDENCE = Object.freeze({
+  exact: 1,
+  range: 0.72,
+  rangeOffParity: 0.45,
+  directional: 0.6,
+  suffix: 0.4
+});
+
 const USPS_ABBREV = Object.freeze({
   alley: 'aly',
   avenue: 'ave',
@@ -183,6 +237,174 @@ export function findMatchingRowGroups(rowGroups, prefix, maxGroups = 2) {
   return matched;
 }
 
+const RANGE_ROW_RE = /^(\d+)-(\d+)\s+(.+)$/;
+const LEADING_NUMBER_RE = /^(\d+)\s+(.+)$/;
+
+/**
+ * Split "3835 park ave" into its house number and street part.
+ * Returns null for queries that do not lead with a number.
+ */
+export function splitLeadingNumber(normQuery) {
+  const m = LEADING_NUMBER_RE.exec(normQuery || '');
+  if (!m) {
+    return null;
+  }
+  const number = Number(m[1]);
+  if (!Number.isFinite(number)) {
+    return null;
+  }
+  return { number, digits: m[1], streetPart: m[2] };
+}
+
+/**
+ * Parse a gazetteer range row's `name_norm` ("3801-3869 park ave st louis mo
+ * 63110") into its block bounds plus the street remainder. A handful of rows
+ * are published high-first, so the bounds are normalized low <= high.
+ */
+export function parseRangeRow(nameNorm) {
+  const m = RANGE_ROW_RE.exec(nameNorm || '');
+  if (!m) {
+    return null;
+  }
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {
+    return null;
+  }
+  return { low: Math.min(a, b), high: Math.max(a, b), rest: m[3] };
+}
+
+/** Is `number` inside this block's address range? */
+export function rangeContains(range, number) {
+  return Boolean(range) && Number.isFinite(number) && number >= range.low && number <= range.high;
+}
+
+/**
+ * City address ranges are same-parity blocks: 16,454 of the 16,476 published
+ * city range rows carry a low and high of the same parity (odd side / even side
+ * of the street), and every mid-range probe in the geocoder audit shares its
+ * block's parity. So parity is real signal — but not a hard gate: a block whose
+ * own bounds are mixed parity carries no signal at all, and a parity-crossing
+ * number that still falls inside the range is accepted at lower confidence
+ * rather than dropped.
+ */
+export function rangeParityMatch(range, number) {
+  if (!range) {
+    return false;
+  }
+  if (range.low % 2 !== range.high % 2) {
+    return true;
+  }
+  return number % 2 === range.low % 2;
+}
+
+/**
+ * Does a range row's street remainder answer the queried street part?
+ * Accepts either side being the longer string (the query may or may not carry
+ * the city/ZIP tail the row does) and, failing that, a same-first-token
+ * token-subset match.
+ */
+export function streetPartMatches(rest, streetPart) {
+  if (!rest || !streetPart) {
+    return false;
+  }
+  if (rest.startsWith(streetPart) || streetPart.startsWith(rest)) {
+    return true;
+  }
+  const tokens = streetPart.split(' ').filter(Boolean);
+  if (tokens.length === 0 || (!rest.startsWith(`${tokens[0]} `) && rest !== tokens[0])) {
+    return false;
+  }
+  return tokens.every(t => rest.includes(t));
+}
+
+/**
+ * The index positions to probe for the block that contains `digits`.
+ *
+ * A range row sorts under its own low ("3801-3869 park ave"), not under the
+ * number the visitor typed, and "<low>-" sorts immediately after the exact rows
+ * for that same low. So the probe walks candidate lows downward from the
+ * queried number and asks the row-group statistics where each would sit;
+ * nearest-below first, because that is where the block almost always is.
+ * Numeric order and byte order diverge across digit lengths ("123-145" sorts
+ * among the 1230s), which is exactly why this probes per candidate low instead
+ * of taking one lexicographic window.
+ */
+export function rangeProbePrefixes(digits, span = RANGE_LOW_SPAN) {
+  const number = Number(digits);
+  if (!Number.isFinite(number) || number < 1) {
+    return [];
+  }
+  const floor = Math.max(1, number - span);
+  const out = [];
+  for (let low = number; low >= floor; low--) {
+    out.push(`${low}-`);
+  }
+  return out;
+}
+
+/**
+ * Row groups to read for a range probe: the distinct groups holding the
+ * probe positions, nearest-below first, capped at `maxGroups`.
+ */
+export function findRangeProbeGroups(rowGroups, digits, maxGroups = RANGE_PROBE_MAX_GROUPS, span = RANGE_LOW_SPAN) {
+  const seen = new Set();
+  const out = [];
+  for (const prefix of rangeProbePrefixes(digits, span)) {
+    for (const rg of findMatchingRowGroups(rowGroups, prefix, 1)) {
+      if (seen.has(rg.index)) {
+        continue;
+      }
+      seen.add(rg.index);
+      out.push(rg);
+      if (out.length >= maxGroups) {
+        return out;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Scan one decoded row group for range rows that contain `number` on a matching
+ * street. Returns candidates best-first: parity matches before parity
+ * crossings, then the tightest block.
+ */
+export function scanRangeRows(rows, { number, streetParts, scanCap = RANGE_SCAN_CAP }) {
+  const parts = (streetParts || []).filter(Boolean);
+  if (!Array.isArray(rows) || rows.length === 0 || parts.length === 0) {
+    return [];
+  }
+
+  const out = [];
+  const cap = Math.min(rows.length, scanCap);
+  for (let i = 0; i < cap; i++) {
+    const row = rows[i];
+    const range = parseRangeRow(row.name_norm || '');
+    if (!range || !rangeContains(range, number)) {
+      continue;
+    }
+    if (!parts.some(part => streetPartMatches(range.rest, part))) {
+      continue;
+    }
+    out.push({ row, range, parityMatch: rangeParityMatch(range, number) });
+  }
+
+  out.sort((a, b) => (Number(b.parityMatch) - Number(a.parityMatch))
+    || ((a.range.high - a.range.low) - (b.range.high - b.range.low)));
+  return out;
+}
+
+/** "3801-3869 Park Ave, St. Louis, MO 63110" + 3835 -> "3835 Park Ave, St. Louis, MO 63110". */
+export function buildRangeLabel(name, digits) {
+  return String(name || '').replace(RANGE_ROW_RE, (_all, _low, _high, rest) => `${digits} ${rest}`);
+}
+
+/** The honest subtitle for an interpolated point: which block it came from. */
+export function buildRangeNote(range) {
+  return `within the ${range.low}-${range.high} block`;
+}
+
 const UNIT_RE = /\b(unit|apt|suite|ste|bldg|lot|trlr|spc|rm|#)\b/i;
 const ZIP_RE = /\b(78\d{3})\b/;
 
@@ -299,7 +521,35 @@ function formatGazetteerHit(row, kindLabelFn) {
     lat,
     bbox: [xmin, ymin, xmax, ymax],
     postal: extractZip(label) || extractZip(subtitle),
+    match: 'exact',
+    confidence: MATCH_CONFIDENCE.exact,
     source: 'gazetteer'
+  };
+}
+
+/**
+ * Turn one scanned range row into a hit for the number that was actually typed:
+ * the block's centroid, labelled with the queried number and subtitled with the
+ * block it was interpolated from.
+ */
+export function buildRangeHit(candidate, digits, kindLabelFn) {
+  const formatted = formatGazetteerHit(candidate.row, kindLabelFn);
+  if (!formatted) {
+    return null;
+  }
+  const kind = 'address';
+  return {
+    ...formatted,
+    kind,
+    kindLabel: kindLabelFn ? kindLabelFn(kind) : kind,
+    label: buildRangeLabel(candidate.row.name, digits),
+    subtitle: buildRangeNote(candidate.range),
+    match: 'interpolated',
+    confidence: candidate.parityMatch ? MATCH_CONFIDENCE.range : MATCH_CONFIDENCE.rangeOffParity,
+    approximate: true,
+    rangeLow: candidate.range.low,
+    rangeHigh: candidate.range.high,
+    parityMatch: candidate.parityMatch
   };
 }
 
@@ -464,37 +714,39 @@ async function readRowGroupCached(state, rg) {
   return promise;
 }
 
-export async function queryGazetteer(
-  query,
-  {
-    collectionUrl,
-    limit = 5,
-    signal = undefined,
-    boundsCheck = null,
-    kindLabelFn = null
-  } = {}
-) {
+function throwIfAborted(signal) {
   if (signal?.aborted) {
     throw new DOMException('Aborted', 'AbortError');
   }
-  const rawNorm = normalizeGazetteerQuery(query);
-  if (rawNorm.length < 2 || !collectionUrl) {
+}
+
+/**
+ * Read row groups under a budget. Groups already in the LRU are free; uncached
+ * ones are charged, so a retry path can never turn into an unbounded fetch.
+ */
+async function readGroupsBudgeted(state, rgs, budget, signal) {
+  const take = [];
+  for (const rg of rgs) {
+    const cached = state.rgCache.has(rg.index);
+    if (!cached && budget.groups <= 0) {
+      break;
+    }
+    if (!cached) {
+      budget.groups -= 1;
+    }
+    take.push(rg);
+  }
+  if (take.length === 0) {
     return [];
   }
+  const batches = await Promise.all(take.map(rg => readRowGroupCached(state, rg)));
+  throwIfAborted(signal);
+  return batches;
+}
 
-  const ready = await warmGazetteer(collectionUrl);
-  if (signal?.aborted) {
-    throw new DOMException('Aborted', 'AbortError');
-  }
-  if (!ready) {
-    return [];
-  }
-
-  const state = getState(collectionUrl);
-  const variants = expandAddressVariants(rawNorm);
-  const startsWithNumber = /^\d+\b/.test(rawNorm);
+/** The primary path: prefix search over the sorted index for each variant. */
+async function collectPrefixCandidates(state, ready, variants, limit, signal) {
   const candidateRows = [];
-
   for (const variant of variants) {
     const tokens = variant.split(' ').filter(Boolean);
     const prefixAttempts = [variant];
@@ -508,12 +760,9 @@ export async function queryGazetteer(
         continue;
       }
       const batches = await Promise.all(rgs.map(rg => readRowGroupCached(state, rg)));
-      if (signal?.aborted) {
-        throw new DOMException('Aborted', 'AbortError');
-      }
+      throwIfAborted(signal);
       for (const rows of batches) {
-        const matched = searchSortedRows(rows, prefix, tokens, limit);
-        for (const r of matched) {
+        for (const r of searchSortedRows(rows, prefix, tokens, limit)) {
           candidateRows.push(r);
         }
       }
@@ -525,11 +774,11 @@ export async function queryGazetteer(
       break;
     }
   }
+  return candidateRows;
+}
 
-  if (candidateRows.length === 0) {
-    return [];
-  }
-
+/** Score, bounds-filter, sort and de-duplicate formatted hits. */
+function rankHits(candidateRows, { variants, startsWithNumber, boundsCheck, kindLabelFn, limit }) {
   const scored = [];
   for (const row of candidateRows) {
     const formatted = formatGazetteerHit(row, kindLabelFn);
@@ -546,10 +795,13 @@ export async function queryGazetteer(
   }
 
   scored.sort((a, b) => (b.score - a.score) || a.item.label.localeCompare(b.item.label, 'en'));
+  return dedupeHits(scored.map(s => s.item), limit);
+}
 
+function dedupeHits(items, limit) {
   const seen = new Set();
   const out = [];
-  for (const { item } of scored) {
+  for (const item of items) {
     const dedupeKey = `${item.label.toLowerCase()}|${item.lon.toFixed(4)}|${item.lat.toFixed(4)}`;
     if (seen.has(dedupeKey)) {
       continue;
@@ -561,4 +813,111 @@ export async function queryGazetteer(
     }
   }
   return out;
+}
+
+/**
+ * Retry path 1 — range interpolation.
+ *
+ * A leading-number query that misses often names a real address inside a parcel
+ * range row ("3835 Park Ave" inside "3801-3869 Park Ave"). One extra windowed
+ * row-group probe finds that block and returns its centroid, labelled with the
+ * number that was typed.
+ */
+async function retryRangeInterpolation(state, ready, ctx) {
+  const { leading, variants, limit, signal, boundsCheck, kindLabelFn, budget } = ctx;
+  if (!leading) {
+    return [];
+  }
+  const streetParts = [];
+  for (const variant of variants) {
+    const split = splitLeadingNumber(variant);
+    if (split && !streetParts.includes(split.streetPart)) {
+      streetParts.push(split.streetPart);
+    }
+  }
+  if (streetParts.length === 0) {
+    return [];
+  }
+
+  const rgs = findRangeProbeGroups(ready.rowGroups, leading.digits);
+  const candidates = [];
+  for (let i = 0; i < rgs.length && candidates.length === 0; i += RANGE_PROBE_CHUNK) {
+    const batches = await readGroupsBudgeted(state, rgs.slice(i, i + RANGE_PROBE_CHUNK), budget, signal);
+    if (batches.length === 0) {
+      break;
+    }
+    for (const rows of batches) {
+      for (const candidate of scanRangeRows(rows, { number: leading.number, streetParts })) {
+        candidates.push(candidate);
+      }
+    }
+  }
+  candidates.sort((a, b) => (Number(b.parityMatch) - Number(a.parityMatch))
+    || ((a.range.high - a.range.low) - (b.range.high - b.range.low)));
+
+  const hits = [];
+  for (const candidate of candidates) {
+    const hit = buildRangeHit(candidate, leading.digits, kindLabelFn);
+    if (!hit) {
+      continue;
+    }
+    if (boundsCheck && !boundsCheck(hit.lon, hit.lat)) {
+      continue;
+    }
+    hits.push(hit);
+  }
+  return dedupeHits(hits, limit);
+}
+
+/** The miss-retry chain, in the geocoder audit's ranked order. */
+async function retryFallbacks(state, ready, ctx) {
+  const range = await retryRangeInterpolation(state, ready, ctx);
+  if (range.length > 0) {
+    return range;
+  }
+  return [];
+}
+
+export async function queryGazetteer(
+  query,
+  {
+    collectionUrl,
+    limit = 5,
+    signal = undefined,
+    boundsCheck = null,
+    kindLabelFn = null
+  } = {}
+) {
+  throwIfAborted(signal);
+  const rawNorm = normalizeGazetteerQuery(query);
+  if (rawNorm.length < 2 || !collectionUrl) {
+    return [];
+  }
+
+  const ready = await warmGazetteer(collectionUrl);
+  throwIfAborted(signal);
+  if (!ready) {
+    return [];
+  }
+
+  const state = getState(collectionUrl);
+  const variants = expandAddressVariants(rawNorm);
+  const startsWithNumber = /^\d+\b/.test(rawNorm);
+
+  const candidateRows = await collectPrefixCandidates(state, ready, variants, limit, signal);
+  const hits = rankHits(candidateRows, { variants, startsWithNumber, boundsCheck, kindLabelFn, limit });
+  if (hits.length > 0) {
+    return hits;
+  }
+
+  return retryFallbacks(state, ready, {
+    rawNorm,
+    variants,
+    leading: splitLeadingNumber(rawNorm),
+    limit,
+    signal,
+    boundsCheck,
+    kindLabelFn,
+    budget: { groups: FALLBACK_ROW_GROUP_BUDGET }
+  });
 }
