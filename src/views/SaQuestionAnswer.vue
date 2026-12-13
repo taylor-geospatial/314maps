@@ -644,6 +644,12 @@ export default defineComponent({
         href: datasetBrowserHref(dsId)
       }));
     },
+    indexFilterQuery() {
+      return {
+        q: this.indexQuery.trim(),
+        theme: this.indexTheme === 'all' ? '' : this.indexTheme
+      };
+    },
     relatedQuestions() {
       if (!this.questionMeta || !Array.isArray(this.allQuestions)) {
         return [];
@@ -656,6 +662,28 @@ export default defineComponent({
   watch: {
     activeId(nextId) {
       this.handleRouteChange(nextId);
+    },
+    // The filter lives in the URL so it survives a reload, a shared link and,
+    // with the router's savedPosition restore, a Back out of an answer. replace
+    // rather than push: typing six characters must not cost six Back presses.
+    indexFilterQuery(next) {
+      if (this.activeId || !this.$router) {
+        return;
+      }
+      const current = this.$route?.query || {};
+      if (String(current.q || '') === String(next.q || '') && String(current.theme || '') === String(next.theme || '')) {
+        return;
+      }
+      const merged = { ...current };
+      for (const key of ['q', 'theme']) {
+        if (next[key]) {
+          merged[key] = next[key];
+        }
+        else {
+          delete merged[key];
+        }
+      }
+      this.$router.replace({ query: merged }).catch(() => null);
     }
   },
   created() {
@@ -697,8 +725,19 @@ export default defineComponent({
         this.notFound = false;
         this.loading = false;
         this.updateDocumentTitle(`${this.totalCount} St. Louis Questions, Mapped | 314maps`);
+        this.readIndexFiltersFromRoute();
         this.ensureAllQuestions();
       }
+    },
+    readIndexFiltersFromRoute() {
+      const query = this.$route?.query || {};
+      const q = Array.isArray(query.q) ? query.q[0] : query.q;
+      const theme = Array.isArray(query.theme) ? query.theme[0] : query.theme;
+      this.indexQuery = typeof q === 'string' ? q : '';
+      // An unknown theme id would filter everything out with no way back.
+      // 'featured' is a real tab but not one of THEME_BY_ID's topic themes.
+      const known = typeof theme === 'string' && (theme === 'featured' || Boolean(THEME_BY_ID[theme]));
+      this.indexTheme = known ? theme : 'all';
     },
     themeTone(themeId) {
       return THEME_BY_ID[themeId]?.tone || 'clay';

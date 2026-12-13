@@ -11,6 +11,10 @@ export const COPY_PROMPT_HINT =
   'Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.';
 
 export const SHARE_QUERY_KEYS = new Set(['at', 'place', 'label', 'lens']);
+// The /questions list's own filter state. Like SHARE_QUERY_KEYS these are UI
+// params and must never be forwarded to a STAC request (see StacBrowser's
+// parseQuery, which appends anything it does not recognise).
+export const QUESTION_QUERY_KEYS = new Set(['q', 'theme']);
 export const DEFAULT_LENS = 'neighborhood';
 export const VALID_LENSES = new Set(['neighborhood', 'flood', 'activity']);
 

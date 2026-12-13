@@ -99,7 +99,7 @@ import SaHeader from './components/SaHeader.vue';
 import { STAC } from 'stac-js';
 import { hasText, isObject, size, URI } from 'stac-js/src/utils.js';
 import Utils from './utils';
-import { SHARE_QUERY_KEYS } from './utils/saConstants';
+import { QUESTION_QUERY_KEYS, SHARE_QUERY_KEYS } from './utils/saConstants';
 
 import { API_LANGUAGE_CONFORMANCE, updateExternals } from './i18n';
 import { getBest, prepareSupported } from 'stac-js/src/locales';
@@ -618,8 +618,9 @@ export default defineComponent({
             params.state.query = value;
           }
         }
-        // Ignore 314maps shareable address parameters so they are never appended to STAC requests
-        else if (SHARE_QUERY_KEYS.has(key)) {
+        // Ignore 314maps UI parameters (shareable address, /questions filter)
+        // so they are never appended to STAC requests
+        else if (SHARE_QUERY_KEYS.has(key) || QUESTION_QUERY_KEYS.has(key)) {
           continue;
         }
         // All other parameters should be appended to the main STAC requests

@@ -633,6 +633,61 @@ describe('SaQuestionAnswer.vue', () => {
 
     wrapper.unmount();
   });
+
+  // Back out of an answer used to land on an unfiltered list scrolled to the
+  // top. The filter is URL state now (?q=&theme=), written with replace so
+  // typing does not cost one Back press per character.
+  it('round-trips the questions-list filter through the URL', async () => {
+    const replace = vi.fn(() => Promise.resolve());
+    const route = { params: {}, query: { q: 'tornado', theme: 'water-trees-and-risk' } };
+    const wrapper = mount(SaQuestionAnswer, {
+      global: {
+        mocks: {
+          $route: route,
+          $router: { replace }
+        }
+      }
+    });
+
+    await flushPromises();
+
+    // Restored from the URL, not reset to the full list.
+    expect(wrapper.find('#sa-q-index-search').element.value).toBe('tornado');
+    const activeTab = wrapper
+      .findAll('.sa-q-theme-tab')
+      .find(t => t.attributes('aria-selected') === 'true');
+    expect(activeTab.text()).toContain('Water, Trees & Risk');
+
+    // And a change writes back, without pushing a history entry.
+    replace.mockClear();
+    await wrapper.find('#sa-q-index-search').setValue('vacancy');
+    await flushPromises();
+    expect(replace).toHaveBeenCalledWith({ query: { q: 'vacancy', theme: 'water-trees-and-risk' } });
+
+    // Clearing drops the key rather than leaving ?q= in the URL.
+    replace.mockClear();
+    await wrapper.find('.sa-q-search-clear').trigger('click');
+    await flushPromises();
+    expect(replace).toHaveBeenCalledWith({ query: { theme: 'water-trees-and-risk' } });
+
+    wrapper.unmount();
+  });
+
+  it('ignores an unknown theme in the URL instead of filtering everything out', async () => {
+    const wrapper = mount(SaQuestionAnswer, {
+      global: {
+        mocks: {
+          $route: { params: {}, query: { theme: 'not-a-theme' } },
+          $router: { replace: vi.fn(() => Promise.resolve()) }
+        }
+      }
+    });
+
+    await flushPromises();
+    expect(wrapper.findAll('.sa-q-index-card')).toHaveLength(TOTAL_AGENT_QUESTIONS);
+
+    wrapper.unmount();
+  });
 });
 
 describe('public/answers/*.json integrity (generated St. Louis answers, synced 1:1 with saAnswerTeasers.js)', () => {
