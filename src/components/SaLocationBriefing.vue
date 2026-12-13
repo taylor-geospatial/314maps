@@ -3,6 +3,10 @@
     <header class="sa-snap-head">
       <div class="sa-snap-ident">
         <h2 id="sa-snap-title" class="sa-snap-place">{{ location.label }}</h2>
+        <!-- A landmark or neighborhood briefing's title is a name, not a
+             location: "Gateway Arch" alone never says where it is. The
+             gazetteer/places row already carries the resolved descriptor. -->
+        <p v-if="placeSubtitle" class="sa-snap-subtitle">{{ placeSubtitle }}</p>
         <p class="sa-snap-meta">
           <template v-if="metaSegments.length > 0">
             <template v-for="(seg, idx) in metaSegments" :key="seg.key">
@@ -453,6 +457,24 @@ export default defineComponent({
     },
     effectiveHighlight() {
       return this.hoverHighlight || this.pinnedHighlight || null;
+    },
+    placeSubtitle() {
+      const subtitle = String(this.location?.subtitle || '').trim();
+      if (!subtitle) {
+        return '';
+      }
+      // An address title is already a street address, and its subtitle is the
+      // parent place -- which the meta row below says better (neighborhood,
+      // ZIP, ward). Only named places gain anything from this line.
+      const kind = String(this.location?.kind || '').toLowerCase();
+      if (kind === 'address') {
+        return '';
+      }
+      const label = String(this.location?.label || '').trim().toLowerCase();
+      if (!label || subtitle.toLowerCase() === label) {
+        return '';
+      }
+      return subtitle;
     },
     metaSegments() {
       const b = this.briefing;
@@ -973,8 +995,10 @@ export default defineComponent({
           ? {
             dotPct: Math.max(2, Math.min(98, Math.round((inc / INCOME_SCALE_MAX) * 100))),
             medianPct: Math.round((ST_LOUIS_MEDIAN_INCOME / INCOME_SCALE_MAX) * 100),
-            medianLabel: '$51k',
-            title: `Tract median $${Math.round(inc).toLocaleString()} vs St. Louis median $${ST_LOUIS_MEDIAN_INCOME.toLocaleString()}`
+            // Derived, not hand-written: a hardcoded "$51k" silently goes
+            // wrong the first time ST_LOUIS_MEDIAN_INCOME is re-measured.
+            medianLabel: `$${Math.round(ST_LOUIS_MEDIAN_INCOME / 1000)}k`,
+            title: `Tract median $${Math.round(inc).toLocaleString()} vs City of St. Louis median $${ST_LOUIS_MEDIAN_INCOME.toLocaleString()}`
           }
           : null;
         add(
@@ -1288,6 +1312,13 @@ export default defineComponent({
   letter-spacing: -0.02em;
 }
 
+.sa-snap-subtitle {
+  margin: 0.25rem 0 0;
+  color: $sa-ink-soft;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
 .sa-snap-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1349,6 +1380,14 @@ export default defineComponent({
     background-color: $sa-teal-tint;
     color: $sa-teal-dark;
   }
+
+  // 32px is a comfortable mouse target and a miss with a thumb. Copy link,
+  // Export and Close all go to the 44px WCAG 2.5.5 floor on touch layouts.
+  @include media-breakpoint-down(md) {
+    height: 44px;
+    padding: 0 0.95rem;
+    font-size: 0.85rem;
+  }
 }
 
 .sa-snap-btn-icon {
@@ -1361,6 +1400,11 @@ export default defineComponent({
   padding: 0;
   font-size: 1.15rem;
   line-height: 1;
+
+  @include media-breakpoint-down(md) {
+    width: 44px;
+    padding: 0;
+  }
 }
 
 .sa-export-wrap {
@@ -1574,6 +1618,13 @@ export default defineComponent({
   &:hover:not(:disabled) {
     background-color: $sa-canvas;
     border-color: $sa-line-strong;
+  }
+
+  // The PDF/PPTX buttons inside the export sheet are thumb targets too.
+  @include media-breakpoint-down(md) {
+    height: 44px;
+    padding: 0 0.8rem;
+    font-size: 0.82rem;
   }
 
   &.is-primary {

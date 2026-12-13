@@ -70,10 +70,14 @@
         </template>
       </i18n-t>
     </footer>
+    <!-- `click` only, never `focus`: with `focus` the About panel opened the
+         moment the button took focus, so tabbing past it or mousing down
+         anywhere on it popped a panel nobody asked for. Click and Enter/Space
+         (which browsers deliver as a click) both still open it. -->
     <b-popover
       v-if="root" id="popover-root" class="popover-large" target="popover-root-btn"
       placement="bottom" :title="serviceType" teleport-to="#stac-browser"
-      click focus :boundary-padding="10" strategy="fixed"
+      click :boundary-padding="10" strategy="fixed"
     >
       <RootStats />
     </b-popover>

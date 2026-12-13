@@ -22,7 +22,9 @@
             <span class="sa-income-median" :style="{ left: `${row.incomeScale.medianPct}%` }" />
             <span class="sa-income-dot" :style="{ left: `${row.incomeScale.dotPct}%` }" />
           </span>
-          <span class="sa-income-ref">SA median {{ row.incomeScale.medianLabel }}</span>
+          <!-- "SA median" said nothing: the mark is the City of St. Louis
+               median, and "SA" was a leftover prefix, not a statistic. -->
+          <span class="sa-income-ref">City median {{ row.incomeScale.medianLabel }}</span>
         </span>
       </dd>
     </component>
