@@ -12,7 +12,7 @@ import {
   escapeHtml,
   fetchQuestionAnswer,
   formatFeatureTooltip,
-  normalizeBbox
+  questionMapBounds
 } from './utils/saQuestionMapStyle.js';
 
 const COPIED_MS = 2000;
@@ -183,10 +183,11 @@ export async function hydrateQuestionMap(rootEl, options = {}) {
 
   const initialLegendHtml = buildLegendHtml(layers, visibility);
 
-  rootEl.innerHTML = `<div class="sa-q-map-bar"><div class="sa-q-map-titles"><h2 id="sa-q-map-title">${escapeHtml(titleText)}</h2>${subtitleHtml}</div>${togglesHtml}</div><div class="sa-q-map-stage"><div class="sa-q-map-canvas" role="region" aria-label="${escapeHtml(titleText)}"></div><aside class="sa-q-legend" aria-label="Map legend"${initialLegendHtml ? '' : ' hidden'}>${initialLegendHtml}</aside><aside class="sa-q-inspector" aria-label="Selected map feature" hidden></aside></div>`;
+  rootEl.innerHTML = `<div class="sa-q-map-bar"><div class="sa-q-map-titles"><h2 id="sa-q-map-title">${escapeHtml(titleText)}</h2>${subtitleHtml}</div>${togglesHtml}</div><div class="sa-q-map-stage"><div class="sa-q-map-canvas" role="region" aria-label="${escapeHtml(titleText)}"></div><button type="button" class="sa-q-legend-toggle" aria-expanded="false" aria-controls="sa-q-legend"${initialLegendHtml ? '' : ' hidden'}>Legend</button><aside id="sa-q-legend" class="sa-q-legend" aria-label="Map legend"${initialLegendHtml ? '' : ' hidden'}>${initialLegendHtml}</aside><aside class="sa-q-inspector" aria-label="Selected map feature" hidden></aside></div>`;
 
   const canvasEl = rootEl.querySelector('.sa-q-map-canvas');
   const legendEl = rootEl.querySelector('.sa-q-legend');
+  const legendToggleEl = rootEl.querySelector('.sa-q-legend-toggle');
   const inspectorEl = rootEl.querySelector('.sa-q-inspector');
   const stageEl = rootEl.querySelector('.sa-q-map-stage');
 
@@ -197,7 +198,22 @@ export async function hydrateQuestionMap(rootEl, options = {}) {
     const html = buildLegendHtml(layers, visibility);
     legendEl.innerHTML = html;
     legendEl.hidden = !html;
+    if (legendToggleEl) {
+      legendToggleEl.hidden = !html;
+    }
   };
+
+  // Below the md breakpoint the legend is hidden behind this chip (CSS does the
+  // hiding; `is-open` is the only thing the click changes), so a phone-sized
+  // stage is not mostly legend.
+  if (legendToggleEl && legendEl) {
+    legendToggleEl.addEventListener('click', () => {
+      const open = !legendEl.classList.contains('is-open');
+      legendEl.classList.toggle('is-open', open);
+      legendToggleEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+      legendToggleEl.textContent = open ? 'Hide legend' : 'Legend';
+    });
+  }
 
   let map = null;
   let popup = null;
@@ -252,7 +268,8 @@ export async function hydrateQuestionMap(rootEl, options = {}) {
     return { answer, map: null, visibility };
   }
 
-  const bounds = normalizeBbox(mapData.bbox);
+  // The drawn geometry, not the hand-authored bbox -- see questionMapBounds.
+  const bounds = questionMapBounds(mapData);
   try {
     map = new ml.Map({
       container: canvasEl,
@@ -284,6 +301,21 @@ export async function hydrateQuestionMap(rootEl, options = {}) {
     map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
   }
 
+  // These pages are static HTML the map hydrates into, so the stage is very
+  // likely to change size after the map exists (web fonts settling, a phone
+  // rotating). Without this the canvas keeps its first size and the rest of the
+  // stage stays flat, unpainted backdrop.
+  if (typeof ResizeObserver !== 'undefined' && canvasEl) {
+    new ResizeObserver(() => {
+      try {
+        map.resize();
+      }
+      catch {
+        // map already removed
+      }
+    }).observe(canvasEl);
+  }
+
   const applyLayers = () => {
     specs = buildQuestionMapLayers(layers);
     const interactiveMap = new Map();
@@ -306,6 +338,9 @@ export async function hydrateQuestionMap(rootEl, options = {}) {
       }
     });
 
+    // Measure before framing: a canvas sized against a stale stage box leaves
+    // an unpainted strip of the stage backdrop showing (the grey rectangle).
+    map.resize();
     map.fitBounds(bounds, {
       padding: 36,
       maxZoom: 14,

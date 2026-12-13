@@ -475,11 +475,23 @@ export default defineComponent({
               this.hasLiveScene = true;
               morphedFirst = true;
               this.mountOrUpdateLiveScene(firstScene, { morph: true });
+              // The block is on screen now. Tier 2 keeps adding layers to it,
+              // but "Building your block…" over an already-built block is a
+              // badge that looks stuck -- it used to sit there for the whole
+              // of the 311 and crime reads.
+              this.loading = false;
             }
           }
         );
 
-        if (!this._mounted || controller.signal.aborted || result.aborted) return;
+        if (!this._mounted || controller.signal.aborted) return;
+
+        // A loader-side bail is not a superseding request: nothing else will
+        // come along to clear the chip, so clear it here.
+        if (result.aborted) {
+          this.loading = false;
+          return;
+        }
 
         if (result.outOfBounds) {
           this.outOfCity = true;

@@ -7,6 +7,7 @@ import homeConfig from '../../config/home.config';
 import { FEATURED_AGENT_QUESTIONS, QUESTION_THEMES, TOTAL_AGENT_QUESTIONS, questionShareUrl } from '../../src/data/saAgentQuestions';
 import { REMAINING_AGENT_QUESTIONS } from '../../src/data/saAgentQuestionsAll';
 import { getAnswerHeadline, getAnswerTeaser, SA_ANSWER_TEASERS } from '../../src/data/saAnswerTeasers';
+import { COPY_PROMPT_LABEL } from '../../src/utils/saConstants';
 import SaQuestionAnswer from '../../src/views/SaQuestionAnswer.vue';
 import {
   hydrateQuestionMap,
@@ -20,9 +21,11 @@ import {
   buildRadiusExpression,
   clearQuestionAnswerCache,
   escapeHtml,
+  featureBounds,
   fetchQuestionAnswer,
   formatFeatureTooltip,
-  normalizeBbox
+  normalizeBbox,
+  questionMapBounds
 } from '../../src/utils/saQuestionMapStyle';
 
 // 'tornado-2025-lra-footprint-permit-recovery' is FEATURED_AGENT_QUESTIONS[0];
@@ -393,6 +396,66 @@ describe('saQuestionMapStyle.js', () => {
     ]);
   });
 
+  // Every answer JSON declares a map.bbox and every one of them is
+  // hand-authored, so a well-framed map used to be luck: the tornado answers
+  // declare a box much larger than their corridor (it lands in a corner) and
+  // the flood-closure answer declares one smaller than its data (it clips).
+  // The features are embedded in the answer, so the real extent is free.
+  it('fits question maps to the geometry they draw, not the declared bbox', () => {
+    const layers = [
+      {
+        id: 'corridor',
+        geojson: {
+          type: 'FeatureCollection',
+          features: [{
+            type: 'Feature',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [[[-90.33, 38.63], [-89.97, 38.63], [-89.97, 38.79], [-90.33, 38.79], [-90.33, 38.63]]]
+            }
+          }]
+        }
+      },
+      {
+        id: 'holc',
+        geojson: {
+          type: 'FeatureCollection',
+          features: [{
+            type: 'Feature',
+            geometry: { type: 'MultiPoint', coordinates: [[-90.39, 38.52], [-90.2, 38.7]] }
+          }]
+        }
+      }
+    ];
+
+    // The union of both layers -- including the HOLC layer that falls outside
+    // the tornado answer's declared bbox and used to be cut off.
+    expect(featureBounds(layers)).toEqual([[-90.39, 38.52], [-89.97, 38.79]]);
+
+    // A single point has no extent; it gets a small box rather than a NaN zoom.
+    expect(featureBounds([{
+      geojson: {
+        type: 'FeatureCollection',
+        features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [-90.2, 38.6] } }]
+      }
+    }])).toEqual([[-90.2025, 38.5975], [-90.1975, 38.6025]]);
+
+    expect(featureBounds([])).toBeNull();
+    expect(featureBounds(null)).toBeNull();
+    expect(featureBounds([{ geojson: { type: 'FeatureCollection', features: [] } }])).toBeNull();
+
+    // Geometry wins over the declared bbox...
+    expect(questionMapBounds({ bbox: [-90.9, 38.52, -90.17, 38.78], layers }))
+      .toEqual([[-90.39, 38.52], [-89.97, 38.79]]);
+    // ...and the declared bbox is the fallback when nothing is drawn.
+    expect(questionMapBounds({ bbox: [-90.3, 38.55, -90.15, 38.7], layers: [] }))
+      .toEqual([[-90.3, 38.55], [-90.15, 38.7]]);
+    expect(questionMapBounds(null)).toEqual([
+      [ST_LOUIS_DEFAULT_BBOX[0], ST_LOUIS_DEFAULT_BBOX[1]],
+      [ST_LOUIS_DEFAULT_BBOX[2], ST_LOUIS_DEFAULT_BBOX[3]]
+    ]);
+  });
+
   it('caches resolved answers in memory with baseUrl support and retries after errors', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({ ok: false, status: 500 })
@@ -534,7 +597,7 @@ describe('SaQuestionAnswer.vue', () => {
     expect(wrapper.find('.sa-q-error').exists()).toBe(true);
     expect(wrapper.find('.sa-q-error-title').text()).toBe(firstQ.hook);
     expect(wrapper.find('.sa-q-error-actions').text()).toContain('Retry');
-    expect(wrapper.find('.sa-q-error-actions').text()).toContain('Copy agent prompt');
+    expect(wrapper.find('.sa-q-error-actions').text()).toContain(COPY_PROMPT_LABEL);
 
     wrapper.unmount();
   });
@@ -567,6 +630,61 @@ describe('SaQuestionAnswer.vue', () => {
     expect(wrapper.findAll('.sa-q-index-card')).toHaveLength(
       QUESTION_THEMES.find(t => t.id === 'water-trees-and-risk').count
     );
+
+    wrapper.unmount();
+  });
+
+  // Back out of an answer used to land on an unfiltered list scrolled to the
+  // top. The filter is URL state now (?q=&theme=), written with replace so
+  // typing does not cost one Back press per character.
+  it('round-trips the questions-list filter through the URL', async () => {
+    const replace = vi.fn(() => Promise.resolve());
+    const route = { params: {}, query: { q: 'tornado', theme: 'water-trees-and-risk' } };
+    const wrapper = mount(SaQuestionAnswer, {
+      global: {
+        mocks: {
+          $route: route,
+          $router: { replace }
+        }
+      }
+    });
+
+    await flushPromises();
+
+    // Restored from the URL, not reset to the full list.
+    expect(wrapper.find('#sa-q-index-search').element.value).toBe('tornado');
+    const activeTab = wrapper
+      .findAll('.sa-q-theme-tab')
+      .find(t => t.attributes('aria-selected') === 'true');
+    expect(activeTab.text()).toContain('Water, Trees & Risk');
+
+    // And a change writes back, without pushing a history entry.
+    replace.mockClear();
+    await wrapper.find('#sa-q-index-search').setValue('vacancy');
+    await flushPromises();
+    expect(replace).toHaveBeenCalledWith({ query: { q: 'vacancy', theme: 'water-trees-and-risk' } });
+
+    // Clearing drops the key rather than leaving ?q= in the URL.
+    replace.mockClear();
+    await wrapper.find('.sa-q-search-clear').trigger('click');
+    await flushPromises();
+    expect(replace).toHaveBeenCalledWith({ query: { theme: 'water-trees-and-risk' } });
+
+    wrapper.unmount();
+  });
+
+  it('ignores an unknown theme in the URL instead of filtering everything out', async () => {
+    const wrapper = mount(SaQuestionAnswer, {
+      global: {
+        mocks: {
+          $route: { params: {}, query: { theme: 'not-a-theme' } },
+          $router: { replace: vi.fn(() => Promise.resolve()) }
+        }
+      }
+    });
+
+    await flushPromises();
+    expect(wrapper.findAll('.sa-q-index-card')).toHaveLength(TOTAL_AGENT_QUESTIONS);
 
     wrapper.unmount();
   });
@@ -644,6 +762,7 @@ describe('question-map-entry.js standalone hydrator', () => {
     const visibilityState = new Map();
     const handlers = new Map();
     const fitBoundsMock = vi.fn();
+    const resizeMock = vi.fn();
     const popupRemoveMock = vi.fn();
     const popupSetHtmlMock = vi.fn();
     const canvasStyle = { cursor: '' };
@@ -665,6 +784,7 @@ describe('question-map-entry.js standalone hydrator', () => {
       addLayer(lyr) { layers.set(lyr.id, lyr); visibilityState.set(lyr.id, 'visible'); }
       setLayoutProperty(id, prop, val) { if (prop === 'visibility') visibilityState.set(id, val); }
       getLayoutProperty(id, prop) { return prop === 'visibility' ? visibilityState.get(id) : undefined; }
+      resize() { resizeMock(); }
       fitBounds(...args) { fitBoundsMock(...args); }
       getCanvas() { return { style: canvasStyle }; }
       on(ev, a, b) {
@@ -694,8 +814,12 @@ describe('question-map-entry.js standalone hydrator', () => {
     );
     expect(sources.size).toBe(2);
     expect(layers.size).toBe(3);
+    // Fits the geometry the answer actually draws (one LRA point, padded to a
+    // box), NOT the answer's hand-authored map.bbox of [-90.25, 38.65,
+    // -90.18, 38.72] -- and measures the stage before framing it.
+    expect(resizeMock).toHaveBeenCalled();
     expect(fitBoundsMock).toHaveBeenCalledWith(
-      [[-90.25, 38.65], [-90.18, 38.72]],
+      [[-90.2228, 38.6732], [-90.2178, 38.6782]],
       { padding: 36, maxZoom: 14, duration: 0 }
     );
 

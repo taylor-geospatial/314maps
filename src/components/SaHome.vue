@@ -39,6 +39,16 @@
               {{ place.label }}
             </button>
           </template>
+          <template v-for="topic in starterTopics" :key="`topic-${topic.label}`">
+            <span class="sa-try-sep" aria-hidden="true">&middot;</span>
+            <button
+              type="button"
+              class="sa-try-link is-topic"
+              @click="selectTopic(topic)"
+            >
+              {{ topic.label }}
+            </button>
+          </template>
         </div>
 
         <p v-if="!activeLocation" class="sa-query-link">
@@ -234,6 +244,7 @@ import {
   DEFAULT_LENS,
   buildLocationRouteQuery,
   buildShareUrl,
+  locationNavMode,
   normalizeLens,
   parseLocationQuery,
   parseSearchLocationQuery,
@@ -359,6 +370,9 @@ export default defineComponent({
     },
     starterPlaces() {
       return Array.isArray(homeConfig.starterPlaces) ? homeConfig.starterPlaces : [];
+    },
+    starterTopics() {
+      return Array.isArray(homeConfig.starterTopics) ? homeConfig.starterTopics : [];
     },
     activeGroup() {
       return this.selectedCategory
@@ -629,7 +643,9 @@ export default defineComponent({
       if (sameQueryObject(current?.query || {}, nextQuery)) {
         return;
       }
-      await this.$router.replace({ path: current?.path || '/', query: nextQuery }).catch(() => null);
+      const mode = locationNavMode(current?.query || {}, nextQuery);
+      const target = { path: current?.path || '/', query: nextQuery };
+      await (mode === 'push' ? this.$router.push(target) : this.$router.replace(target)).catch(() => null);
     },
     onLensChange(nextLens) {
       const normalized = normalizeLens(nextLens);
@@ -812,6 +828,16 @@ export default defineComponent({
         this.$router.push(normalized);
       }
     },
+    // A topic chip searches datasets rather than opening a briefing: it fills
+    // the search box, which is also what typing the word would do.
+    selectTopic(topic) {
+      const text = typeof topic?.query === 'string' ? topic.query : '';
+      if (!text) {
+        return;
+      }
+      this.clearLocation();
+      this.setQuery(text);
+    },
     setQuery(value) {
       const cleaned = typeof value === 'string' && value.length > 0 ? value : null;
       if (cleaned) {
@@ -953,6 +979,18 @@ export default defineComponent({
     outline: 2px solid $sa-clay;
     outline-offset: 2px;
     border-radius: 3px;
+  }
+
+  // A topic chip searches datasets rather than opening a place, so it reads
+  // as a subject (lower-case, teal rule) not a proper noun.
+  &.is-topic {
+    color: $sa-teal-dark;
+    text-decoration-color: rgba($sa-teal, 0.45);
+
+    &:hover {
+      color: $sa-teal-dark;
+      text-decoration-color: $sa-teal;
+    }
   }
 }
 

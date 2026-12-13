@@ -244,6 +244,30 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
   re-measured, and the diorama palettes in `saVoxelRenderer.js` (`MATERIALS`, `GROUND_COLORS`)
   are the single source for the `SaNeighborhood3d` legend, which imports them rather than
   restating hex values.
+- **Briefing history model: opening pushes, tweaking replaces.** Every briefing URL write used
+  to go through `router.replace`, so a visitor who searched an address had exactly one history
+  entry — the page they arrived from — and Back left the site entirely (worse on mobile, where
+  Back is the edge-swipe gesture). `locationNavMode` (`saShareUrl.js`) is now the single
+  decision and `SaHome.syncRouteLocation` is its only caller: **push** when a location-less URL
+  gains a place (a briefing opens) or when the place itself changes, **replace** when the same
+  place is only being re-stated with different intra-briefing state (lens switch, list filters),
+  and **replace** when the briefing is cleared. The consequence to preserve: Back from a
+  briefing is always ONE press back to wherever the visitor came from, no matter how many
+  lenses they switched. `locationIdentity` deliberately ignores `lens` for exactly that reason.
+  `tests/unit/saBriefingHistory.spec.js` asserts each transition against the real
+  `syncRouteLocation` method, so a future refactor that reaches for `replace` again fails there.
+- **The "flat grey rectangle" on answer-map screenshots is a headless artifact — do not
+  chase it.** Playwright screenshots of `/questions/<id>` show a flat unpainted rectangle over
+  the MapLibre canvas on exactly the answers that have a legend. It is not a paint bug: the
+  rectangle is always the same size as `.sa-q-legend` and always at the legend's position
+  *mirrored across the stage's horizontal axis* (anchor the legend with `top` instead of
+  `bottom` and the ghost moves to the bottom; remove the legend from the DOM and it vanishes).
+  That Y-flip is the signature of headless Chromium's software compositor copying the overlay
+  region out of the WebGL texture, not of anything in the page. The 2026-12 UX review counted
+  it on "2 of 4" maps — the two whose answers publish a legend. A GPU-backed browser does not
+  show it. `map.resize()` and the `ResizeObserver` added in the same pass are worth keeping for
+  their own reason (a canvas sized against a stale stage box), but they do not and cannot fix
+  this, because there is nothing to fix.
 
 ### Rules
 

@@ -2,7 +2,17 @@
   <section class="sa-snapshot" aria-labelledby="sa-snap-title">
     <header class="sa-snap-head">
       <div class="sa-snap-ident">
-        <h2 id="sa-snap-title" class="sa-snap-place">{{ location.label }}</h2>
+        <!-- The place name is the H1: a screen-reader user arriving on a
+             briefing used to hear the site's generic tagline and never be told
+             which address they were looking at. The home page's tagline H1 is
+             display:none while a briefing is open, so only this one is exposed.
+             (The static /places/ pages already use the place name -- see
+             generate-seo.mjs -- and question pages keep H1 = the finding.) -->
+        <h1 id="sa-snap-title" class="sa-snap-place">{{ location.label }}</h1>
+        <!-- A landmark or neighborhood briefing's title is a name, not a
+             location: "Gateway Arch" alone never says where it is. The
+             gazetteer/places row already carries the resolved descriptor. -->
+        <p v-if="placeSubtitle" class="sa-snap-subtitle">{{ placeSubtitle }}</p>
         <p class="sa-snap-meta">
           <template v-if="metaSegments.length > 0">
             <template v-for="(seg, idx) in metaSegments" :key="seg.key">
@@ -132,6 +142,14 @@
         <span class="sa-skel sa-skel-line-1" />
         <span class="sa-skel sa-skel-line-2" />
       </div>
+
+      <!-- Late arrivals get their own line rather than being appended to a
+           sentence the reader has already finished reading. -->
+      <ul v-if="takeawayNotes.length > 0" class="sa-snap-takeaway-notes" aria-live="polite">
+        <li v-for="note in takeawayNotes" :key="note.id" class="sa-snap-takeaway-note">
+          {{ note.text }}
+        </li>
+      </ul>
     </div>
 
     <!-- With no model to show, the two-column split would leave a tall empty
@@ -156,7 +174,7 @@
       </div>
 
       <div class="sa-snap-land">
-        <h3 class="sa-band-title">{{ $t('sa.home.location.bands.land') }}</h3>
+        <h2 class="sa-band-title">{{ $t('sa.home.location.bands.land') }}</h2>
 
         <div v-if="showLandSkeleton" class="sa-land-skel" aria-busy="true">
           <span v-for="n in 4" :key="n" class="sa-skel sa-skel-meter" />
@@ -201,7 +219,7 @@
 
     <div v-if="civicRows.length > 0" class="sa-snap-band">
       <div class="sa-civic-desktop">
-        <h3 class="sa-band-title">{{ $t('sa.home.location.bands.civic') }}</h3>
+        <h2 class="sa-band-title">{{ $t('sa.home.location.bands.civic') }}</h2>
         <SaCivicList :rows="civicRows" :mapState="mapState" />
       </div>
 
@@ -214,18 +232,25 @@
     </div>
 
     <div v-if="showActivityBand" class="sa-snap-band">
-      <h3 class="sa-band-title">{{ $t('sa.home.location.bands.activity') }}</h3>
+      <h2 class="sa-band-title">{{ $t('sa.home.location.bands.activity') }}</h2>
 
       <p v-if="isSuburbanCoverage && !hasAnyActivity" class="sa-snap-suburban-note">
         {{ $t('sa.home.location.cityOnly', { city: suburbanCityName }) }}
       </p>
 
-      <div v-else-if="showActivitySkeleton" class="sa-activity-grid" aria-busy="true">
-        <div v-for="n in 3" :key="n" class="sa-activity-skel">
-          <span class="sa-skel sa-skel-bar-head" />
-          <span class="sa-skel sa-skel-bar-row" />
-          <span class="sa-skel sa-skel-bar-row" />
-          <span class="sa-skel sa-skel-bar-row" />
+      <!-- Unlabelled skeletons read as a broken section on the ~6s cold tail.
+           The grid holds two charts, so it skeletons two, not three. -->
+      <div v-else-if="showActivitySkeleton" class="sa-activity-loading">
+        <p class="sa-activity-loading-label" role="status">
+          {{ $t('sa.home.location.activityLoading') }}
+        </p>
+        <div class="sa-activity-grid" aria-hidden="true">
+          <div v-for="n in 2" :key="n" class="sa-activity-skel">
+            <span class="sa-skel sa-skel-bar-head" />
+            <span class="sa-skel sa-skel-bar-row" />
+            <span class="sa-skel sa-skel-bar-row" />
+            <span class="sa-skel sa-skel-bar-row" />
+          </div>
         </div>
       </div>
 
@@ -290,6 +315,7 @@ import {
   medianIncomePlain,
   placeCategoryPlain,
   placeSlug,
+  takeawayLateNotes,
   vacancyPlain,
   wardPageUrl,
   zoningPlain
@@ -438,6 +464,24 @@ export default defineComponent({
     effectiveHighlight() {
       return this.hoverHighlight || this.pinnedHighlight || null;
     },
+    placeSubtitle() {
+      const subtitle = String(this.location?.subtitle || '').trim();
+      if (!subtitle) {
+        return '';
+      }
+      // An address title is already a street address, and its subtitle is the
+      // parent place -- which the meta row below says better (neighborhood,
+      // ZIP, ward). Only named places gain anything from this line.
+      const kind = String(this.location?.kind || '').toLowerCase();
+      if (kind === 'address') {
+        return '';
+      }
+      const label = String(this.location?.label || '').trim().toLowerCase();
+      if (!label || subtitle.toLowerCase() === label) {
+        return '';
+      }
+      return subtitle;
+    },
     metaSegments() {
       const b = this.briefing;
       if (!b) {
@@ -496,7 +540,15 @@ export default defineComponent({
       if (!this.briefing || (this.briefing.stage || 0) < 1) {
         return '';
       }
-      return buildTakeaway(this.briefing, this.nb3dReady);
+      // includeLate: false -- the stage-3 and diorama facts render as their own
+      // badges below, so this sentence never changes once it has been read.
+      return buildTakeaway(this.briefing, this.nb3dReady, { includeLate: false });
+    },
+    takeawayNotes() {
+      if (!this.briefing || (this.briefing.stage || 0) < 1) {
+        return [];
+      }
+      return takeawayLateNotes(this.briefing, this.nb3dReady);
     },
     showLandSkeleton() {
       return this.loading && (!this.briefing || (this.briefing.stage || 0) < 1);
@@ -949,8 +1001,10 @@ export default defineComponent({
           ? {
             dotPct: Math.max(2, Math.min(98, Math.round((inc / INCOME_SCALE_MAX) * 100))),
             medianPct: Math.round((ST_LOUIS_MEDIAN_INCOME / INCOME_SCALE_MAX) * 100),
-            medianLabel: '$51k',
-            title: `Tract median $${Math.round(inc).toLocaleString()} vs St. Louis median $${ST_LOUIS_MEDIAN_INCOME.toLocaleString()}`
+            // Derived, not hand-written: a hardcoded "$51k" silently goes
+            // wrong the first time ST_LOUIS_MEDIAN_INCOME is re-measured.
+            medianLabel: `$${Math.round(ST_LOUIS_MEDIAN_INCOME / 1000)}k`,
+            title: `Tract median $${Math.round(inc).toLocaleString()} vs City of St. Louis median $${ST_LOUIS_MEDIAN_INCOME.toLocaleString()}`
           }
           : null;
         add(
@@ -1264,6 +1318,13 @@ export default defineComponent({
   letter-spacing: -0.02em;
 }
 
+.sa-snap-subtitle {
+  margin: 0.25rem 0 0;
+  color: $sa-ink-soft;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
 .sa-snap-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1325,6 +1386,14 @@ export default defineComponent({
     background-color: $sa-teal-tint;
     color: $sa-teal-dark;
   }
+
+  // 32px is a comfortable mouse target and a miss with a thumb. Copy link,
+  // Export and Close all go to the 44px WCAG 2.5.5 floor on touch layouts.
+  @include media-breakpoint-down(md) {
+    height: 44px;
+    padding: 0 0.95rem;
+    font-size: 0.85rem;
+  }
 }
 
 .sa-snap-btn-icon {
@@ -1337,6 +1406,11 @@ export default defineComponent({
   padding: 0;
   font-size: 1.15rem;
   line-height: 1;
+
+  @include media-breakpoint-down(md) {
+    width: 44px;
+    padding: 0;
+  }
 }
 
 .sa-export-wrap {
@@ -1552,6 +1626,13 @@ export default defineComponent({
     border-color: $sa-line-strong;
   }
 
+  // The PDF/PPTX buttons inside the export sheet are thumb targets too.
+  @include media-breakpoint-down(md) {
+    height: 44px;
+    padding: 0 0.8rem;
+    font-size: 0.82rem;
+  }
+
   &.is-primary {
     border-color: $sa-clay-dark;
     background-color: $sa-clay;
@@ -1590,6 +1671,27 @@ export default defineComponent({
   font-size: $sa-takeaway-size;
   font-weight: 400;
   line-height: 1.42;
+}
+
+// Facts that land after the sentence above has painted. Badges, not clauses:
+// they appear as a new line instead of rewriting a sentence mid-read.
+.sa-snap-takeaway-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-snap-takeaway-note {
+  padding: 0.22rem 0.6rem;
+  border: 1px solid $sa-line;
+  border-radius: $sa-radius-sm;
+  background-color: $sa-canvas;
+  color: $sa-ink-soft;
+  font-size: 0.82rem;
+  line-height: 1.4;
 }
 
 .sa-snap-main {
@@ -1675,6 +1777,14 @@ export default defineComponent({
   color: $sa-muted;
   font-size: 0.86rem;
   line-height: 1.5;
+}
+
+// Says what the bars are waiting for. The 311 read is the slowest thing on the
+// page (1.5M rows), so silence here reads as a broken section, not a load.
+.sa-activity-loading-label {
+  margin: 0 0 0.6rem;
+  color: $sa-muted;
+  font-size: 0.85rem;
 }
 
 .sa-activity-grid {

@@ -16,6 +16,7 @@ import {
   MVA_VINTAGE,
   schoolPlain,
   takeaway,
+  takeawayLateNotes,
   vacancyPlain,
   zoningPlain
 } from '../../src/utils/saPlainLanguage';
@@ -294,6 +295,46 @@ describe('saPlainLanguage', () => {
       );
       expect(text).toContain('In Near North Riverfront, zoned for industrial.');
       expect(text).toContain('5 buildings on this block sit in the 100-year floodplain');
+    });
+
+    // The page paints the takeaway at stage 1 and the vacancy / 311 / diorama
+    // numbers arrive seconds later. They are badges on the page (so a sentence
+    // already read never grows a clause) and clauses in the PDF/PPTX, which are
+    // rendered once from a finished briefing.
+    it('keeps late-arriving numbers out of the sentence but still reports them', () => {
+      const briefing = {
+        coverage: 'city',
+        neighborhoods: [{ name: 'JEFFVANDERLOU', type: 'Neighborhood' }],
+        zoning: { base: 'B', zoning: 'B' },
+        floodZone: { zone: 'X', subtype: '', highRisk: false },
+        holcGrade: { grade: 'D', category: 'Hazardous' },
+        vacancy: { count: 19, vacantBuildings: 5, condemned: 0, radiusM: 150 },
+        landBank: { count: 5 },
+        nearby311: { open: 11, radiusM: 150 }
+      };
+      const ready = { coverage: 'city', floodHighBuildings: 4 };
+
+      const stable = buildTakeaway(briefing, ready, { includeLate: false });
+      expect(stable).toContain('inside a 1930s redlined (HOLC grade D) area');
+      expect(stable).not.toContain('open 311');
+      expect(stable).not.toContain('flagged for vacancy');
+      expect(stable).not.toContain('100-year floodplain');
+
+      // Adding the slow data must not change the sentence the reader already has.
+      expect(buildTakeaway({ ...briefing, vacancy: null, nearby311: null }, null, { includeLate: false }))
+        .toBe(stable);
+
+      const notes = takeawayLateNotes(briefing, ready).map(n => n.id);
+      expect(notes).toEqual(['vacancy', 'open311', 'flood-buildings']);
+
+      const texts = takeawayLateNotes(briefing, ready).map(n => n.text);
+      expect(texts[0]).toBe('19 nearby parcels are flagged for vacancy or abandonment (5 vacant buildings)');
+      expect(texts[1]).toBe('11 open 311 requests within 150 m');
+      expect(texts[2]).toBe('4 buildings on this block sit in the 100-year floodplain');
+
+      // Stage 1, before any of it has landed: no badges at all.
+      expect(takeawayLateNotes({ coverage: 'city' }, null)).toEqual([]);
+      expect(takeawayLateNotes(null)).toEqual([]);
     });
 
     it('leads with the 100-year floodplain exception before anything else', () => {

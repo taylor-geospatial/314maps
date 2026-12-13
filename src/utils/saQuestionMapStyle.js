@@ -43,6 +43,86 @@ export function normalizeBbox(bbox) {
   ];
 }
 
+function walkCoords(node, visit) {
+  if (!Array.isArray(node)) {
+    return;
+  }
+  if (typeof node[0] === 'number' && typeof node[1] === 'number') {
+    visit(node[0], node[1]);
+    return;
+  }
+  for (const child of node) {
+    walkCoords(child, visit);
+  }
+}
+
+/**
+ * The real extent of what a question's map actually draws.
+ *
+ * Every answer JSON declares its own `map.bbox`, and those boxes are
+ * hand-authored: measured against the embedded GeoJSON, the tornado answers
+ * declare a box ~17% wider and ~36% taller than the features it contains (so
+ * the damage corridor lands in a corner), while the flood-closure and HOLC
+ * answers declare one SMALLER than their data, clipping it. Nothing read the
+ * geometry, so a well-framed map was only ever luck.
+ *
+ * The features are already in memory at map-init time (the answer embeds them
+ * inline), so the extent is free to compute. Returns null when an answer has no
+ * drawable coordinates, in which case the declared bbox is all there is.
+ */
+export function featureBounds(layers) {
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+
+  for (const layer of Array.isArray(layers) ? layers : []) {
+    const features = Array.isArray(layer?.geojson?.features) ? layer.geojson.features : [];
+    for (const feature of features) {
+      walkCoords(feature?.geometry?.coordinates, (lon, lat) => {
+        if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+          return;
+        }
+        if (lon < west) west = lon;
+        if (lon > east) east = lon;
+        if (lat < south) south = lat;
+        if (lat > north) north = lat;
+      });
+    }
+  }
+
+  if (!Number.isFinite(west) || !Number.isFinite(south) || !Number.isFinite(east) || !Number.isFinite(north)) {
+    return null;
+  }
+
+  // A single point (or a run of identical ones) has no extent to fit; give it a
+  // ~250 m box so fitBounds has something to work with instead of NaN zoom.
+  const pad = 0.0025;
+  const round6 = value => Number(value.toFixed(6));
+  if (east - west < pad) {
+    west = round6(west - pad);
+    east = round6(east + pad);
+  }
+  if (north - south < pad) {
+    south = round6(south - pad);
+    north = round6(north + pad);
+  }
+
+  return [
+    [west, south],
+    [east, north]
+  ];
+}
+
+/**
+ * The bounds a question map should open at: the drawn geometry when there is
+ * any, the answer's declared bbox otherwise. One helper so the SPA view and the
+ * static-page hydrator cannot drift.
+ */
+export function questionMapBounds(mapData) {
+  return featureBounds(mapData?.layers) || normalizeBbox(mapData?.bbox);
+}
+
 export function buildColorExpression(paint = {}, fallbackColor = DEFAULT_FALLBACK_COLOR) {
   const mode = paint?.mode || 'solid';
   const defaultColor = paint?.defaultColor || fallbackColor;

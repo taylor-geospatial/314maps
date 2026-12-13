@@ -70,10 +70,14 @@
         </template>
       </i18n-t>
     </footer>
+    <!-- `click` only, never `focus`: with `focus` the About panel opened the
+         moment the button took focus, so tabbing past it or mousing down
+         anywhere on it popped a panel nobody asked for. Click and Enter/Space
+         (which browsers deliver as a click) both still open it. -->
     <b-popover
       v-if="root" id="popover-root" class="popover-large" target="popover-root-btn"
       placement="bottom" :title="serviceType" teleport-to="#stac-browser"
-      click focus :boundary-padding="10" strategy="fixed"
+      click :boundary-padding="10" strategy="fixed"
     >
       <RootStats />
     </b-popover>
@@ -99,7 +103,7 @@ import SaHeader from './components/SaHeader.vue';
 import { STAC } from 'stac-js';
 import { hasText, isObject, size, URI } from 'stac-js/src/utils.js';
 import Utils from './utils';
-import { SHARE_QUERY_KEYS } from './utils/saConstants';
+import { QUESTION_QUERY_KEYS, SHARE_QUERY_KEYS } from './utils/saConstants';
 
 import { API_LANGUAGE_CONFORMANCE, updateExternals } from './i18n';
 import { getBest, prepareSupported } from 'stac-js/src/locales';
@@ -618,8 +622,9 @@ export default defineComponent({
             params.state.query = value;
           }
         }
-        // Ignore 314maps shareable address parameters so they are never appended to STAC requests
-        else if (SHARE_QUERY_KEYS.has(key)) {
+        // Ignore 314maps UI parameters (shareable address, /questions filter)
+        // so they are never appended to STAC requests
+        else if (SHARE_QUERY_KEYS.has(key) || QUESTION_QUERY_KEYS.has(key)) {
           continue;
         }
         // All other parameters should be appended to the main STAC requests

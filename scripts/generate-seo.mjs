@@ -22,6 +22,8 @@ import {
   QUESTION_THEMES
 } from '../src/data/saAgentQuestions.js';
 import { REMAINING_AGENT_QUESTIONS } from '../src/data/saAgentQuestionsAll.js';
+// Same button, same words as the SPA renders (SaAgentQuestions, SaQuestionAnswer).
+import { COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../src/utils/saConstants.js';
 
 const ALL_AGENT_QUESTIONS = [...FEATURED_AGENT_QUESTIONS, ...REMAINING_AGENT_QUESTIONS]
   .sort((a, b) => a.order - b.order);
@@ -1570,6 +1572,7 @@ button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; curs
 }
 .copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
 .copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 `;
 
   const stylesheetTags = (mapAssets.stylesheets || [])
@@ -1646,8 +1649,9 @@ ${renderHeader()}
       <a class="btn-secondary" href="${BASE_PATH}">&larr; Back to 314maps</a>
       <a class="btn-secondary" href="${BASE_PATH}questions/">All ${ALL_AGENT_QUESTIONS.length} questions</a>
       <button type="button" class="btn-primary copy-btn" data-copy-text="${escapeHtml(canonicalUrl)}" data-copy-label="Share map link">Share map link</button>
-      <button type="button" class="btn-secondary copy-btn" data-copy-text="${escapeHtml(q.agentPrompt)}" data-copy-label="Copy agent prompt">Copy agent prompt</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="${escapeHtml(q.agentPrompt)}" data-copy-label="${escapeHtml(COPY_PROMPT_LABEL)}" title="${escapeHtml(COPY_PROMPT_HINT)}" aria-describedby="prompt-hint">${escapeHtml(COPY_PROMPT_LABEL)}</button>
     </div>
+    <p class="prompt-hint" id="prompt-hint">${escapeHtml(COPY_PROMPT_HINT)}</p>
   </section>
 
   ${kpisHtml}
@@ -1749,8 +1753,9 @@ function buildQuestionsHtml(index, updatedDate, answersMap = new Map()) {
       <p style="margin:0 0 0.7rem;font-size:0.86rem;color:var(--muted);">${escapeHtml(q.why)}</p>
       <div class="q-cta-row">
         <a class="q-map-cta" href="${escapeHtml(questionUrl)}">View interactive map &rarr;</a>
-        <button type="button" class="copy-btn" data-copy-text="${escapeHtml(q.agentPrompt)}" data-copy-label="Copy prompt">Copy prompt</button>
+        <button type="button" class="copy-btn" data-copy-text="${escapeHtml(q.agentPrompt)}" data-copy-label="${escapeHtml(COPY_PROMPT_LABEL)}" title="${escapeHtml(COPY_PROMPT_HINT)}">${escapeHtml(COPY_PROMPT_LABEL)}</button>
       </div>
+      <p class="prompt-hint">${escapeHtml(COPY_PROMPT_HINT)}</p>
       <div class="ds-row">${dsPills}</div>
       <details class="sql-details" style="margin-top:0.4rem;padding-top:0.5rem;">
         <summary>Preview agent prompt</summary>
@@ -1822,6 +1827,7 @@ function buildQuestionsHtml(index, updatedDate, answersMap = new Map()) {
 }
 .copy-btn:hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
 .copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0 0 0.7rem; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
 `;
 
   return `<!DOCTYPE html>

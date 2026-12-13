@@ -9,7 +9,8 @@
         target="_blank" rel="noopener noreferrer" download
       >
         <AuthImage
-          class="thumbnail" :src="thumbnail.getAbsoluteUrl()" :crossorigin="crossOriginMedia" show-broken
+          class="thumbnail" :src="thumbnail.getAbsoluteUrl()" :alt="thumbnailAlt(thumbnail)"
+          :crossorigin="crossOriginMedia" show-broken
           @resolved="url => hrefs[thumbnail.href] = url"
         />
       </a>
@@ -42,6 +43,14 @@ export default {
   },
   computed: {
     ...mapState(['crossOriginMedia'])
+  },
+  methods: {
+    // These rendered without any alt at all. The link around each one is a
+    // download, so the image itself has to say what it shows.
+    thumbnailAlt(thumbnail) {
+      const title = String(thumbnail?.title || '').trim();
+      return title ? `${title} preview image` : 'Dataset preview image';
+    }
   }
 };
 </script>

@@ -13,10 +13,13 @@
         !entry.thumbnail ? `sa-row-pic-cat-${catTint}` : ''
       ]"
     >
+      <!-- Every thumbnail on the site used to be alt="". The row's link name
+           is the title, so the image needs to say what it IS -- a rendered map
+           of that dataset -- rather than repeating the title or going silent. -->
       <img
         v-if="entry.thumbnail"
         :src="entry.thumbnail"
-        alt=""
+        :alt="thumbnailAlt"
         :crossorigin="crossOriginMedia"
         loading="lazy"
       >
@@ -118,6 +121,9 @@ export default defineComponent({
     },
     displayBlurb() {
       return this.curated?.blurb || this.entry.blurb;
+    },
+    thumbnailAlt() {
+      return `${this.displayTitle} map thumbnail`;
     },
     catTint() {
       const gid = this.entry?.groupId || '';
