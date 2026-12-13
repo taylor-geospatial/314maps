@@ -1102,6 +1102,27 @@ export function floodReadingFor(briefing) {
   return base;
 }
 
+// ---------------------------------------------------------- Tract income
+
+// ACS 5-year `median_hh_income` tops out at exactly this value -- "$250,000 or
+// more" rather than a modeled estimate above it -- and a NULL means the tract
+// was suppressed (too few sampled households), not that it is zero. A naive
+// `Number()` check cannot tell either case apart from a real figure, so every
+// caller that renders this column goes through here instead of re-deriving
+// the same two special cases.
+export const MEDIAN_INCOME_TOP_CODE = 250001;
+
+export function medianIncomePlain(rawValue) {
+  const value = Number(rawValue);
+  if (!Number.isFinite(value) || value <= 0) {
+    return { text: '', value: null, topCoded: false, suppressed: true };
+  }
+  if (value >= MEDIAN_INCOME_TOP_CODE) {
+    return { text: '$250k+', value, topCoded: true, suppressed: false };
+  }
+  return { text: `$${Math.round(value).toLocaleString('en-US')}`, value, topCoded: false, suppressed: false };
+}
+
 // ------------------------------------------------- Place-page and ward links
 
 /**
