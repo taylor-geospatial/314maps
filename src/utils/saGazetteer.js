@@ -50,6 +50,21 @@ export const RANGE_LOW_SPAN = 150;
 export const RANGE_SCAN_CAP = 4096;
 
 /**
+ * Directionals retried, in order, when a street name misses without one. Many
+ * St. Louis streets exist only as a directional pair (N/S Skinker Blvd), and
+ * every hit found this way is offered as its own suggestion rather than guessed
+ * between.
+ */
+export const DIRECTIONAL_PREFIXES = Object.freeze(['n', 's', 'e', 'w']);
+
+/** Tokens that already stand in for a directional, spelled or abbreviated. */
+export const DIRECTIONAL_TOKENS = Object.freeze(new Set([
+  'n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw',
+  'north', 'south', 'east', 'west',
+  'northeast', 'northwest', 'southeast', 'southwest'
+]));
+
+/**
  * Leading-word honorifics folded in both directions when they lead a street
  * name. The published index spells these inconsistently ("St Louis Ave" and
  * "Saint Louis Cemetery" both occur), and visitors type both.
@@ -204,6 +219,22 @@ export function foldHonorific(normQuery) {
   const out = tokens.slice();
   out[start] = folded;
   return out.join(' ');
+}
+
+/**
+ * Variants with a directional inserted at the head of the street name:
+ * "skinker blvd" -> ["n skinker blvd", "s skinker blvd", ...], and
+ * "2903 spring ave" -> ["2903 n spring ave", ...].
+ * Returns [] when the street name already carries a directional, so a query
+ * that was already specific is never re-qualified.
+ */
+export function directionalVariants(normQuery, directionals = DIRECTIONAL_PREFIXES) {
+  const tokens = (normQuery || '').split(' ').filter(Boolean);
+  const start = streetNameStart(tokens);
+  if (tokens.length <= start || DIRECTIONAL_TOKENS.has(tokens[start])) {
+    return [];
+  }
+  return directionals.map(dir => [...tokens.slice(0, start), dir, ...tokens.slice(start)].join(' '));
 }
 
 /**
@@ -924,13 +955,82 @@ async function retryRangeInterpolation(state, ready, ctx) {
   return dedupeHits(hits, limit);
 }
 
+/** One budgeted prefix probe for a retry variant; returns the matching rows. */
+async function probeVariantRows(state, ready, variant, ctx) {
+  const tokens = variant.split(' ').filter(Boolean);
+  const prefixes = tokens.length >= 3 ? [variant, tokens.slice(0, 2).join(' ')] : [variant];
+  for (const prefix of prefixes) {
+    const rgs = findMatchingRowGroups(ready.rowGroups, prefix, 2);
+    if (rgs.length === 0) {
+      continue;
+    }
+    const batches = await readGroupsBudgeted(state, rgs, ctx.budget, ctx.signal);
+    const rows = [];
+    for (const group of batches) {
+      for (const row of searchSortedRows(group, prefix, tokens, ctx.limit)) {
+        rows.push(row);
+      }
+    }
+    if (rows.length > 0) {
+      return rows;
+    }
+  }
+  return [];
+}
+
+/** Rank one retry variant's rows and stamp them with their match class. */
+function rankRetryHits(rows, variant, matchClass, confidence, ctx) {
+  const ranked = rankHits(rows, {
+    variants: [variant],
+    startsWithNumber: /^\d+\b/.test(variant),
+    boundsCheck: ctx.boundsCheck,
+    kindLabelFn: ctx.kindLabelFn,
+    limit: ctx.limit
+  });
+  return ranked.map(hit => ({ ...hit, match: matchClass, confidence }));
+}
+
+/** Interleave per-variant result lists so each variant contributes its best first. */
+function interleave(lists) {
+  const out = [];
+  const depth = Math.max(0, ...lists.map(l => l.length));
+  for (let i = 0; i < depth; i++) {
+    for (const list of lists) {
+      if (i < list.length) {
+        out.push(list[i]);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Retry path 2 — directional retry.
+ *
+ * "Skinker Blvd" names no row: the street is published only as N Skinker Blvd
+ * and S Skinker Blvd. Retry the directional-qualified forms and return every
+ * one that exists as its own suggestion -- the engine must not pick a side of
+ * the city on the visitor's behalf.
+ */
+async function retryDirectionals(state, ready, ctx) {
+  const lists = [];
+  for (const variant of directionalVariants(ctx.rawNorm)) {
+    const rows = await probeVariantRows(state, ready, variant, ctx);
+    if (rows.length === 0) {
+      continue;
+    }
+    lists.push(rankRetryHits(rows, variant, 'directional', MATCH_CONFIDENCE.directional, ctx));
+  }
+  return dedupeHits(interleave(lists), ctx.limit);
+}
+
 /** The miss-retry chain, in the geocoder audit's ranked order. */
 async function retryFallbacks(state, ready, ctx) {
   const range = await retryRangeInterpolation(state, ready, ctx);
   if (range.length > 0) {
     return range;
   }
-  return [];
+  return retryDirectionals(state, ready, ctx);
 }
 
 export async function queryGazetteer(

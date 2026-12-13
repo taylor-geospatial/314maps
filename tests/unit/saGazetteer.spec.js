@@ -3,6 +3,7 @@ import {
   buildRangeHit,
   buildRangeLabel,
   buildRangeNote,
+  directionalVariants,
   expandAddressVariants,
   foldHonorific,
   findMatchingRowGroups,
@@ -54,6 +55,27 @@ describe('saGazetteer cloud-native STAC Gazetteer helpers', () => {
     expect(foldHonorific('st')).toBeNull();
     expect(foldHonorific('1520 st')).toBeNull();
     expect(foldHonorific('')).toBeNull();
+  });
+
+  // Many St. Louis streets are published only as a directional pair, so a bare
+  // "Skinker Blvd" matches nothing at all.
+  it('builds directional retries at the head of the street name', () => {
+    expect(directionalVariants('skinker blvd')).toEqual([
+      'n skinker blvd',
+      's skinker blvd',
+      'e skinker blvd',
+      'w skinker blvd'
+    ]);
+    // With a house number the directional goes after the number, where the
+    // published rows carry it ("2903 N Spring Ave").
+    expect(directionalVariants('2903 spring ave')[0]).toBe('2903 n spring ave');
+  });
+
+  it('never re-qualifies a street that already carries a directional', () => {
+    expect(directionalVariants('n skinker blvd')).toEqual([]);
+    expect(directionalVariants('south grand blvd')).toEqual([]);
+    expect(directionalVariants('1900 s 12th st')).toEqual([]);
+    expect(directionalVariants('')).toEqual([]);
   });
 
   it('adds honorific variants to the search order without disturbing the first', () => {
