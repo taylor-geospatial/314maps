@@ -50,6 +50,16 @@ export const RANGE_LOW_SPAN = 150;
 export const RANGE_SCAN_CAP = 4096;
 
 /**
+ * Leading-word honorifics folded in both directions when they lead a street
+ * name. The published index spells these inconsistently ("St Louis Ave" and
+ * "Saint Louis Cemetery" both occur), and visitors type both.
+ */
+export const HONORIFIC_FOLDS = Object.freeze({
+  saint: 'st',
+  st: 'saint'
+});
+
+/**
  * Match classes, weakest last. Hits carry `match` + `confidence` so callers can
  * tell an exact row from an interpolated point or a did-you-mean suggestion.
  * Only `exact` is produced when the primary prefix search finds anything.
@@ -152,10 +162,56 @@ export function utf8Compare(a, b) {
   return a.length - b.length;
 }
 
+/** Index of the first token of the street name (past any house number). */
+function streetNameStart(tokens) {
+  return tokens.length > 0 && /^\d+$/.test(tokens[0]) ? 1 : 0;
+}
+
+/** Apply USPS suffix/directional abbreviation, leaving a leading number alone. */
+function abbreviateTokens(tokens) {
+  return tokens.map((tok, idx) => {
+    if (idx === 0 && /^\d+$/.test(tok)) {
+      return tok;
+    }
+    return USPS_ABBREV[tok] || tok;
+  });
+}
+
 /**
- * Build up to 2 normalized prefix variants for USPS street suffix / directional tolerance
+ * Fold a leading-word honorific between its spelled and abbreviated forms:
+ * "4608 saint louis ave" <-> "4608 st louis ave". Returns null when the query
+ * has no honorific to fold.
+ *
+ * Position-aware on purpose. "st" is both the honorific *Saint* and the USPS
+ * abbreviation for *Street*, and the two occupy opposite ends of an address, so
+ * only a token that LEADS the street name and is followed by another word is
+ * read as an honorific. "826 Pine St" keeps its trailing suffix, and the fold is
+ * applied to the raw normalized query only -- never to the abbreviated variant,
+ * where a spelled "Street" has already become "st" and would otherwise fold back
+ * out as "Saint" ("street car row" -> "st car row" -/-> "saint car row").
+ */
+export function foldHonorific(normQuery) {
+  const tokens = (normQuery || '').split(' ').filter(Boolean);
+  const start = streetNameStart(tokens);
+  if (tokens.length <= start + 1) {
+    return null;
+  }
+  const head = tokens[start];
+  const folded = HONORIFIC_FOLDS[head];
+  if (!folded) {
+    return null;
+  }
+  const out = tokens.slice();
+  out[start] = folded;
+  return out.join(' ');
+}
+
+/**
+ * Build the normalized prefix variants to search, in preference order: the
+ * query as typed, its USPS suffix/directional abbreviation, and -- when the
+ * street name leads with Saint/St -- the honorific fold of each
  * (e.g. "1040 mexico boulevard" -> ["1040 mexico boulevard", "1040 mexico blvd"],
- *  "1001 east elizabeth street" -> ["1001 east elizabeth street", "1001 e elizabeth st"]).
+ *  "4608 saint louis avenue" -> [..., "4608 st louis avenue", "4608 st louis ave"]).
  */
 export function expandAddressVariants(normQuery) {
   if (!normQuery) {
@@ -163,23 +219,22 @@ export function expandAddressVariants(normQuery) {
   }
   const tokens = normQuery.split(' ');
   const out = [normQuery];
-
-  const abbrevTokens = tokens.map((tok, idx) => {
-    if (idx === 0 && /^\d+$/.test(tok)) {
-      return tok;
+  const push = value => {
+    if (value && !out.includes(value)) {
+      out.push(value);
     }
-    return USPS_ABBREV[tok] || tok;
-  });
-  const abbrev = abbrevTokens.join(' ');
-  if (abbrev !== normQuery) {
-    out.push(abbrev);
+  };
+
+  push(abbreviateTokens(tokens).join(' '));
+
+  const honorific = foldHonorific(normQuery);
+  if (honorific) {
+    push(honorific);
+    push(abbreviateTokens(honorific.split(' ')).join(' '));
   }
 
   if (out.length < 2 && tokens.includes('plz')) {
-    const expanded = tokens.map(t => (t === 'plz' ? 'plaza' : t)).join(' ');
-    if (expanded !== normQuery) {
-      out.push(expanded);
-    }
+    push(tokens.map(t => (t === 'plz' ? 'plaza' : t)).join(' '));
   }
 
   return out;

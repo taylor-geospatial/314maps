@@ -4,6 +4,7 @@ import {
   buildRangeLabel,
   buildRangeNote,
   expandAddressVariants,
+  foldHonorific,
   findMatchingRowGroups,
   findRangeProbeGroups,
   normalizeGazetteerQuery,
@@ -35,6 +36,39 @@ describe('saGazetteer cloud-native STAC Gazetteer helpers', () => {
       '1001 e elizabeth st'
     ]);
     expect(expandAddressVariants('1 rocket rd')).toEqual(['1 rocket rd']);
+  });
+
+  // "St" is both the honorific *Saint* and the USPS abbreviation for *Street*,
+  // and the published index spells the honorific both ways ("St Louis Ave",
+  // "Saint Louis Zoo"). Folding it is therefore position-aware, or the two
+  // meanings collide.
+  it('folds a leading-word Saint/St honorific in both directions', () => {
+    expect(foldHonorific('4608 saint louis ave')).toBe('4608 st louis ave');
+    expect(foldHonorific('4009 st ferdinand ave')).toBe('4009 saint ferdinand ave');
+    expect(foldHonorific('saint louis zoo')).toBe('st louis zoo');
+  });
+
+  it('never folds a trailing or bare "st", where it means Street', () => {
+    expect(foldHonorific('826 pine st')).toBeNull();
+    expect(foldHonorific('market st')).toBeNull();
+    expect(foldHonorific('st')).toBeNull();
+    expect(foldHonorific('1520 st')).toBeNull();
+    expect(foldHonorific('')).toBeNull();
+  });
+
+  it('adds honorific variants to the search order without disturbing the first', () => {
+    expect(expandAddressVariants('4608 saint louis avenue')).toEqual([
+      '4608 saint louis avenue',
+      '4608 saint louis ave',
+      '4608 st louis avenue',
+      '4608 st louis ave'
+    ]);
+    // The abbreviated variant is never re-folded: a spelled "Street" has
+    // already become "st" there, and folding it back out would invent "Saint".
+    expect(expandAddressVariants('street car row')).toEqual([
+      'street car row',
+      'st car row'
+    ]);
   });
 
   it('binary-searches ascending row groups without scanning unrelated groups', () => {
