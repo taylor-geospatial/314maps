@@ -129,11 +129,18 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
   them, not just the two city exceptions above. `detectBboxColumn` sniffs it, so callers that
   go through `queryParquetBBox` / `readParquetTable` never branch on it, but anything reading
   a county file directly must.
-- **`census-acs-national` carries no overall median household income.** The registered
+- **`census-acs-national` carries no overall median household income** -- the registered
   collection points at `tract-wellbeing`, which has only race-disaggregated medians. The
-  overall figure lives in the sibling `tracts/tract-income`, which the 314maps catalog does
-  not register -- so a county address gets uninsured rate and population, not income.
-  Registering that collection is a catalog-side fix, not a browser one.
+  overall figure is a second mirrored collection, **`census-tract-income`** (registered
+  2026-12), read with a separate `queryParquetBBox` fetch keyed by the GEOID the
+  `tract-wellbeing` containment query already resolved (`lookupNationalIncome` in
+  `saCountyBriefing.js`) -- not a column add to the first query, because `tract-wellbeing`
+  has no overall-income column to add. Unlike `cdc-places-national` below, `tract-income`
+  publishes the real tract polygon (not a representative point), so the window around the
+  address point only ever needs to land in one of the file's 5 row groups. ACS top-codes
+  `median_hh_income` at exactly `250001.0` ("$250,000 or more") and suppresses it to `NULL`
+  for too few sampled households; `medianIncomePlain` (`saPlainLanguage.js`) is the one place
+  that renders both cases, rather than a raw number or "$0".
 - **`cdc-places-national` is tabular with no geometry at all.** Its sibling
   `places_tract_points.parquet` has geometry and a `bbox`, but those geometries are tract
   representative POINTS with zero-extent boxes, not tract polygons -- so a tight window

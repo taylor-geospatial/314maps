@@ -11,6 +11,8 @@ import {
   LEAD_BREAKS,
   leadPlain,
   marketPlain,
+  medianIncomePlain,
+  MEDIAN_INCOME_TOP_CODE,
   MVA_VINTAGE,
   schoolPlain,
   takeaway,
@@ -389,6 +391,38 @@ describe('saPlainLanguage', () => {
     it('returns an unscored reading outside the city', () => {
       expect(marketPlain('').level).toBeNull();
       expect(marketPlain('').word).toBe('Not analysed');
+    });
+  });
+
+  describe('medianIncomePlain', () => {
+    it('formats a real tract value as a dollar figure', () => {
+      // The Kirkwood tract (29189221900) probe value.
+      const r = medianIncomePlain(110804);
+      expect(r.text).toBe('$110,804');
+      expect(r.value).toBe(110804);
+      expect(r.topCoded).toBe(false);
+      expect(r.suppressed).toBe(false);
+    });
+
+    it('renders the ACS top-code as "$250k+" rather than a literal number', () => {
+      expect(MEDIAN_INCOME_TOP_CODE).toBe(250001);
+      const r = medianIncomePlain(MEDIAN_INCOME_TOP_CODE);
+      expect(r.text).toBe('$250k+');
+      expect(r.topCoded).toBe(true);
+      expect(r.suppressed).toBe(false);
+    });
+
+    it('treats NULL as a suppressed tract, not a zero', () => {
+      const r = medianIncomePlain(null);
+      expect(r.text).toBe('');
+      expect(r.value).toBeNull();
+      expect(r.suppressed).toBe(true);
+      expect(r.topCoded).toBe(false);
+
+      expect(medianIncomePlain(undefined).suppressed).toBe(true);
+      expect(medianIncomePlain(0).suppressed).toBe(true);
+      expect(medianIncomePlain(Number.NaN).suppressed).toBe(true);
+      expect(medianIncomePlain('').suppressed).toBe(true);
     });
   });
 });

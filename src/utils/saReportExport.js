@@ -11,6 +11,7 @@ import {
   humanCase,
   leadPlain,
   marketPlain,
+  medianIncomePlain,
   RISK_COLORS,
   schoolPlain,
   vacancyPlain,
@@ -214,7 +215,7 @@ function formatActivityBlock(raw, fallbackWindow, includeValuation = false) {
   };
 }
 
-function buildCivicDirectory(briefing) {
+export function buildCivicDirectory(briefing) {
   const b = briefing || {};
   const muniVal = b.municipality
     ? humanCase(b.municipality)
@@ -242,6 +243,18 @@ function buildCivicDirectory(briefing) {
     const inc = Number(b.equityTract.medianIncome);
     tractVal = Number.isFinite(inc) && inc > 0
       ? `Tract ${tractNum} · $${Math.round(inc).toLocaleString('en-US')} median income`
+      : `Tract ${tractNum}`;
+  }
+  // City points carry `equityTract` (`acs-block-groups`); a county point has
+  // no block-group data at all and falls back to the national `nationalTract`
+  // (tract-wellbeing GEOID + the tract-income median fetched alongside it) --
+  // the only mirrored source that reaches past the city line.
+  else if (b.nationalTract?.geoid) {
+    const tractNum = String(b.nationalTract.name || b.nationalTract.geoid).match(/Tract\s+([\d.]+)/)?.[1]
+      || String(b.nationalTract.geoid).slice(-6);
+    const income = medianIncomePlain(b.nationalTract.medianIncome);
+    tractVal = income.text
+      ? `Tract ${tractNum} · ${income.text} median household income (ACS)`
       : `Tract ${tractNum}`;
   }
 

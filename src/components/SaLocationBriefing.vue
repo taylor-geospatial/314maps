@@ -287,6 +287,7 @@ import {
   humanCase,
   leadPlain,
   marketPlain,
+  medianIncomePlain,
   placeCategoryPlain,
   placeSlug,
   schoolPlain,
@@ -847,10 +848,6 @@ export default defineComponent({
         const detail = Number.isFinite(t.population)
           ? `${t.population.toLocaleString()} residents`
           : '';
-        // NOTE: `tract-wellbeing` carries only race-disaggregated incomes; the
-        // overall median household income lives in the sibling `tract-income`
-        // collection, which the 314maps catalog does not register. Until it
-        // does, a county address gets uninsured rate, not income.
         // Deliberately NOT the uninsured rate: the CDC row above already carries
         // one, from a different survey, and two slightly different "uninsured"
         // percentages side by side read as an error rather than as two sources.
@@ -862,6 +859,23 @@ export default defineComponent({
           detail || `Tract ${tractNum}`,
           extra
         );
+
+        // `tract-wellbeing` carries only race-disaggregated incomes; the
+        // overall median household income is a separate row, sourced from the
+        // sibling `tract-income` collection keyed by the same GEOID. ACS tops
+        // the figure out at $250,001 ("$250,000 or more") and suppresses it to
+        // NULL for too few sampled households -- medianIncomePlain renders
+        // both cases rather than a raw number or "$0".
+        const income = medianIncomePlain(t.medianIncome);
+        if (income.text) {
+          add(
+            'national-income',
+            'census-tract-income',
+            'Median household income',
+            income.text,
+            'ACS tract'
+          );
+        }
       }
 
       // ---- City of St. Louis "what is around here" rows ---------------------

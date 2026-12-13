@@ -34,6 +34,14 @@ import { queryPmtilesNear, queryPmtilesPoint } from './saPmtilesLookup';
 // to a wrong URL.
 const NATIONAL_ACS_FALLBACK = 'tracts/tract-wellbeing/tract-wellbeing.pmtiles';
 const NATIONAL_CDC_FALLBACK = 'health/places_tract/places_tract.parquet';
+// `tract-income` carries the overall (non-race-disaggregated) median household
+// income that `tract-wellbeing` lacks -- see AGENTS.md "census-acs-national
+// carries no overall median household income". Unlike the CDC points file,
+// this one publishes the actual tract polygon (not a representative point), so
+// the address point sits inside its own row's real bbox and a narrow window
+// around it is enough to land in the one row group that holds it.
+const NATIONAL_INCOME_FALLBACK = 'tracts/tract-income/tract-income.parquet';
+const INCOME_POINT_SEARCH_M = 1000;
 
 // Same proximity window the city flood row uses, so the two jurisdictions'
 // flood rows mean the same thing.
@@ -340,17 +348,66 @@ export async function lookupNationalTract(lon, lat, { layerById, signal = null }
     uninsuredPct: num('pct_uninsured'),
     disabilityPct: num('pct_with_disability'),
     foreignBornPct: num('pct_foreign_born'),
-    // NOTE: tract-wellbeing carries only race-disaggregated medians. Overall
-    // median household income lives in the sibling `tracts/tract-income`
-    // collection, which the 314maps catalog does not register -- so this
-    // briefing cannot show an overall median income for a county point.
-    // Registering it is a catalog-side change (see AGENTS.md "Rules").
+    // tract-wellbeing carries only race-disaggregated medians; the overall
+    // figure comes from the sibling tract-income collection, fetched below by
+    // the GEOID this containment query just resolved.
     medianIncome: null,
     source: 'census-acs-national'
   };
 
-  const health = await lookupNationalHealth(lon, lat, geoid, { layerById, signal });
+  const [health, medianIncome] = await Promise.all([
+    lookupNationalHealth(lon, lat, geoid, { layerById, signal }),
+    lookupNationalIncome(lon, lat, geoid, { layerById, signal })
+  ]);
+  tract.medianIncome = medianIncome;
   return { tract, health };
+}
+
+/**
+ * Overall median household income for the tract the point already resolved
+ * to, from the national `tract-income` collection.
+ *
+ * Deliberately a second parquet read rather than a column added to the
+ * `tract-wellbeing` pmtiles query above: `tract-wellbeing` only ever carries
+ * the race-disaggregated B19013B/D/H/I medians (see AGENTS.md), so the overall
+ * figure has no column to read there at all.
+ */
+async function lookupNationalIncome(lon, lat, geoid, { layerById, signal = null } = {}) {
+  const layer = resolveOptionalLayer(layerById, '', 'census-tract-income', NATIONAL_INCOME_FALLBACK);
+  if (!layer || !/^https?:/i.test(layer.url)) {
+    return null;
+  }
+
+  let rows = [];
+  try {
+    const res = await queryParquetBBox(
+      layer.url,
+      layer.entry?.bytes,
+      degBox(lon, lat, INCOME_POINT_SEARCH_M),
+      ['geoid', 'median_hh_income', 'bbox'],
+      { signal }
+    );
+    rows = res.rows || [];
+  }
+  catch {
+    return null;
+  }
+
+  // The window can still clip a neighbouring tract's bbox corner, so select by
+  // the GEOID the ACS containment test already resolved rather than assuming
+  // the only (or first) row back is the right one.
+  const match = rows.find(r => String(pickField(r, ['geoid']) || '') === geoid);
+  if (!match) {
+    return null;
+  }
+  const raw = pickField(match, ['median_hh_income']);
+  if (raw === null) {
+    // NULL means the tract's income estimate was suppressed (too few sampled
+    // households), not that it is zero -- callers must not render "$0".
+    return null;
+  }
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
 }
 
 async function lookupNationalHealth(lon, lat, geoid, { layerById, signal = null } = {}) {

@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { pointBoxDistanceM } from '../../src/utils/saCountyBriefing';
 import { boxDistanceM, median } from '../../src/utils/saCityInsights';
 import { COUNTY_BASE, DEFAULT_BASE, resolveJoinedLayer, resolvePmtilesUrl } from '../../src/utils/saLayerResolve';
-import { floodReadingFor, placeSlug, wardPageUrl } from '../../src/utils/saPlainLanguage';
+import {
+  floodReadingFor,
+  medianIncomePlain,
+  placeSlug,
+  wardPageUrl
+} from '../../src/utils/saPlainLanguage';
+import { buildCivicDirectory } from '../../src/utils/saReportExport';
 import { buildRiskMeterRows, CITY_ONLY_COVERAGES } from '../../src/utils/saReportMeta';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -158,6 +164,65 @@ describe('place-page slugs', () => {
     expect(placeSlug("O'Fallon Park")).toBe('ofallon-park');
     expect(placeSlug('Bellefontaine/Calvary Cemetery')).toBe('bellefontaine-calvary-cemetery');
     expect(placeSlug('Tower Grove South')).toBe('tower-grove-south');
+  });
+});
+
+describe('county tract median household income', () => {
+  // Real probe value for the Kirkwood tract (29189221900), via
+  // `tract-income.parquet`: 110804.0.
+  const KIRKWOOD_GEOID = '29189221900';
+  const KIRKWOOD_NAME = 'Census Tract 2219, St. Louis County, Missouri';
+  const KIRKWOOD_INCOME = 110804;
+
+  it('formats the Kirkwood probe value as a real dollar figure', () => {
+    const r = medianIncomePlain(KIRKWOOD_INCOME);
+    expect(r.text).toBe('$110,804');
+    expect(r.suppressed).toBe(false);
+    expect(r.topCoded).toBe(false);
+  });
+
+  it("falls back to the national tract (nationalTract) for the civic-directory row when there is no city equityTract", () => {
+    // A county point has no acs-block-groups coverage at all, so
+    // buildCivicDirectory must read nationalTract instead -- the same row
+    // builder PDF and PPTX both consume via buildReportModel, not a
+    // renderer-specific fork.
+    const rows = buildCivicDirectory({
+      coverage: 'municipal',
+      municipality: 'KIRKWOOD',
+      nationalTract: { geoid: KIRKWOOD_GEOID, name: KIRKWOOD_NAME, medianIncome: KIRKWOOD_INCOME }
+    });
+    const row = rows.find(r => r.label === 'Census Tract & Income');
+    expect(row.value).toBe('Tract 2219 · $110,804 median household income (ACS)');
+  });
+
+  it('never prefers the national tract over a city equityTract when both are present', () => {
+    const rows = buildCivicDirectory({
+      coverage: 'city',
+      equityTract: { geoid: '295101255002', name: '29510125500', medianIncome: 39505 },
+      nationalTract: { geoid: '295101255002', name: 'Census Tract 1255', medianIncome: 60000 }
+    });
+    const row = rows.find(r => r.label === 'Census Tract & Income');
+    expect(row.value).toBe('Tract 125500 · $39,505 median income');
+  });
+
+  it('renders the ACS top-code and a suppressed tract without claiming a real number', () => {
+    const topCoded = buildCivicDirectory({
+      coverage: 'region',
+      nationalTract: { geoid: '06075010800', name: 'Census Tract 108', medianIncome: 250001 }
+    });
+    expect(topCoded.find(r => r.label === 'Census Tract & Income').value)
+      .toBe('Tract 108 · $250k+ median household income (ACS)');
+
+    const suppressed = buildCivicDirectory({
+      coverage: 'region',
+      nationalTract: { geoid: '06075010900', name: 'Census Tract 109', medianIncome: null }
+    });
+    expect(suppressed.find(r => r.label === 'Census Tract & Income').value).toBe('Tract 109');
+  });
+
+  it('reports "Not mapped" when neither tract source resolved', () => {
+    const rows = buildCivicDirectory({ coverage: 'region' });
+    expect(rows.find(r => r.label === 'Census Tract & Income').value).toBe('Not mapped');
   });
 });
 
