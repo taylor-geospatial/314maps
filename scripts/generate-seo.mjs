@@ -100,6 +100,36 @@ const SITE_URL = String(
 ).trim().replace(/\/+$/, '');
 const CATALOG_BASE = (process.env.CATALOG_BASE_URL || 'https://data.source.coop/tge-labs/314maps').replace(/\/+$/, '');
 const INDEX_URL = `${CATALOG_BASE}/index.json`;
+
+// Agent-routing chain: these five URLs are the canonical answer to "how do I
+// query this data with an agent?" -- kept as one block so llms.txt, the
+// 314maps-catalog root AGENTS.md, and the upstream city/county root
+// AGENTS.md files all point the same way. See AGENTS.md ecosystem docs for
+// the full chain.
+const CITY_MIRROR_BASE = 'https://data.source.coop/tge-labs/st-louis-open-data-mirror';
+const COUNTY_MIRROR_BASE = 'https://data.source.coop/tge-labs/st-louis-county-open-data-mirror';
+const ROOT_AGENTS_URL = `${CATALOG_BASE}/AGENTS.md`;
+const CITY_AGENTS_URL = `${CITY_MIRROR_BASE}/AGENTS.md`;
+const COUNTY_AGENTS_URL = `${COUNTY_MIRROR_BASE}/AGENTS.md`;
+const GAZETTEER_COLLECTION_URL = `${CATALOG_BASE}/property-and-land/stlouis-gazetteer/collection.json`;
+const GAZETTEER_SPEC_URL = 'https://github.com/cholmes/stac-gazetteer';
+const PORTOLAN_SKILL_URL = 'https://github.com/portolan-sdi/portolan-skills/blob/main/skills/reading-portolan/SKILL.md';
+const PORTOLAN_SKILL_RAW_URL = 'https://raw.githubusercontent.com/portolan-sdi/portolan-skills/main/skills/reading-portolan/SKILL.md';
+const PORTOLAN_SPEC_URL = 'https://github.com/portolan-sdi/portolan-spec';
+const PORTOLAN_REGISTRY_URL = 'https://registry.portolan-sdi.org';
+
+function buildAgentRoutingSection() {
+  return [
+    '## For AI Agents: How to Query This Data',
+    '',
+    `- **Start here:** the [314maps catalog AGENTS.md](${ROOT_AGENTS_URL}) is the hub -- it explains the catalog structure and links every collection's own AGENTS.md.`,
+    `- **Source catalogs:** [City of St. Louis AGENTS.md](${CITY_AGENTS_URL}) (76 collections) and [St. Louis County AGENTS.md](${COUNTY_AGENTS_URL}) (13 collections) -- every collection under each has its own AGENTS.md with tested DuckDB queries, join keys, and quirks.`,
+    `- **The definitive querying guide:** load the [reading-portolan skill](${PORTOLAN_SKILL_URL}) -- it covers STAC metadata, DuckDB over GeoParquet/Parquet, COGs, and PMTiles maps for any Portolan catalog. Claude Code: \`/plugin marketplace add portolan-sdi/portolan-skills\` then \`/plugin install portolan@portolan-skills\`. No plugin support? Read it raw: ${PORTOLAN_SKILL_RAW_URL}`,
+    `- **Geocoding a place name:** the [stlouis-gazetteer collection](${GAZETTEER_COLLECTION_URL}) resolves a name to a bbox, per the [stac-gazetteer](${GAZETTEER_SPEC_URL}) extension.`,
+    `- **Format ground truth and more catalogs:** the [Portolan specification](${PORTOLAN_SPEC_URL}) defines the metadata; [registry.portolan-sdi.org](${PORTOLAN_REGISTRY_URL}) lists every other registered Portolan catalog.`,
+    ''
+  ];
+}
 const OG_IMAGE = `${SITE_URL}/og-card.png?v=1`;
 const OG_IMAGE_ALT = '314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration';
 
@@ -379,6 +409,7 @@ function buildLlmsTxt(index, grouped, subdivisions = []) {
     '',
     `> Built by Taylor Geospatial Engine (https://taylorgeospatial.org). Thin open-data catalog and interactive map browser for the City of St. Louis and St. Louis County, Missouri. Links straight through to the City of St. Louis and St. Louis County open-data mirrors -- ${totalDatasets} civic datasets (${totalRows} records, updated ${updated}) covering parcels, vacancy & the LRA land bank, crime, the May 2025 tornado, neighborhoods, zoning, 1930s HOLC redlining, and more -- published as cloud-native GeoParquet and PMTiles on Source Cooperative.`,
     '',
+    ...buildAgentRoutingSection(),
     '## Answering Questions About a Neighborhood, Ward, ZIP, or Address',
     '',
     'For a named neighborhood, ward, or ZIP code, query `parcels`, `neighborhoods`, `vacancy-composite`, and `lra-property` directly with DuckDB -- parcels carry a `NBRHD` column matching `neighborhoods.NHD_NUM`. For a specific street address, use a point lookup (`bbox` filter + `ST_Contains`) against `parcels` or `overture-addresses`. Always state whether each statistic describes a parcel, neighborhood, ward, or census tract.',
@@ -476,6 +507,8 @@ function buildLlmsFullTxt(index, grouped, answeredCount = 0) {
       ''
     );
   }
+
+  lines.push(...buildAgentRoutingSection());
 
   for (const group of grouped) {
     lines.push(`## ${group.title} (${group.items.length} datasets)`);
