@@ -594,6 +594,10 @@ body {
   font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
 }
 .utility-bar {
   background: var(--navy-deep);
@@ -668,7 +672,13 @@ h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
 .meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
 pre {
-  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px; overflow-x: auto;
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
   background: var(--code-bg); color: var(--code-fg);
   font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
 }
@@ -1759,7 +1769,7 @@ function buildQuestionsHtml(index, updatedDate, answersMap = new Map()) {
       <div class="ds-row">${dsPills}</div>
       <details class="sql-details" style="margin-top:0.4rem;padding-top:0.5rem;">
         <summary>Preview agent prompt</summary>
-        <pre style="white-space:pre-wrap;word-break:break-word;"><code>${escapeHtml(q.agentPrompt)}</code></pre>
+        <pre><code>${escapeHtml(q.agentPrompt)}</code></pre>
       </details>
     </article>`;
     }).join('\n    ');
