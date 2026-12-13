@@ -20,7 +20,7 @@ const repoRoot = join(here, '..', '..');
 const meters = coverage =>
   buildRiskMeterRows({
     lead: { level: 0, word: 'Mostly resolved' },
-    vacancy: { level: 0, word: 'None within ~500 ft' },
+    vacancy: { level: 0, word: 'Checked — none within ~500 ft' },
     holc: { level: 2, word: 'Hazardous' },
     market: { level: 0, word: 'Strong market' },
     flood: { level: 2, word: 'High' },

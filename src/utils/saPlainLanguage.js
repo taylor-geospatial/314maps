@@ -278,31 +278,40 @@ export function floodPlain(zone, subtype = '', sfha = '') {
  * from the city's parcel-level vacancy composite plus the LRA land-bank holdings.
  */
 export function vacancyPlain(input) {
-  const o = input || {};
-  const count = Number(o.count);
+  // `input` is null exactly when the caller's own query for this point
+  // either hasn't settled yet or (post-settle) failed -- CITY_ONLY_COVERAGES
+  // handles "not evaluated here" (outside the city) as a separate muted
+  // sentence before this function is ever called, so by the time we get a
+  // null here on an in-city point, it means the fetch did not come back,
+  // not that nobody looked. "Not checked" previously covered both that case
+  // AND a stage-1 "not read yet" state identically, which read as "we
+  // didn't bother" rather than "we tried and it didn't load".
+  if (!input) {
+    return {
+      level: null,
+      word: "Couldn't load this just now",
+      short: '',
+      count: null,
+      meaning: 'The parcel-level vacancy composite did not finish loading for this spot. Refresh the page to try again.',
+      color: RISK_COLORS.unknown
+    };
+  }
+
+  const o = input;
+  const count = Number(o.count) || 0;
   const vacantBuildings = Number(o.vacantBuildings) || 0;
   const condemned = Number(o.condemned) || 0;
   const landBank = Number(o.landBankCount) || 0;
   const radiusM = Number(o.radiusM) || 150;
 
-  if (!Number.isFinite(count)) {
-    return {
-      level: null,
-      word: 'Not checked',
-      short: 'Vacancy not checked',
-      count: null,
-      meaning: 'The parcel-level vacancy composite has not been read for this spot yet.',
-      color: RISK_COLORS.unknown
-    };
-  }
-
   const scope = `within ${formatDistance(radiusM)}`;
   if (count === 0) {
     return {
-      // The radius belongs in the value, not only in the "i" panel: "None nearby"
-      // left the reader guessing how near "nearby" was.
+      // "Checked --" makes the distinction from the unavailable case above
+      // explicit in the value itself, not only in the "i" panel: the query
+      // ran and found nothing, which is different from never having run.
       level: 0,
-      word: `None ${scope}`,
+      word: `Checked — none ${scope}`,
       short: '',
       count: 0,
       meaning: `No parcel ${scope} is flagged on the city’s vacancy composite, and none is owned by the Land Reutilization Authority.`,
@@ -451,14 +460,31 @@ const LEAD_LEVEL_WORDS = [
  * confirmed lead is reported separately rather than folded in.
  */
 export function leadPlain(input) {
-  const o = input || {};
-  const total = Number(o.total);
-  const radiusM = Number(o.radiusM) || 400;
-
-  if (!Number.isFinite(total) || total <= 0) {
+  // Same three-state split as vacancyPlain: `input` null means the fetch for
+  // this point never came back (data-unavailable), never "nobody looked".
+  if (!input) {
     return {
       level: null,
-      word: `No service points within ${formatDistance(radiusM)}`,
+      word: "Couldn't load this just now",
+      short: '',
+      pct: null,
+      total: null,
+      meaning: 'The lead service line check for this spot did not finish loading. Refresh the page to try again.',
+      color: RISK_COLORS.unknown
+    };
+  }
+
+  const o = input;
+  const total = Number(o.total) || 0;
+  const radiusM = Number(o.radiusM) || 400;
+
+  // The fetch succeeded and genuinely found no surveyed water-service
+  // addresses this close -- a real finding (the inventory only covers City
+  // Water Division customers), not a failure.
+  if (total <= 0) {
+    return {
+      level: null,
+      word: `Checked — no service points within ${formatDistance(radiusM)}`,
       short: '',
       pct: null,
       total: 0,
@@ -536,6 +562,23 @@ const MVA_BAND_MEANING = {
  * always means the same thing it means on the other rows: more cause for concern.
  */
 export function marketPlain(input) {
+  // Exactly `null` (never `undefined`) means the MVA fetch for this point
+  // never came back (failed, or still mid-flight) -- every caller passes
+  // `null` explicitly for that case. `undefined`/'' is a successful fetch
+  // that legitimately found no cluster covering this exact point (a
+  // handful of parcels, like parks and rivers, sit outside all 314
+  // analyzed block groups even within the city) and falls through to the
+  // "not analysed" reading below instead.
+  if (input === null) {
+    return {
+      level: null,
+      word: "Couldn't load this just now",
+      short: '',
+      cluster: '',
+      meaning: 'The Market Value Analysis check for this spot did not finish loading. Refresh the page to try again.',
+      color: RISK_COLORS.unknown
+    };
+  }
   const o = typeof input === 'string' ? { cluster: input } : (input || {});
   const raw = String(o.cluster || '').trim();
   // Match the WHOLE value, not its first character: the MVA's own "Insufficient

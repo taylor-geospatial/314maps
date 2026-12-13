@@ -5,8 +5,8 @@ import SaRiskMeter from '../../src/components/SaRiskMeter.vue';
 // Covers the three visual classes a risk meter can render in:
 //   1. positive  (level 0 -- "good", e.g. "Mostly resolved", "None within 150 m")
 //   2. graded severity (level 1-3 -- moderate/elevated/high)
-//   3. no-data (level null/NaN -- "Not mapped", "Not checked", or the
-//      cityOnly muted-sentence path entirely)
+//   3. no-data (level null/NaN -- "Not mapped", "Couldn't load this just
+//      now", or the cityOnly muted-sentence path entirely)
 // These must stay visually distinct: a good reading must not look like a
 // missing one, and a missing reading must not borrow any tier's color.
 describe('SaRiskMeter', () => {
@@ -53,7 +53,7 @@ describe('SaRiskMeter', () => {
 
   it('renders a no-reading state (level null) distinctly from every graded tier', () => {
     const wrapper = mount(SaRiskMeter, {
-      props: { label: 'Vacancy & blight', level: null, word: 'Not checked' }
+      props: { label: 'Vacancy & blight', level: null, word: "Couldn't load this just now" }
     });
     const word = wrapper.get('.sa-meter-word');
     expect(word.classes()).toContain('is-lvl-none');

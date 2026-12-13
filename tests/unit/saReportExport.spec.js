@@ -403,15 +403,25 @@ describe('saReportExport & saReportEnrich helpers', () => {
     // on `level` alone.
     expect(rows[0].value).toBe(rows[1].value);
 
-    // Missing/empty data (layer not yet loaded, or a fetch failure) still
-    // returns exactly three rows, now muted with a stated reason rather than
-    // silently vanishing -- there is no longer a jurisdiction this
-    // collection doesn't cover, so "not found" means the lookup hasn't
-    // resolved, not a coverage gap.
+    // A null schoolsByLevel (the fetch never came back, or the collection
+    // isn't in this index) still returns exactly three rows, muted with
+    // copy that says the lookup failed -- never the raw collection id, and
+    // never conflated with "checked and genuinely found nothing".
     const empty = buildSchoolRows(null);
     expect(empty).toHaveLength(3);
     expect(empty.every(r => r.muted)).toBe(true);
-    expect(empty[0].value).toMatch(/not found/i);
+    expect(empty[0].value).toBe("Couldn't load this just now");
+
+    // The fetch succeeded (a real object came back) but this one band had no
+    // overlapping candidate -- a genuine finding, worded differently from the
+    // unavailable case above, and never the old debug-sounding collection name.
+    const noMiddleMatch = buildSchoolRows({
+      elementary: { name: 'LIFT FOR LIFE ACADEMY', type: 'public', level: 'combined', miles: 0.37 },
+      high: { name: 'Vashon High School', type: 'public', level: 'high', miles: 1.12 }
+    });
+    expect(noMiddleMatch[1].muted).toBe(true);
+    expect(noMiddleMatch[1].value).toBe('No school found nearby in the NCES directory');
+    expect(noMiddleMatch[1].value).not.toMatch(/area-schools collection/i);
   });
 
   it('builds the lead and market meters from a live briefing shape', () => {
@@ -526,7 +536,11 @@ describe('saReportExport & saReportEnrich helpers', () => {
     expect(model.risks.holc.grade).toBe('D');
     // The fixture briefing carries no floodNearby signal, so the exported meter set
     // is the unconditional rows only -- flood does not ride along on floodZone alone.
-    expect(model.riskMeters.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc']);
+    // It also carries no marketValue at all (the MVA fetch never landed in this
+    // fixture); the row now shows up labeled unavailable rather than silently
+    // vanishing -- that silent drop was itself a silent-zero-shaped bug.
+    expect(model.riskMeters.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc', 'market']);
+    expect(model.riskMeters.find(r => r.key === 'market').info.word).toBe("Couldn't load this just now");
     expect(model.zoning.code).toBe('I');
     expect(model.zoning.name).toBe('Central business');
     // The Port Authority overlay is suppressed as a chip; TIF and CID are not.

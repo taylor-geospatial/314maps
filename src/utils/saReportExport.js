@@ -416,7 +416,15 @@ export function buildReportModel({
     : null);
   const holc = holcPlain(b.holcGrade || null);
   const lead = leadPlain(b.leadService || null);
-  const market = b.marketValue?.cluster ? marketPlain(b.marketValue.cluster) : null;
+  // Unlike the old `? marketPlain(...) : null`, this always calls marketPlain
+  // (passing undefined when there's no marketValue at all) so a failed
+  // in-city fetch reads as "Couldn't load this just now" rather than the
+  // whole Market strength row silently vanishing -- the same push(){if(!info)
+  // return} guard in buildRiskMeterRows (saReportMeta.js) that drops a row
+  // with no info at all was quietly eating this one. Outside the city this is
+  // harmless: buildRiskMeterRows renders the cityOnlyNote instead of `info`
+  // for a cityOnly row regardless of what marketPlain returned.
+  const market = marketPlain(b.marketValue ? b.marketValue.cluster : null);
   const floodRelevant = Boolean(b.floodNearby?.within);
 
   const parsedZoning = b.zoning?.zoning

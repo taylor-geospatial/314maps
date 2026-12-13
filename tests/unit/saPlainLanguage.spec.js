@@ -144,7 +144,7 @@ describe('saPlainLanguage', () => {
         level: 0,
         // The radius reads in the value itself, so the row is self-explanatory
         // without opening the "i" panel. Imperial: 150 m rounds to ~500 ft.
-        word: 'None within ~500 ft',
+        word: 'Checked — none within ~500 ft',
         short: ''
       });
       expect(vacancyPlain({ count: 4, radiusM: 150 }).short).toBe('4 flagged parcels within ~500 ft');
@@ -161,7 +161,7 @@ describe('saPlainLanguage', () => {
     });
 
     it('returns a not-checked reading when the composite has not been read', () => {
-      expect(vacancyPlain(null)).toMatchObject({ level: null, word: 'Not checked', count: null });
+      expect(vacancyPlain(null)).toMatchObject({ level: null, word: "Couldn't load this just now", count: null });
     });
   });
 
@@ -424,8 +424,19 @@ describe('saPlainLanguage', () => {
     it('does not invent a reading where the inventory has no coverage', () => {
       const l = leadPlain({ total: 0, flagged: 0, radiusM: 400 });
       expect(l.level).toBeNull();
-      expect(l.word).toBe('No service points within ~1/4 mi');
+      expect(l.word).toBe('Checked — no service points within ~1/4 mi');
       expect(l.color).toBe(RISK_COLORS.unknown);
+    });
+
+    it('distinguishes a failed fetch from a checked-and-empty reading', () => {
+      const unavailable = leadPlain(null);
+      expect(unavailable.level).toBeNull();
+      expect(unavailable.word).toBe("Couldn't load this just now");
+      expect(unavailable.total).toBeNull();
+
+      const checkedEmpty = leadPlain({ total: 0, flagged: 0, radiusM: 400 });
+      expect(checkedEmpty.word).not.toBe(unavailable.word);
+      expect(checkedEmpty.total).toBe(0);
     });
   });
 
@@ -461,6 +472,18 @@ describe('saPlainLanguage', () => {
     it('returns an unscored reading outside the city', () => {
       expect(marketPlain('').level).toBeNull();
       expect(marketPlain('').word).toBe('Not analysed');
+    });
+
+    it('distinguishes a failed fetch (null) from a checked-and-empty cluster (undefined/empty string)', () => {
+      const unavailable = marketPlain(null);
+      expect(unavailable.word).toBe("Couldn't load this just now");
+
+      // Every real caller passes exactly `null` for "never fetched"; a
+      // genuinely-evaluated point with no cluster passes undefined/'' and
+      // must read as "Not analysed", not "Couldn't load this just now".
+      expect(marketPlain(undefined).word).toBe('Not analysed');
+      expect(marketPlain('').word).toBe('Not analysed');
+      expect(marketPlain(undefined).word).not.toBe(unavailable.word);
     });
   });
 

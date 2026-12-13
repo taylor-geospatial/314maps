@@ -566,7 +566,7 @@ export default defineComponent({
       if (!n?.within || n.inside || !Number.isFinite(n.distM)) {
         return '';
       }
-      return `Nearest mapped floodplain ${n.distM} m away`;
+      return `Nearest mapped floodplain ${formatDistance(n.distM)} away`;
     },
     leadInfo() {
       return leadPlain(this.briefing?.leadService || null);
@@ -576,11 +576,16 @@ export default defineComponent({
       if (!l?.total) {
         return '';
       }
-      return `${l.total} surveyed service ${l.total === 1 ? 'address' : 'addresses'} within ${l.radiusM} m`;
+      return `${l.total} surveyed service ${l.total === 1 ? 'address' : 'addresses'} within ${formatDistance(l.radiusM)}`;
     },
     marketInfo() {
       const m = this.briefing?.marketValue;
-      return m?.cluster ? marketPlain(m.cluster) : null;
+      // Always calls marketPlain (passing null, not skipping the call) so a
+      // failed in-city fetch reads as "Couldn't load this just now" instead
+      // of the whole Market strength row silently disappearing from the
+      // meters list -- the export-side twin of this exact bug lives in
+      // saReportExport.js's `market` computation.
+      return marketPlain(m ? m.cluster : null);
     },
     marketNote() {
       const m = this.briefing?.marketValue;
