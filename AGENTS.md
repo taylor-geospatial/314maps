@@ -48,6 +48,8 @@ Keep site-local changes isolated to these files so upstream `portolan-browser` c
 | `src/data/saAgentQuestions.js`, `saAgentQuestionsAll.js`, `saAnswerTeasers.js` | Featured + full St. Louis cross-dataset question set and home-page answer teaser stubs |
 | `public/answers/*.json` | Per-question generated answer payloads (optional; UI degrades gracefully when absent) |
 | `src/utils/saLayerResolve.js`, `saCountyBriefing.js`, `saCityInsights.js` | Shared layer-URL resolution (city/county bases, tilesets, `-joined` siblings), the St. Louis County half of the briefing (council/fire/police/ESN/zoning/parks/tax code, FEMA county flood, national ACS + CDC tracts), and the city "what is around here" rows (recent sales, transit, businesses, permits, parks, fire station) |
+| `src/utils/saGazetteer.js` | The cloud-native gazetteer matching engine: normalization, variant expansion, row-group statistics probes, range interpolation, the miss-retry chain, and hit formatting. Deployment-specific values (postal pattern, directionals, honorific folds, probe budgets, match confidences) are frozen constants in one configuration block at the top; every matching rule below it is a small exported pure function. Keep it that way — see "Geocoder engine" below |
+| `scripts/geocoder-harness.mjs`, `tests/fixtures/geocoder/gazetteer-cases.json` | `bun run harness:geocoder` — 1,600-case accuracy harness over the live published index, with gated per-category thresholds |
 | `src/utils/saHome.js`, `saProjections.js`, `saConstants.js`, `saGeocoder.js`, `saDuckdb.js`, `saPlainLanguage.js`, `saFeatureFormat.js`, `saStacClean.js`, `saVoxelRenderer.js`, `saNeighborhood3d.js`, `saShareUrl.js`, `saReportEnrich.js`, `saReportExport.js`, `saReportMeta.js`, `saReportPdf.js`, `saReportPptx.js`, `saQuestionMapStyle.js` | `index.json` hydration, Popular ranking, EPSG:26915/3857 projections, St. Louis city/region bounds checks, tiered geocoding, the live location-briefing layer registry, plain-language dictionaries (floodplain, vacancy, HOLC, A–L zoning, CSB/NIBRS labels), map attribute formatting, STAC sanitization, Canvas2D isometric voxel renderer, 3D neighborhood engine, share-URL state, and PDF/PPTX report export |
 | `tests/unit/sa*.spec.js` | Unit tests for hydration, search ranking, projections, geocoding helpers, location relevance, and report generation — assertions must match St. Louis strings/bounds, kept in the same commit as the code change they cover |
 | `scripts/verify-314maps.mjs` | Playwright smoke check of a running build (branding, search, address briefing, map constraints, console errors) |
@@ -229,6 +231,70 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
     `.../st-louis-open-data-mirror/.../crime.parquet`, which silently fell back to the "St.
     Louis preview" instead of the live 3D view. If a new call site needs one of these utils,
     it should pass `entries` (and, for the 3D view, `bytesByKey`) and nothing base-related.
+
+### Geocoder engine (`saGazetteer.js`) — keep it portable
+
+The matching engine is being upstreamed to **`@cngeo/geocoder-core`**, where the
+deployment-specific values come from the gazetteer spec's own config instead of
+from source. Two rules keep that port a mechanical lift, and both are load-bearing
+for this repo too:
+
+- **Config at the top, rules below.** Everything region-specific or tunable
+  (`POSTAL_CODE_RE`, `DIRECTIONAL_PREFIXES`, `DIRECTIONAL_TOKENS`,
+  `HONORIFIC_FOLDS`, `STREET_SUFFIX_TOKENS`, `MATCH_CONFIDENCE`, and the probe
+  budgets `FALLBACK_ROW_GROUP_BUDGET` / `RANGE_PROBE_MAX_GROUPS` /
+  `RANGE_PROBE_CHUNK` / `RANGE_LOW_SPAN` / `RANGE_SCAN_CAP`) is a frozen constant
+  in the one configuration block at the top of the file. A new knob goes there,
+  not inline in the orchestration. `STREET_SUFFIX_TOKENS` is *derived* from
+  `USPS_ABBREV` rather than restated, so the two cannot drift.
+- **Every matching rule is a small exported pure function** over explicit inputs
+  (`parseRangeRow`, `rangeContains`, `rangeParityMatch`, `streetPartMatches`,
+  `rangeProbePrefixes`, `findRangeProbeGroups`, `scanRangeRows`, `buildRangeHit`,
+  `foldHonorific`, `directionalVariants`, `suffixRelaxedPrefix`,
+  `extractPostalCode`). The async parts only sequence probes and I/O. Unit tests
+  address the pure functions directly; the harness covers the sequencing.
+
+Notes worth keeping:
+
+- **Hits carry a `match` class and a `confidence`:** `exact`, `interpolated`,
+  `directional`, `suggestion`. `isSuggestionHit` (`saGeocoder.js`) is the single
+  place that decides which classes may open a briefing on the visitor's behalf —
+  `exact` and `interpolated` resolve, `directional` and `suggestion` are offered
+  as "Did you mean …?" in `SaSearchBox`. UI code asks that question; it must not
+  restate the taxonomy.
+- **Most city parcels are published as one range row per block**
+  ("3801-3869 Park Ave"), not one row per house number, so a real address inside
+  a block has no row of its own. The retry path interpolates it to the block
+  centroid and labels it with the number that was typed, subtitled "within the
+  3801-3869 block". It is `approximate: true` — never render it as a surveyed
+  point.
+- **City ranges are same-parity blocks, measured:** 16,454 of 16,476 published
+  city range rows have a low and high of the same parity (odd side / even side).
+  Parity is therefore signal but not a gate — a mixed-parity block carries no
+  signal, and a parity-crossing number inside a range is returned at lower
+  confidence rather than dropped. A few rows are published high-first, so bounds
+  are normalized low ≤ high.
+- **A retry is a bounded probe, never a scan.** The range path walks candidate
+  lows downward from the queried number against row-group *statistics* (no I/O),
+  then reads the nearest groups two at a time and stops at the first match.
+  Numeric and byte order diverge across digit lengths ("123-145" sorts among the
+  1230s), which is why it probes per candidate low instead of taking one
+  lexicographic window. The whole chain may read at most
+  `FALLBACK_ROW_GROUP_BUDGET` uncached row groups, and retries only ever run when
+  the primary prefix search returned nothing.
+- **"St" is both Saint and Street.** The honorific fold is position-aware (street
+  name's leading word, with another word after it) and is applied only to the raw
+  normalized query, never to the abbreviated variant where a spelled "Street" has
+  already become "st".
+- **Run `bun run harness:geocoder` for any change to the engine.** It replays
+  1,600 queries against the live published index and gates
+  a_exact_city = 100%, b_perturbed ≥ 99%, c_midrange_gap ≥ 85% and the blended
+  rate ≥ 90%, exiting non-zero otherwise. Current: 100.0 / 99.8 / 99.3 / 100.0,
+  e_colloquial 76.0 (ungated), blended 98.3%. It needs network and takes a few
+  minutes; `--category c --verbose` is the fast loop. The remaining known misses
+  are two short-number blocks ("2-44 N Spring Ave"), spelled ordinals ("826 S
+  Tenth St"), and intersection queries ("Grand and Chippewa"), which the engine
+  does not claim to answer.
 
 ### Decisions
 

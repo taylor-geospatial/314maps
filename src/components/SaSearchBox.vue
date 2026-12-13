@@ -54,7 +54,16 @@
       </div>
     </form>
 
-    <p v-if="geoError" class="sa-search-hint" role="alert">{{ geoError }}</p>
+    <p v-if="geoSuggestion" class="sa-search-hint" role="status">
+      <button
+        type="button"
+        class="sa-search-didyoumean"
+        @click="choosePlace(geoSuggestion)"
+      >
+        {{ $t('sa.home.didYouMean', { place: geoSuggestion.label }) }}
+      </button>
+    </p>
+    <p v-else-if="geoError" class="sa-search-hint" role="alert">{{ geoError }}</p>
 
     <transition name="sa-island">
       <div
@@ -92,12 +101,12 @@
           </button>
         </div>
 
-        <div v-if="datasetItems.length > 0" class="sa-cmd-group">
+        <div v-if="suggestionItems.length > 0" class="sa-cmd-group sa-cmd-group-suggest">
           <div class="sa-cmd-label">
-            <span>{{ $t('sa.home.datasetsGroup') }}</span>
+            <span>{{ $t('sa.home.didYouMeanGroup') }}</span>
           </div>
           <button
-            v-for="(item, idx) in datasetItems"
+            v-for="(item, idx) in suggestionItems"
             :id="`sa-opt-${placeItems.length + idx}`"
             :key="item.key"
             type="button"
@@ -105,8 +114,35 @@
             class="sa-cmd-row"
             :class="{ 'is-active': activeIndex === placeItems.length + idx }"
             :aria-selected="activeIndex === placeItems.length + idx ? 'true' : 'false'"
-            @mousedown.prevent="chooseDataset(item.entry)"
+            @mousedown.prevent="choosePlace(item.place)"
             @mouseenter="activeIndex = placeItems.length + idx"
+          >
+            <span class="sa-cmd-ico sa-cmd-ico-suggest" aria-hidden="true">
+              <BIconGeoAltFill />
+            </span>
+            <span class="sa-cmd-body">
+              <span class="sa-cmd-title">{{ item.place.label }}</span>
+              <span v-if="item.place.subtitle" class="sa-cmd-sub">{{ item.place.subtitle }}</span>
+            </span>
+            <span class="sa-cmd-badge sa-cmd-badge-suggest">{{ item.place.kindLabel }}</span>
+          </button>
+        </div>
+
+        <div v-if="datasetItems.length > 0" class="sa-cmd-group">
+          <div class="sa-cmd-label">
+            <span>{{ $t('sa.home.datasetsGroup') }}</span>
+          </div>
+          <button
+            v-for="(item, idx) in datasetItems"
+            :id="`sa-opt-${placeItems.length + suggestionItems.length + idx}`"
+            :key="item.key"
+            type="button"
+            role="option"
+            class="sa-cmd-row"
+            :class="{ 'is-active': activeIndex === placeItems.length + suggestionItems.length + idx }"
+            :aria-selected="activeIndex === placeItems.length + suggestionItems.length + idx ? 'true' : 'false'"
+            @mousedown.prevent="chooseDataset(item.entry)"
+            @mouseenter="activeIndex = placeItems.length + suggestionItems.length + idx"
           >
             <span class="sa-cmd-ico" :class="item.entry.spatial ? 'sa-cmd-ico-map' : 'sa-cmd-ico-table'" aria-hidden="true">
               <BIconMap v-if="item.entry.spatial" />
@@ -137,6 +173,7 @@ import { isInStLouisRegion } from '../utils/saConstants';
 import {
   geocodeAddress,
   hasCachedAddressLookup,
+  isSuggestionHit,
   loadLocalPlaces,
   looksLikeAddressQuery,
   searchLocalPlaces,
@@ -175,7 +212,8 @@ export default defineComponent({
       searchingRemote: false,
       activeIndex: -1,
       locating: false,
-      geoError: ''
+      geoError: '',
+      geoSuggestion: null
     };
   },
   computed: {
@@ -191,6 +229,12 @@ export default defineComponent({
       }
       return searchLocalPlaces(this.localPlaces, this.trimmedQuery, 4);
     },
+    confidentRemote() {
+      return this.remoteSuggestions.filter(p => !isSuggestionHit(p));
+    },
+    belowThresholdRemote() {
+      return this.remoteSuggestions.filter(isSuggestionHit);
+    },
     placeItems() {
       const seen = new Set();
       const out = [];
@@ -205,7 +249,7 @@ export default defineComponent({
       // Prefer remote street-address suggestions first when query begins with a street number.
       const streetFirst = /^\d{1,5}\s+[a-z]/i.test(this.trimmedQuery);
       if (streetFirst) {
-        for (const p of this.remoteSuggestions) {
+        for (const p of this.confidentRemote) {
           add(p, 'remote');
         }
         for (const p of this.localMatches) {
@@ -216,11 +260,26 @@ export default defineComponent({
         for (const p of this.localMatches) {
           add(p, 'local');
         }
-        for (const p of this.remoteSuggestions) {
+        for (const p of this.confidentRemote) {
           add(p, 'remote');
         }
       }
       return out.slice(0, 5);
+    },
+    // Sub-threshold candidates, rendered as their own "Did you mean?" group
+    // rather than mixed in with places the engine actually matched.
+    suggestionItems() {
+      const taken = new Set(this.placeItems.map(item => (item.place.label || '').toLowerCase().trim()));
+      const out = [];
+      for (const place of this.belowThresholdRemote) {
+        const norm = (place.label || '').toLowerCase().trim();
+        if (!norm || taken.has(norm)) {
+          continue;
+        }
+        taken.add(norm);
+        out.push({ key: `suggest-${norm}`, type: 'place', place });
+      }
+      return out.slice(0, 4);
     },
     datasetItems() {
       if (this.trimmedQuery.length < 2 || !Array.isArray(this.entries) || this.entries.length === 0) {
@@ -231,7 +290,7 @@ export default defineComponent({
         .map(entry => ({ key: `ds-${entry.url}`, type: 'dataset', entry }));
     },
     allOptions() {
-      return [...this.placeItems, ...this.datasetItems];
+      return [...this.placeItems, ...this.suggestionItems, ...this.datasetItems];
     },
     showIsland() {
       return this.focused && this.trimmedQuery.length >= 2 && (this.allOptions.length > 0 || this.searchingRemote);
@@ -246,6 +305,7 @@ export default defineComponent({
     trimmedQuery(value) {
       this.activeIndex = -1;
       this.geoError = '';
+      this.geoSuggestion = null;
       this.scheduleRemoteSuggest(value);
     },
     placeItems: {
@@ -306,6 +366,7 @@ export default defineComponent({
       this._geocodeController?.abort();
       this.remoteSuggestions = [];
       this.geoError = '';
+      this.geoSuggestion = null;
       this.$emit('update:modelValue', '');
       this.$refs.input?.focus();
     },
@@ -386,8 +447,18 @@ export default defineComponent({
           try {
             const hits = await geocodeAddress(this.trimmedQuery, null, controller.signal);
             if (!controller.signal.aborted && hits.length > 0) {
+              // A sub-threshold candidate is offered, not resolved: the visitor
+              // gets a clickable "Did you mean ...?" where the flat not-found
+              // used to be, and the island stays open with the alternatives.
+              if (isSuggestionHit(hits[0])) {
+                this.geoError = '';
+                this.geoSuggestion = hits[0];
+                this.remoteSuggestions = hits;
+                return;
+              }
               this.focused = false;
               this.geoError = '';
+              this.geoSuggestion = null;
               this.$emit('selectPlace', hits[0]);
               return;
             }
@@ -414,6 +485,7 @@ export default defineComponent({
       this.focused = false;
       this.activeIndex = -1;
       this.geoError = '';
+      this.geoSuggestion = null;
       if (Number.isFinite(place.lon) && Number.isFinite(place.lat)) {
         this.$emit('selectPlace', place);
         return;
@@ -624,6 +696,27 @@ export default defineComponent({
   text-align: center;
 }
 
+.sa-search-didyoumean {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $sa-clay-dark;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover {
+    color: $sa-clay;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $sa-clay;
+    outline-offset: 2px;
+    border-radius: $sa-radius-xs;
+  }
+}
+
 .sa-cmd-island {
   position: absolute;
   top: calc(100% + 8px);
@@ -706,6 +799,11 @@ export default defineComponent({
   color: $sa-clay;
 }
 
+.sa-cmd-ico-suggest {
+  background-color: $sa-sand;
+  color: $sa-clay-dark;
+}
+
 .sa-cmd-ico-map {
   background-color: $sa-teal-tint;
   color: $sa-teal;
@@ -754,6 +852,11 @@ export default defineComponent({
 
 .sa-cmd-badge-place {
   background-color: $sa-clay-tint;
+  color: $sa-clay-dark;
+}
+
+.sa-cmd-badge-suggest {
+  background-color: $sa-sand;
   color: $sa-clay-dark;
 }
 

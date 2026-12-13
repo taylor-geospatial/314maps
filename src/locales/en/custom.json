@@ -71,6 +71,8 @@
       "pressEnterPlace": "Press Enter to see what's at {place}",
       "clearSearch": "Clear search",
       "placesGroup": "St. Louis Places & Addresses",
+      "didYouMeanGroup": "Did you mean",
+      "didYouMean": "Did you mean {place}?",
       "datasetsGroup": "Matching Datasets",
       "searchingPlaces": "Looking up St. Louis addresses…",
       "useMyLocation": "Use my location",
