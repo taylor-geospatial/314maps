@@ -1,6 +1,8 @@
 // Lightweight report template metadata (separated from saReportEnrich.js so
 // SaLocationBriefing does not eagerly bundle the full report enrichment engine).
 
+import { schoolPlain } from './saPlainLanguage';
+
 export const DEFAULT_REPORT_TEMPLATE = 'overview';
 
 export const REPORT_TEMPLATES = [
@@ -94,5 +96,54 @@ export function buildRiskMeterRows({
     rows.push({ key: 'flood', label: 'Flood', info: flood, cityOnly: false, cityOnlyNote: '' });
   }
   return rows;
+}
+
+const SCHOOL_BAND_LABELS = {
+  elementary: 'Nearest elementary',
+  middle: 'Nearest middle',
+  high: 'Nearest high'
+};
+const SCHOOL_BAND_ORDER = ['elementary', 'middle', 'high'];
+
+// The band-overlap rule, condensed for a hover tooltip: this is what makes a
+// K-8 parochial school (69% of the area-schools collection's private rows
+// are 'combined') show up as the nearest elementary AND the nearest middle
+// school, rather than only level === 'elementary' rows being candidates.
+const SCHOOL_BAND_TOOLTIP = 'Nearest school whose grade span overlaps this band (elementary K-5, '
+  + 'middle 6-8, high 9-12) -- includes combined/K-8 schools, not just this level alone. '
+  + 'NCES: public 2024-25, private 2023-24.';
+
+/**
+ * Nearest-elementary/middle/high rows, built from the area-schools
+ * nearest-by-band lookup (`nearestSchoolsByBand` in saDuckdb.js) and shared
+ * by the page's civic list and both export renderers so the three formats
+ * cannot drift apart the way the single hand-written "Nearest school" row
+ * used to risk.
+ */
+export function buildSchoolRows(schoolsByLevel) {
+  const by = schoolsByLevel || {};
+  return SCHOOL_BAND_ORDER.map(band => {
+    const key = `school-${band}`;
+    const label = SCHOOL_BAND_LABELS[band];
+    const s = by[band];
+    if (!s?.name) {
+      return {
+        key,
+        label,
+        value: 'Not found in the area-schools collection',
+        detail: '',
+        muted: true,
+        tooltip: SCHOOL_BAND_TOOLTIP
+      };
+    }
+    return {
+      key,
+      label,
+      value: schoolPlain(s.name, s.type),
+      detail: Number.isFinite(s.miles) ? `${s.miles} mi` : '',
+      muted: false,
+      tooltip: SCHOOL_BAND_TOOLTIP
+    };
+  });
 }
 

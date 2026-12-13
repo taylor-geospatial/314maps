@@ -13,7 +13,6 @@ import {
   marketPlain,
   medianIncomePlain,
   RISK_COLORS,
-  schoolPlain,
   vacancyPlain,
   zoningPlain
 } from './saPlainLanguage';
@@ -30,11 +29,12 @@ import {
 // briefing page can render the one shared row list without pulling the whole
 // report-enrichment engine into the entry bundle. Re-exported here because the
 // renderers and the specs have always imported it from this module.
-import { buildRiskMeterRows, CITY_ONLY_COVERAGES } from './saReportMeta';
+import { buildRiskMeterRows, buildSchoolRows, CITY_ONLY_COVERAGES } from './saReportMeta';
 import { buildShareUrl } from './saShareUrl';
 
 export {
   buildRiskMeterRows,
+  buildSchoolRows,
   CITY_ONLY_COVERAGES,
   DEFAULT_REPORT_TEMPLATE,
   IMAGERY_CATALOG_LINKS,
@@ -227,11 +227,14 @@ export function buildCivicDirectory(briefing) {
   const neighborhoodVal = b.neighborhoods?.length > 0
     ? humanCase(b.neighborhoods[0].name)
     : 'Not inside a named city neighborhood';
-  // St. Louis Public Schools is a single citywide district, so the useful answer is
-  // the nearest school rather than "which district am I in".
-  const schoolVal = b.nearestSchool?.name
-    ? `${schoolPlain(b.nearestSchool.name, b.nearestSchool.system)} · ${b.nearestSchool.miles} mi`
-    : 'St. Louis Public Schools (citywide district)';
+  // Nearest elementary/middle/high, by grade-span overlap against the
+  // area-schools collection (both St. Louis city and St. Louis County) --
+  // shared with the page's civic list via buildSchoolRows so the directory
+  // and the on-page rows can never hand-roll different formatting.
+  const schoolRows = buildSchoolRows(b.schoolsByLevel).map(row => ({
+    label: row.label,
+    value: row.detail ? `${row.value} · ${row.detail}` : row.value
+  }));
   const precinctVal = b.electionPrecinct?.name
     ? `Precinct ${b.electionPrecinct.name}`
     : 'Not mapped';
@@ -278,7 +281,7 @@ export function buildCivicDirectory(briefing) {
     { label: 'Municipality / Jurisdiction', value: muniVal },
     { label: 'Ward (Board of Aldermen)', value: wardVal },
     { label: 'Neighborhood', value: neighborhoodVal },
-    { label: 'Nearest School', value: schoolVal },
+    ...schoolRows,
     { label: 'Election Precinct', value: precinctVal },
     { label: 'ZIP Code', value: zipVal },
     { label: 'Census Tract & Income', value: tractVal },

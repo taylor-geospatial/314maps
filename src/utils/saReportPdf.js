@@ -197,7 +197,12 @@ function drawDirectoryColumn(doc, { title, rows, x, y, w, h }) {
   const pad = 12;
   drawSectionKicker(doc, title, x + pad, y + 16);
 
-  const list = (rows || []).slice(0, 5);
+  // Raised from 5 to 7: the overview template's default civic directory column
+  // now carries 7 rows (Municipality, Ward, Neighborhood, and the three
+  // nearest-school-by-band rows plus Election Precinct) -- see
+  // getPage2DirectoryColumns. Row height is computed from list.length below,
+  // so this does not change layout for callers passing fewer rows.
+  const list = (rows || []).slice(0, 7);
   const startY = y + 25;
   const rowH = (h - 32) / Math.max(1, list.length);
 
@@ -934,12 +939,15 @@ function getPage2DirectoryColumns(model) {
     };
   }
 
-  // Overview: the full Civic Directory, split across two columns
+  // Overview: the full Civic Directory, split across two columns. The three
+  // nearest-school-by-band rows (replacing the old single "Nearest School"
+  // row) push the left column from 6 to 7 rows; drawDirectoryColumn's cap was
+  // raised to match so none of them is silently dropped.
   return {
     leftTitle: 'Civic Directory & Governance',
-    leftRows: model.civicDirectory.slice(0, 6),
+    leftRows: model.civicDirectory.slice(0, 7),
     rightTitle: 'Equity, History & Nearby Services',
-    rightRows: model.civicDirectory.slice(6, 11)
+    rightRows: model.civicDirectory.slice(7, 13)
   };
 }
 
