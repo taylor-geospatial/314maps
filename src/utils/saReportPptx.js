@@ -1610,9 +1610,13 @@ function buildSlide3Detail(pptx, model) {
     badge: `314MAPS · ${model.template.badge}`,
     slideNum: 3
   });
+  // Municipality, Ward, Neighborhood, and the three nearest-school-by-band
+  // rows (replacing the old single "Nearest School" row) plus Election
+  // Precinct -- 7 rows in the left column; addDirectoryCard sizes row height
+  // from the row count, so this does not need a separate cap bump.
   addDirectoryCard(slide, pptx, {
     title: 'Governance, Districts & Place',
-    rows: model.civicDirectory.slice(0, 6),
+    rows: model.civicDirectory.slice(0, 7),
     x: leftX,
     y: topY,
     w: colW,
@@ -1620,7 +1624,7 @@ function buildSlide3Detail(pptx, model) {
   });
   addDirectoryCard(slide, pptx, {
     title: 'Equity, History & Nearby Services',
-    rows: model.civicDirectory.slice(6, 11),
+    rows: model.civicDirectory.slice(7, 13),
     x: rightX,
     y: topY,
     w: colW,

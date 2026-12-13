@@ -15,7 +15,7 @@
     >
       <dt class="sa-civic-k">{{ row.label }}</dt>
       <dd class="sa-civic-v">
-        <span class="sa-civic-val" :title="row.value">{{ row.value }}</span>
+        <span class="sa-civic-val" :title="row.tooltip || row.value">{{ row.value }}</span>
         <span v-if="row.detail" class="sa-civic-detail">{{ row.detail }}</span>
         <span v-if="row.incomeScale" class="sa-income-scale" :title="row.incomeScale.title">
           <span class="sa-income-rail">

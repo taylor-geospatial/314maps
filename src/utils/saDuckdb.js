@@ -55,6 +55,7 @@ const CORE_LOCATION_IDS = new Set([
   'zip-codes',
   'election-results-nov-2024',
   'schools',
+  'area-schools',
   'parks',
   'floodplain',
   'flood-controls',
@@ -185,6 +186,85 @@ function bboxForRadius(crs, coords, radiusMiles) {
   const dLat = radiusMiles / 69.172;
   const dLon = dLat / cosLat;
   return { xmin: coords.lon - dLon, xmax: coords.lon + dLon, ymin: coords.lat - dLat, ymax: coords.lat + dLat };
+}
+
+// Nearest-elementary/middle/high, from the `area-schools` collection (NCES
+// public 2024-25 + private PSS 2023-24; 533 points, both counties). Band
+// membership is derived from each school's own grade span
+// (grade_low/grade_high), not from its `level` column alone: `level`
+// collapses any K/PK-through-7-or-later span to 'combined' -- 69% of the
+// collection's private schools (mostly parochial K-8s) carry that label --
+// so a query that only matched `level = 'elementary'` would miss most of
+// them. A school is a candidate for a band whenever its grade span overlaps
+// that band's range at all. See the collection's AGENTS.md "Quirks".
+const SCHOOL_GRADE_BANDS = {
+  elementary: [0, 5], // K-5
+  middle: [6, 8],
+  high: [9, 12]
+};
+const SCHOOL_BAND_ORDER = ['elementary', 'middle', 'high'];
+
+function schoolGradeOrdinal(grade) {
+  if (grade === null || grade === undefined) {
+    return null;
+  }
+  const s = String(grade).trim().toUpperCase();
+  if (!s) return null;
+  if (s === 'PK') return -1;
+  if (s === 'K') return 0;
+  const n = Number.parseInt(s, 10);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Which of elementary/middle/high a school row is a nearest-school candidate
+ * for. Pure and exported so the band-overlap rule (the point of this
+ * feature) is independently testable without a network fetch.
+ */
+export function schoolBandsForRow(row) {
+  const low = schoolGradeOrdinal(pickField(row, ['grade_low']));
+  const high = schoolGradeOrdinal(pickField(row, ['grade_high']));
+  if (low !== null && high !== null) {
+    return SCHOOL_BAND_ORDER.filter(band => {
+      const [bandLow, bandHigh] = SCHOOL_GRADE_BANDS[band];
+      return low <= bandHigh && high >= bandLow;
+    });
+  }
+  // The handful of ungraded private rows (3 of 533, per AGENTS.md "Quirks")
+  // carry no grade_low/grade_high at all; fall back to the collection's own
+  // derived `level` column, which only ever names a single band for them.
+  const level = String(pickField(row, ['level']) || '').toLowerCase();
+  return SCHOOL_GRADE_BANDS[level] ? [level] : [];
+}
+
+/**
+ * Nearest elementary/middle/high candidate per band, by straight-line
+ * distance to each row's point bbox. Pure (takes already-fetched rows) so it
+ * is testable without mocking the parquet fetch; `distanceFn` defaults to
+ * the module's own bbox-corner distance helper but is overridable for tests.
+ */
+export function nearestSchoolsByBand(rows, crs, coords, distanceFn = pointDistanceMiles) {
+  const best = { elementary: null, middle: null, high: null };
+  const bestDist = { elementary: Infinity, middle: Infinity, high: Infinity };
+  for (const r of rows || []) {
+    const name = pickField(r, ['name']);
+    if (!name || !r?.bbox) continue;
+    const bands = schoolBandsForRow(r);
+    if (bands.length === 0) continue;
+    const d = distanceFn(r.bbox, crs, coords);
+    for (const band of bands) {
+      if (d < bestDist[band]) {
+        bestDist[band] = d;
+        best[band] = {
+          name: String(name),
+          type: String(pickField(r, ['type']) || ''),
+          level: String(pickField(r, ['level']) || ''),
+          miles: Math.round(d * 100) / 100
+        };
+      }
+    }
+  }
+  return best;
 }
 
 // The briefing's "right here" radius: 150 m (a block and a bit), matching the
@@ -446,6 +526,10 @@ export async function lookupLocation(
   const mvaPm = resolvePmtilesUrl(layerById, base, 'market-value-analysis', 'housing/market-value-analysis/market-value-analysis.pmtiles', true);
 
   const schoolLayer = resolveOptionalLayer(layerById, base, 'schools', 'education-and-training/schools/schools.parquet', 'EPSG:4326');
+  // Unlike `schools` (city facility registry, no grade data), `area-schools`
+  // covers both St. Louis city and St. Louis County and carries a grade span,
+  // so the nearest-elementary/middle/high rows below are never city-only.
+  const areaSchoolLayer = resolveOptionalLayer(layerById, base, 'area-schools', 'education-and-training/area-schools/area-schools.parquet', 'EPSG:4326');
   const leadLayer = resolveOptionalLayer(layerById, base, 'lead-service-lines', 'health/lead-service-lines/lead-service-lines.parquet', 'EPSG:4326');
   const lraLayer = resolveOptionalLayer(layerById, base, 'lra-property', 'housing/lra-property/lra-property.parquet', 'EPSG:4326');
   const vacancyLayer = resolveOptionalLayer(layerById, base, 'vacancy-composite', 'urban-development-and-planning/vacancy-composite/vacancy-composite.parquet', 'EPSG:4326');
@@ -463,6 +547,11 @@ export async function lookupLocation(
     neighborhoods: [],
     electionPrecinct: null,
     nearestSchool: null,
+    // Nearest elementary/middle/high by grade-span overlap (area-schools) --
+    // unlike nearestSchool above (city `schools` facility registry, kept for
+    // the gazetteer's inline dataset answer), this is populated both inside
+    // and outside the city.
+    schoolsByLevel: null,
     zip: sanitizeZip(point.postal),
     zipPop: null,
     historicDistrict: null,
@@ -908,6 +997,18 @@ export async function lookupLocation(
           ['F_Precinct', 'Contest_Title', 'Choice_Name', 'Total_Votes', 'Registered_Voters', 'Turnout_Percentage'],
           { signal, cacheFullTable: true }
         ).then(rows => summarizePresidentialPrecinct(rows, briefing.electionPrecinct.resultsKey))
+      : Promise.resolve(null),
+    // area-schools covers both St. Louis city and St. Louis County, so --
+    // unlike every other stage-2 query above -- this one is never gated on
+    // isCity. 533 rows in one row group: a single full-table fetch, then the
+    // nearest-per-band search runs in JS.
+    areaSchoolLayer
+      ? readParquetTable(
+          areaSchoolLayer.url,
+          areaSchoolLayer.entry?.bytes,
+          ['name', 'type', 'level', 'grade_low', 'grade_high', 'bbox'],
+          { signal, cacheFullTable: true }
+        ).then(rows => nearestSchoolsByBand(rows, areaSchoolLayer.crs, coords))
       : Promise.resolve(null)
   ];
 
@@ -950,6 +1051,9 @@ export async function lookupLocation(
   }
   if (s2[6]?.status === 'fulfilled' && s2[6].value) {
     s2Patch.election2024 = s2[6].value;
+  }
+  if (s2[7]?.status === 'fulfilled' && s2[7].value) {
+    s2Patch.schoolsByLevel = s2[7].value;
   }
   Object.assign(briefing, s2Patch);
 
@@ -1002,6 +1106,9 @@ const ROW_ANSWERS = {
   'election-precincts': b => (b?.electionPrecinct?.name ? `Precinct ${b.electionPrecinct.name}` : null),
   'zip-codes': b => (b?.zip ? `ZIP ${b.zip}` : null),
   schools: b => (b?.nearestSchool?.name ? `Nearest: ${b.nearestSchool.name} (${b.nearestSchool.miles} mi)` : null),
+  'area-schools': b => (b?.schoolsByLevel?.elementary?.name
+    ? `Nearest elementary: ${b.schoolsByLevel.elementary.name} (${b.schoolsByLevel.elementary.miles} mi)`
+    : null),
   floodplain: b => {
     if (!b?.floodZone?.zone) {
       return null;

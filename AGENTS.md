@@ -168,13 +168,26 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
   or closed businesses are counted as open. It has no mirror-local `.pmtiles` (404) -- its
   tiles asset points at Overture's global S3 file, so the `<base>/<cat>/<coll>/<coll>.pmtiles`
   convention does not hold for this one collection.
-- **Three things the data genuinely cannot answer, and the briefing says so rather than
-  guessing.** `schools` has no grade/level column (confirmed against the upstream ArcGIS
-  service; the collection description's claim of "grades, and ages" is a catalog metadata
-  defect), so there is no nearest-elementary/middle/high. No mirrored dataset names an
-  alderperson -- `wards.MEMBERS` is a redistricting "members per district" count, `1.0` on
-  every row -- so the ward row links to `stlouis-mo.gov/government/wards/<NN>/index.cfm`
-  instead, and the ward number **must** be zero-padded or wards 1-9 404. And there is no
+- **Nearest elementary/middle/high is answered from `area-schools`, not `schools`.**
+  `schools` (the city's own facility extract, still used for the gazetteer's inline answer
+  and the real-estate template's "Nearby Schools" list) has no grade/level column at all
+  (confirmed against the upstream ArcGIS service; the collection description's claim of
+  "grades, and ages" is a catalog metadata defect). `area-schools` (registered 2026-12) is
+  a separate, NCES-derived collection -- public 2024-25 Common Core of Data + private
+  2023-24 PSS, 533 points covering both St. Louis city and St. Louis County -- that carries
+  a real `grade_low`/`grade_high` span, which is what makes the civic row's three
+  nearest-elementary/middle/high entries possible, for a county address as much as a city
+  one. Band membership is grade-span overlap (elementary K-5, middle 6-8, high 9-12), not a
+  match on the collection's own `level` column: 69% of its private rows are `level =
+  'combined'` (parochial K-8s), so a query that only matched `level = 'elementary'` would
+  miss most of them. `nearestSchoolsByBand`/`schoolBandsForRow` (`saDuckdb.js`) compute this
+  from a single full-table fetch (533 rows, one row group); `buildSchoolRows`
+  (`saReportMeta.js`) is the shared formatter the page's civic list and both export
+  renderers all call, so the three rows cannot drift apart the way the single hand-written
+  "Nearest school" row used to risk. No mirrored dataset names an alderperson --
+  `wards.MEMBERS` is a redistricting "members per district" count, `1.0` on every row -- so
+  the ward row links to `stlouis-mo.gov/government/wards/<NN>/index.cfm` instead, and the
+  ward number **must** be zero-padded or wards 1-9 404. And there is no
   precinct-to-polling-place join anywhere in the mirror, so "your polling place" is not
   offered.
 - **City-only vs county.** CSB 311 and SLMPD crime stop at the city line; `coverage` is

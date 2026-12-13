@@ -290,12 +290,11 @@ import {
   medianIncomePlain,
   placeCategoryPlain,
   placeSlug,
-  schoolPlain,
   vacancyPlain,
   wardPageUrl,
   zoningPlain
 } from '../utils/saPlainLanguage';
-import { buildRiskMeterRows, DEFAULT_REPORT_TEMPLATE, REPORT_TEMPLATES } from '../utils/saReportMeta';
+import { buildRiskMeterRows, buildSchoolRows, DEFAULT_REPORT_TEMPLATE, REPORT_TEMPLATES } from '../utils/saReportMeta';
 import SaCategoryBars from './SaCategoryBars.vue';
 import SaCivicList from './SaCivicList.vue';
 import SaNeighborhood3d from './SaNeighborhood3d.vue';
@@ -726,28 +725,20 @@ export default defineComponent({
           turnout
         );
       }
-      // The schools layer is a City of St. Louis extract. Outside the city its
-      // "nearest" school is simply the closest one across the city line -- the
-      // Kirkwood briefing offered a city high school 4.69 mi away as if it were
-      // the local school. Say what the layer covers instead of answering wrongly.
-      if (this.isOutsideCity) {
-        add(
-          'school',
-          'schools',
-          'Nearest school',
-          'City of St. Louis schools only',
-          'no county school layer is mirrored',
-          { muted: true }
-        );
-      }
-      else if (b.nearestSchool?.name) {
-        add(
-          'school',
-          'schools',
-          'Nearest school',
-          schoolPlain(b.nearestSchool.name, b.nearestSchool.system),
-          `${b.nearestSchool.miles} mi`
-        );
+      // Nearest elementary/middle/high, from the area-schools collection
+      // (NCES public + private, both St. Louis city and St. Louis County) --
+      // replaces the old single "Nearest school" row, which was a City of
+      // St. Louis facility extract and so read "City of St. Louis schools
+      // only" for every county address (e.g. the Kirkwood briefing). Band
+      // membership overlaps each school's grade span, not just its `level`
+      // column, so a K-8 "combined" school is a candidate for both the
+      // elementary and the middle row; see buildSchoolRows' tooltip. Rows
+      // only render once the lookup has actually returned something --
+      // there is no longer a jurisdiction this layer doesn't cover, so a
+      // missing row means the fetch hasn't resolved yet, not a coverage gap.
+      for (const row of buildSchoolRows(b.schoolsByLevel)) {
+        if (row.muted) continue;
+        add(row.key, 'area-schools', row.label, row.value, row.detail, { tooltip: row.tooltip });
       }
       if (b.recentCrime && b.recentCrime.total > 0) {
         const detail = [`last ${b.recentCrime.windowMonths} months`];

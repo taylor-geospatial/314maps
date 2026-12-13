@@ -23,6 +23,7 @@ import {
   buildReportFilename,
   buildReportModel,
   buildRiskMeterRows,
+  buildSchoolRows,
   computeScaleBar,
   formatCurrency,
   lonLatToWorldPx,
@@ -58,6 +59,11 @@ const SAMPLE_BRIEFING = {
     medianRent: 846
   },
   nearestSchool: { name: 'Confluence Preparatory Academy', system: 'Charter', miles: 0.28 },
+  schoolsByLevel: {
+    elementary: { name: 'Confluence Preparatory Academy', type: 'public', level: 'elementary', miles: 0.28 },
+    middle: { name: 'Gateway Middle School', type: 'public', level: 'middle', miles: 0.55 },
+    high: { name: 'Vashon High School', type: 'public', level: 'high', miles: 1.12 }
+  },
   incentiveDistricts: [{ kind: 'CID', name: 'Downtown St Louis CID', detail: '' }],
   election2024: {
     precinct: 'Ward 14 Precinct 02',
@@ -369,6 +375,37 @@ describe('saReportExport & saReportEnrich helpers', () => {
     expect(buildRiskMeterRows()).toEqual([]);
   });
 
+  it('builds the three nearest-school-by-band rows shared by the page and both exporters', () => {
+    const rows = buildSchoolRows({
+      elementary: { name: 'LIFT FOR LIFE ACADEMY', type: 'public', level: 'combined', miles: 0.37 },
+      middle: { name: 'LIFT FOR LIFE ACADEMY', type: 'public', level: 'combined', miles: 0.37 },
+      high: { name: 'Vashon High School', type: 'public', level: 'high', miles: 1.12 }
+    });
+    expect(rows.map(r => r.key)).toEqual(['school-elementary', 'school-middle', 'school-high']);
+    expect(rows.map(r => r.label)).toEqual(['Nearest elementary', 'Nearest middle', 'Nearest high']);
+    expect(rows[0].value).toBe('Lift for Life Academy (Public)');
+    expect(rows[0].detail).toBe('0.37 mi');
+    expect(rows[0].muted).toBe(false);
+    // Band membership and vintage both land in the tooltip.
+    expect(rows[0].tooltip).toMatch(/elementary K-5/);
+    expect(rows[0].tooltip).toMatch(/2024-25/);
+
+    // A combined K-8 school is the nearest candidate for BOTH elementary and
+    // middle here -- the point of grade-span overlap rather than filtering
+    // on `level` alone.
+    expect(rows[0].value).toBe(rows[1].value);
+
+    // Missing/empty data (layer not yet loaded, or a fetch failure) still
+    // returns exactly three rows, now muted with a stated reason rather than
+    // silently vanishing -- there is no longer a jurisdiction this
+    // collection doesn't cover, so "not found" means the lookup hasn't
+    // resolved, not a coverage gap.
+    const empty = buildSchoolRows(null);
+    expect(empty).toHaveLength(3);
+    expect(empty.every(r => r.muted)).toBe(true);
+    expect(empty[0].value).toMatch(/not found/i);
+  });
+
   it('builds the lead and market meters from a live briefing shape', () => {
     const model = buildReportModel({
       location: { label: 'Soulard', lat: 38.6031, lon: -90.1994 },
@@ -444,19 +481,21 @@ describe('saReportExport & saReportEnrich helpers', () => {
     ).rejects.toThrow(/timed out/);
   });
 
-  it('builds the canonical St. Louis report model with 11 civic rows, vacancy & redlining risk, and zero github.com links', () => {
+  it('builds the canonical St. Louis report model with 13 civic rows, vacancy & redlining risk, and zero github.com links', () => {
     const model = buildReportModel({
       location: SAMPLE_LOCATION,
       briefing: SAMPLE_BRIEFING,
       templateId: 'overview',
       extras: SAMPLE_EXTRAS
     });
-    expect(model.civicDirectory).toHaveLength(11);
+    expect(model.civicDirectory).toHaveLength(13);
     expect(model.civicDirectory.map(r => r.label)).toEqual([
       'Municipality / Jurisdiction',
       'Ward (Board of Aldermen)',
       'Neighborhood',
-      'Nearest School',
+      'Nearest elementary',
+      'Nearest middle',
+      'Nearest high',
       'Election Precinct',
       'ZIP Code',
       'Census Tract & Income',
@@ -465,6 +504,12 @@ describe('saReportExport & saReportEnrich helpers', () => {
       'Law Enforcement Agency',
       'Nov 2024 President'
     ]);
+    // The three nearest-school-by-band rows, built from schoolsByLevel via
+    // the shared buildSchoolRows -- not hand-formatted here.
+    expect(model.civicDirectory.find(r => r.label === 'Nearest elementary')?.value)
+      .toBe('Confluence Preparatory Academy (Public) · 0.28 mi');
+    expect(model.civicDirectory.find(r => r.label === 'Nearest high')?.value)
+      .toBe('Vashon High School (Public) · 1.12 mi');
     // AE + FLOODWAY is the city layer's most severe combination.
     expect(model.risks.flood.level).toBe(3);
     expect(model.risks.vacancy.level).toBe(3);
