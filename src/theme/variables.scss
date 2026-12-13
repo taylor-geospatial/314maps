@@ -47,6 +47,19 @@ $sa-success:        #157040;  // 6.13:1 on paper
 $sa-warning:        #8a5a0f;  // 5.92:1 on paper (matches $sa-ochre)
 $sa-danger:         #a62f26;  // St. Louis brick red — 6.87:1 on paper, 6.23:1 on canvas
 
+// Risk-meter tier colors (good -> moderate -> elevated -> high), shared by the
+// live meter's pill/word CSS below, saReportPdf.js and saReportPptx.js (the
+// hex values are mirrored into METER_WORD_HEX / METER_FILL_HEX in
+// saReportMeta.js — keep both in sync, same convention as the BRAND object in
+// saReportExport.js). A good (level 0) reading used to fill its first pill
+// with the same pale "minimal" stone the severity map-drapes use
+// ($sa-risk-0, still used unchanged by saVoxelRenderer.js's flood ramp) and
+// print its word in $sa-muted -- visually identical to "Not mapped". It now
+// gets a vivid, unambiguous green instead.
+$sa-risk-good:       $sa-success;  // pill fill + word text — same 6.13:1/5.56:1 ratios as $sa-success
+$sa-risk-good-tint:  #dcf0e3;      // faint green pill track for the remaining 3 segments (vs flat grey $sa-sand) — decorative, not text
+$sa-elevated-text:   #a64a1e;      // level-2 ("elevated") word text — 5.80:1 on paper, 5.26:1 on canvas. $sa-risk-2 itself is only 3.74:1 as foreground text, so level 2 and 3 can no longer share $sa-clay-dark the way they used to (that made "High" and "Graded D" read as the same severity)
+
 // Code block surface (tucked inside collapsible developer disclosure)
 $sa-code-bg:        #10191e;  // Graphite
 $sa-code-bar:       #1d292f;

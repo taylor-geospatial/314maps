@@ -12,7 +12,6 @@ import {
   leadPlain,
   marketPlain,
   medianIncomePlain,
-  RISK_COLORS,
   vacancyPlain,
   zoningPlain
 } from './saPlainLanguage';
@@ -28,8 +27,18 @@ import {
 // buildRiskMeterRows lives in the lightweight saReportMeta module so the
 // briefing page can render the one shared row list without pulling the whole
 // report-enrichment engine into the entry bundle. Re-exported here because the
-// renderers and the specs have always imported it from this module.
-import { buildRiskMeterRows, buildSchoolRows, CITY_ONLY_COVERAGES } from './saReportMeta';
+// renderers and the specs have always imported it from this module. The
+// meter tier-color map lives there too, for the same reason, and so the PDF
+// and PPTX renderers (which only ever import from this module) share one
+// mapping instead of forking it.
+import {
+  buildRiskMeterRows,
+  buildSchoolRows,
+  CITY_ONLY_COVERAGES,
+  METER_FILL_GOOD_TINT_HEX,
+  meterFillHex,
+  meterWordHex
+} from './saReportMeta';
 import { buildShareUrl } from './saShareUrl';
 
 export {
@@ -38,6 +47,9 @@ export {
   CITY_ONLY_COVERAGES,
   DEFAULT_REPORT_TEMPLATE,
   IMAGERY_CATALOG_LINKS,
+  METER_FILL_GOOD_TINT_HEX,
+  meterFillHex,
+  meterWordHex,
   REPORT_TEMPLATES,
   SEX_OFFENDER_REGISTRY_URL,
   getReportTemplate
@@ -60,8 +72,12 @@ export const BRAND = {
   teal: '#16695A',
   tealDark: '#0E4D42',
   tealTint: '#E4F0EC',
-  risk: [RISK_COLORS[0], RISK_COLORS[1], RISK_COLORS[2], RISK_COLORS[3]],
-  riskUnknown: RISK_COLORS.unknown,
+  // Risk-meter pill fills -- NOT RISK_COLORS (that scale only ever fed the
+  // same "good looks pale/grey" bug via the vestigial, otherwise-unused
+  // `.color` field on floodPlain()/vacancyPlain()/etc.). See meterFillHex()
+  // in saReportMeta.js for the shared tier -> color mapping both renderers use.
+  risk: [meterFillHex(0), meterFillHex(1), meterFillHex(2), meterFillHex(3)],
+  riskUnknown: meterFillHex(null),
   footer: 'research.taylorgeospatial.org/314maps · Taylor Geospatial Engine',
   contact: 'Taylor Geospatial Engine · taylorgeospatial.org'
 };

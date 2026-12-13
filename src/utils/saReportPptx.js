@@ -7,7 +7,9 @@ import {
   BRAND,
   SEX_OFFENDER_REGISTRY_URL,
   formatCurrency,
-  IMAGERY_CATALOG_LINKS
+  IMAGERY_CATALOG_LINKS,
+  METER_FILL_GOOD_TINT_HEX,
+  meterWordHex
 } from './saReportExport';
 
 const FONT_HEAD = 'Georgia';
@@ -217,7 +219,10 @@ function addRiskMeterRow(slide, pptx, { label, info, x, y, w, meaning = true, ci
     margin: 0
   });
 
-  // 4 discrete segments matching UI ramp
+  // 4 discrete segments matching UI ramp. Good tier (level 0): tint the
+  // unfilled pills faint green instead of flat grey -- see the matching
+  // comment in saReportPdf.js's drawRiskMeter.
+  const emptyColor = level === 0 ? METER_FILL_GOOD_TINT_HEX : BRAND.sand;
   const segW = 0.28;
   const segGap = 0.04;
   const segStartX = x + METER_LABEL_W + 0.06;
@@ -228,12 +233,14 @@ function addRiskMeterRow(slide, pptx, { label, info, x, y, w, meaning = true, ci
       w: segW,
       h: 0.11,
       rectRadius: 0.02,
-      fill: { color: hex(i < filled ? fillColor : BRAND.sand) },
+      fill: { color: hex(i < filled ? fillColor : emptyColor) },
       line: { type: 'none' }
     });
   }
 
-  const wordColor = level >= 2 ? BRAND.clayDark : level === 1 ? '#8F5C00' : BRAND.muted;
+  // Shared tier -> color map (meterWordHex in saReportMeta.js) -- see the
+  // matching comment in saReportPdf.js's drawRiskMeter.
+  const wordColor = meterWordHex(level);
   slide.addText(info?.word || 'Not mapped', {
     x: segStartX + 4 * (segW + segGap) + 0.08,
     y,
