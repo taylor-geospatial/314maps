@@ -163,6 +163,49 @@
   display: none;
 }
 
+/* Desktop shows the legend outright; the chip is a small-screen affordance, so
+   a 220px panel does not cover a 380px-tall stage. */
+.sa-q-legend-toggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sa-q-legend-toggle {
+    display: inline-flex;
+    align-items: center;
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.6rem;
+    z-index: 4;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: #313c41;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sa-q-legend-toggle[hidden] {
+    display: none;
+  }
+
+  .sa-q-legend {
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 3.6rem;
+    max-width: none;
+    max-height: 45%;
+  }
+
+  .sa-q-legend:not(.is-open) {
+    display: none;
+  }
+}
+
 .sa-q-legend-group + .sa-q-legend-group {
   margin-top: 0.55rem;
   padding-top: 0.5rem;

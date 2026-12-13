@@ -317,10 +317,25 @@
               {{ mapError }}
             </div>
 
-            <!-- Floating Legend -->
+            <!-- Floating Legend. On a 380px-tall phone stage the legend plus
+                 the inspector card covered most of the map, so below md it
+                 collapses behind this chip. -->
+            <button
+              v-if="activeLegendGroups.length > 0"
+              type="button"
+              class="sa-q-legend-toggle"
+              :aria-expanded="legendOpen ? 'true' : 'false'"
+              aria-controls="sa-q-legend"
+              @click="legendOpen = !legendOpen"
+            >
+              {{ legendOpen ? 'Hide legend' : 'Legend' }}
+            </button>
+
             <aside
               v-if="activeLegendGroups.length > 0"
+              id="sa-q-legend"
               class="sa-q-legend"
+              :class="{ 'is-open': legendOpen }"
               aria-label="Map legend"
             >
               <div
@@ -534,7 +549,7 @@ import {
   buildMapLibreLayerSpecs,
   fetchQuestionAnswer,
   formatFeatureTooltip,
-  normalizeBbox
+  questionMapBounds
 } from '../utils/saQuestionMapStyle';
 
 const COPIED_MS = 2000;
@@ -571,6 +586,7 @@ export default defineComponent({
       loadError: '',
       notFound: false,
       copiedKey: null,
+      legendOpen: false,
       copyPromptLabel: COPY_PROMPT_LABEL,
       copyPromptCopied: COPY_PROMPT_COPIED,
       copyPromptHint: COPY_PROMPT_HINT,
@@ -864,7 +880,8 @@ export default defineComponent({
 
       this.destroyMap();
 
-      const bounds = normalizeBbox(this.answer.map.bbox);
+      // The drawn geometry, not the hand-authored bbox -- see questionMapBounds.
+      const bounds = questionMapBounds(this.answer.map);
       let map;
       try {
         map = markRaw(new maplibregl.Map({
@@ -887,6 +904,17 @@ export default defineComponent({
 
       this._map = map;
       this._maplibregl = maplibregl;
+
+      // Same reason as the resize below: the stage can change size after the
+      // map exists (the ranked table hydrating above it, a phone rotating).
+      if (typeof ResizeObserver !== 'undefined') {
+        this._mapResize = new ResizeObserver(() => {
+          if (this._map === map) {
+            map.resize();
+          }
+        });
+        this._mapResize.observe(el);
+      }
 
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
@@ -920,7 +948,11 @@ export default defineComponent({
 
         this._layerSpecs = specs;
 
-        // Fit cleanly to the question's bbox
+        // The stage can still be sizing when the style resolves (fonts, the
+        // table above it, a phone rotating). A canvas sized against the old box
+        // leaves a flat unpainted strip of the stage backdrop showing, which is
+        // the grey rectangle some answer maps rendered -- so measure, then fit.
+        map.resize();
         map.fitBounds(bounds, {
           padding: 36,
           maxZoom: 14,
@@ -999,6 +1031,15 @@ export default defineComponent({
           // ignore
         }
         this._popup = null;
+      }
+      if (this._mapResize) {
+        try {
+          this._mapResize.disconnect();
+        }
+        catch {
+          // ignore
+        }
+        this._mapResize = null;
       }
       if (this._map) {
         try {
@@ -1461,6 +1502,45 @@ export default defineComponent({
   background-color: $sa-paper;
   border: 1px solid $sa-line;
   box-shadow: $sa-shadow-card;
+}
+
+// Desktop always shows the legend; the chip only exists on small screens,
+// where a 220px panel over a 380px stage hid the answer it is explaining.
+.sa-q-legend-toggle {
+  display: none;
+}
+
+@include media-breakpoint-down(md) {
+  .sa-q-legend-toggle {
+    display: inline-flex;
+    align-items: center;
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.6rem;
+    z-index: 4;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border: 1px solid $sa-line;
+    border-radius: $sa-radius;
+    background-color: $sa-paper;
+    color: $sa-ink-soft;
+    font-size: 0.82rem;
+    font-weight: 600;
+    box-shadow: $sa-shadow-card;
+    cursor: pointer;
+  }
+
+  .sa-q-legend {
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 3.6rem;
+    max-width: none;
+    max-height: 45%;
+
+    &:not(.is-open) {
+      display: none;
+    }
+  }
 }
 
 .sa-q-legend-group + .sa-q-legend-group {
