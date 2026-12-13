@@ -25,6 +25,7 @@
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:report": "playwright show-report",
+    "harness:geocoder": "bun scripts/geocoder-harness.mjs",
     "prepare": "husky"
   },
   "bugs": {
