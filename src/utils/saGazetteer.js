@@ -50,6 +50,21 @@ export const RANGE_LOW_SPAN = 150;
 export const RANGE_SCAN_CAP = 4096;
 
 /**
+ * Postal codes recognised in a hit's label or parent name, for the `postal`
+ * field the briefing and share URLs read. St. Louis city and county ZIPs are
+ * 63xxx.
+ *
+ * This arrived from the 956maps/210maps lineage as `/\b(78\d{3})\b/` (Cameron
+ * County, TX) and was never re-pointed, so every gazetteer hit in St. Louis
+ * shipped with `postal: null` -- a silent display defect rather than a crash,
+ * which is why it survived the rebrand. It is a constant here, and only for
+ * now: the `@cngeo/geocoder-core` port takes the postal pattern from the
+ * gazetteer spec's own config alongside the region bounds, so a deployment
+ * stops carrying a regional regex in source at all.
+ */
+export const POSTAL_CODE_RE = /\b(63\d{3})\b/;
+
+/**
  * Directionals retried, in order, when a street name misses without one. Many
  * St. Louis streets exist only as a directional pair (N/S Skinker Blvd), and
  * every hit found this way is offered as its own suggestion rather than guessed
@@ -519,7 +534,6 @@ export function buildRangeNote(range) {
 }
 
 const UNIT_RE = /\b(unit|apt|suite|ste|bldg|lot|trlr|spc|rm|#)\b/i;
-const ZIP_RE = /\b(78\d{3})\b/;
 
 /**
  * Binary-search a decoded sorted row group for rows matching `prefix` + token filters.
@@ -605,8 +619,9 @@ function scoreRow(row, fullQueryNorm, startsWithNumber) {
   return score;
 }
 
-function extractZip(text) {
-  const m = ZIP_RE.exec(String(text || ''));
+/** Pull a postal code out of a label or parent name, per POSTAL_CODE_RE. */
+export function extractPostalCode(text) {
+  const m = POSTAL_CODE_RE.exec(String(text || ''));
   return m ? m[1] : null;
 }
 
@@ -633,7 +648,7 @@ function formatGazetteerHit(row, kindLabelFn) {
     lon,
     lat,
     bbox: [xmin, ymin, xmax, ymax],
-    postal: extractZip(label) || extractZip(subtitle),
+    postal: extractPostalCode(label) || extractPostalCode(subtitle),
     match: 'exact',
     confidence: MATCH_CONFIDENCE.exact,
     source: 'gazetteer'

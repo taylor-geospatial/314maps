@@ -5,11 +5,13 @@ import {
   buildRangeNote,
   directionalVariants,
   expandAddressVariants,
+  extractPostalCode,
   foldHonorific,
   findMatchingRowGroups,
   findRangeProbeGroups,
   normalizeGazetteerQuery,
   parseRangeRow,
+  POSTAL_CODE_RE,
   rangeContains,
   rangeParityMatch,
   rangeProbePrefixes,
@@ -134,6 +136,18 @@ describe('saGazetteer cloud-native STAC Gazetteer helpers', () => {
     expect(searchSortedRows(rows, '1 rocket', ['1', 'rocket', 'unit']).map(r => r.name)).toEqual([
       '1 Rocket Rd Unit 02, Brownsville, TX 78521'
     ]);
+  });
+
+  // The postal pattern arrived from the 956maps/210maps lineage as 78xxx
+  // (Cameron County, TX) and so matched nothing in St. Louis: every gazetteer
+  // hit shipped with postal: null.
+  it('extracts St. Louis 63xxx postal codes, not the inherited Texas 78xxx', () => {
+    expect(POSTAL_CODE_RE.source).toContain('63');
+    expect(extractPostalCode('4043 Fairview Ave, St. Louis, MO 63116')).toBe('63116');
+    expect(extractPostalCode('St. Louis, MO 63103')).toBe('63103');
+    expect(extractPostalCode('1001 E Elizabeth St, Brownsville, TX 78520')).toBeNull();
+    expect(extractPostalCode('Forest Park')).toBeNull();
+    expect(extractPostalCode(null)).toBeNull();
   });
 
   it('compares strings in strict UTF-8 byte order', () => {
@@ -324,6 +338,7 @@ describe('saGazetteer address-range interpolation', () => {
       expect(hit.kindLabel).toBe('ADDRESS');
       expect(hit.lon).toBeCloseTo(-90.15, 6);
       expect(hit.lat).toBeCloseTo(38.65, 6);
+      expect(hit.postal).toBe('63103');
       expect(hit.id).toBe('parcel-123-range');
     });
 
