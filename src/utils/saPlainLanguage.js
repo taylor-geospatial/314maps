@@ -951,7 +951,68 @@ function buildCountyTakeaway(briefing) {
   return sentences.join(' ');
 }
 
-export function buildTakeaway(briefing, nb3dReady = null) {
+/**
+ * The facts that only exist once the slow half of the briefing lands: the
+ * stage-3 vacancy and 311 counts, and the diorama's floodplain building count.
+ *
+ * They used to be appended as extra clauses to the takeaway sentence, which
+ * paints at stage 1 -- so a sentence the reader had already read silently grew
+ * two clauses several seconds later. The page renders these as their own
+ * badges instead; the PDF and the PPTX, which are built from a finished
+ * briefing, still fold them into the sentence (`includeLate`), because there
+ * is no "already read" to disturb in a document.
+ */
+export function takeawayLateNotes(briefing, nb3dReady = null) {
+  if (!briefing || typeof briefing !== 'object') {
+    return [];
+  }
+
+  const floodInfo = briefing.floodZone
+    ? floodPlain(briefing.floodZone.zone, briefing.floodZone.subtype, briefing.floodZone.highRisk ? 'T' : '')
+    : null;
+  const hasHighFlood = floodInfo && floodInfo.level >= 2;
+  const notes = [];
+
+  const vacancyInfo = briefing.vacancy
+    ? vacancyPlain({
+        count: briefing.vacancy.count,
+        vacantBuildings: briefing.vacancy.vacantBuildings,
+        condemned: briefing.vacancy.condemned,
+        landBankCount: briefing.landBank?.count,
+        radiusM: briefing.vacancy.radiusM
+      })
+    : null;
+  if (vacancyInfo && vacancyInfo.level >= 2) {
+    const n = vacancyInfo.count;
+    const vb = Number(briefing.vacancy?.vacantBuildings) || 0;
+    notes.push({
+      id: 'vacancy',
+      text: `${n} nearby ${n === 1 ? 'parcel is' : 'parcels are'} flagged for vacancy or abandonment${vb > 0 ? ` (${vb} vacant ${vb === 1 ? 'building' : 'buildings'})` : ''}`
+    });
+  }
+
+  const open311 = Number(briefing.nearby311?.open) || 0;
+  const radius311 = Number(briefing.nearby311?.radiusM) || 150;
+  if (open311 > 0) {
+    notes.push({
+      id: 'open311',
+      text: `${open311.toLocaleString('en-US')} open 311 ${open311 === 1 ? 'request' : 'requests'} within ${radius311} m`
+    });
+  }
+
+  const floodHighBuildings = Number(nb3dReady?.floodHighBuildings) || 0;
+  if (floodHighBuildings > 0 && !hasHighFlood) {
+    const noun = floodHighBuildings === 1 ? '1 building' : `${floodHighBuildings} buildings`;
+    notes.push({
+      id: 'flood-buildings',
+      text: `${noun} on this block ${floodHighBuildings === 1 ? 'sits' : 'sit'} in the 100-year floodplain`
+    });
+  }
+
+  return notes;
+}
+
+export function buildTakeaway(briefing, nb3dReady = null, { includeLate = true } = {}) {
   if (!briefing || typeof briefing !== 'object') return '';
 
   // Outside the city line nearly every clause below is unanswerable, so the
@@ -964,15 +1025,6 @@ export function buildTakeaway(briefing, nb3dReady = null) {
     ? floodPlain(briefing.floodZone.zone, briefing.floodZone.subtype, briefing.floodZone.highRisk ? 'T' : '')
     : null;
   const holcInfo = briefing.holcGrade ? holcPlain(briefing.holcGrade) : null;
-  const vacancyInfo = briefing.vacancy
-    ? vacancyPlain({
-        count: briefing.vacancy.count,
-        vacantBuildings: briefing.vacancy.vacantBuildings,
-        condemned: briefing.vacancy.condemned,
-        landBankCount: briefing.landBank?.count,
-        radiusM: briefing.vacancy.radiusM
-      })
-    : null;
 
   const neighborhoodName = briefing.neighborhoods?.[0]?.name
     ? humanCase(briefing.neighborhoods[0].name)
@@ -1032,24 +1084,10 @@ export function buildTakeaway(briefing, nb3dReady = null) {
     riskClauses.push('inside an area HOLC graded C in the 1930s');
   }
 
-  if (vacancyInfo && vacancyInfo.level >= 2) {
-    const n = vacancyInfo.count;
-    const vb = Number(briefing.vacancy?.vacantBuildings) || 0;
-    riskClauses.push(
-      `${n} nearby ${n === 1 ? 'parcel is' : 'parcels are'} flagged for vacancy or abandonment${vb > 0 ? ` (${vb} vacant ${vb === 1 ? 'building' : 'buildings'})` : ''}`
-    );
-  }
-
-  const open311 = Number(briefing.nearby311?.open) || 0;
-  const radius311 = Number(briefing.nearby311?.radiusM) || 150;
-  if (open311 > 0) {
-    riskClauses.push(`${open311.toLocaleString('en-US')} open 311 ${open311 === 1 ? 'request' : 'requests'} within ${radius311} m`);
-  }
-
-  const floodHighBuildings = Number(nb3dReady?.floodHighBuildings) || 0;
-  if (floodHighBuildings > 0 && !hasHighFlood) {
-    const noun = floodHighBuildings === 1 ? '1 building' : `${floodHighBuildings} buildings`;
-    riskClauses.push(`${noun} on this block ${floodHighBuildings === 1 ? 'sits' : 'sit'} in the 100-year floodplain`);
+  if (includeLate) {
+    for (const note of takeawayLateNotes(briefing, nb3dReady)) {
+      riskClauses.push(note.text);
+    }
   }
 
   if (riskClauses.length > 0) {

@@ -132,6 +132,14 @@
         <span class="sa-skel sa-skel-line-1" />
         <span class="sa-skel sa-skel-line-2" />
       </div>
+
+      <!-- Late arrivals get their own line rather than being appended to a
+           sentence the reader has already finished reading. -->
+      <ul v-if="takeawayNotes.length > 0" class="sa-snap-takeaway-notes" aria-live="polite">
+        <li v-for="note in takeawayNotes" :key="note.id" class="sa-snap-takeaway-note">
+          {{ note.text }}
+        </li>
+      </ul>
     </div>
 
     <!-- With no model to show, the two-column split would leave a tall empty
@@ -220,12 +228,19 @@
         {{ $t('sa.home.location.cityOnly', { city: suburbanCityName }) }}
       </p>
 
-      <div v-else-if="showActivitySkeleton" class="sa-activity-grid" aria-busy="true">
-        <div v-for="n in 3" :key="n" class="sa-activity-skel">
-          <span class="sa-skel sa-skel-bar-head" />
-          <span class="sa-skel sa-skel-bar-row" />
-          <span class="sa-skel sa-skel-bar-row" />
-          <span class="sa-skel sa-skel-bar-row" />
+      <!-- Unlabelled skeletons read as a broken section on the ~6s cold tail.
+           The grid holds two charts, so it skeletons two, not three. -->
+      <div v-else-if="showActivitySkeleton" class="sa-activity-loading">
+        <p class="sa-activity-loading-label" role="status">
+          {{ $t('sa.home.location.activityLoading') }}
+        </p>
+        <div class="sa-activity-grid" aria-hidden="true">
+          <div v-for="n in 2" :key="n" class="sa-activity-skel">
+            <span class="sa-skel sa-skel-bar-head" />
+            <span class="sa-skel sa-skel-bar-row" />
+            <span class="sa-skel sa-skel-bar-row" />
+            <span class="sa-skel sa-skel-bar-row" />
+          </div>
         </div>
       </div>
 
@@ -290,6 +305,7 @@ import {
   medianIncomePlain,
   placeCategoryPlain,
   placeSlug,
+  takeawayLateNotes,
   vacancyPlain,
   wardPageUrl,
   zoningPlain
@@ -496,7 +512,15 @@ export default defineComponent({
       if (!this.briefing || (this.briefing.stage || 0) < 1) {
         return '';
       }
-      return buildTakeaway(this.briefing, this.nb3dReady);
+      // includeLate: false -- the stage-3 and diorama facts render as their own
+      // badges below, so this sentence never changes once it has been read.
+      return buildTakeaway(this.briefing, this.nb3dReady, { includeLate: false });
+    },
+    takeawayNotes() {
+      if (!this.briefing || (this.briefing.stage || 0) < 1) {
+        return [];
+      }
+      return takeawayLateNotes(this.briefing, this.nb3dReady);
     },
     showLandSkeleton() {
       return this.loading && (!this.briefing || (this.briefing.stage || 0) < 1);
@@ -1592,6 +1616,27 @@ export default defineComponent({
   line-height: 1.42;
 }
 
+// Facts that land after the sentence above has painted. Badges, not clauses:
+// they appear as a new line instead of rewriting a sentence mid-read.
+.sa-snap-takeaway-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-snap-takeaway-note {
+  padding: 0.22rem 0.6rem;
+  border: 1px solid $sa-line;
+  border-radius: $sa-radius-sm;
+  background-color: $sa-canvas;
+  color: $sa-ink-soft;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
 .sa-snap-main {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -1675,6 +1720,14 @@ export default defineComponent({
   color: $sa-muted;
   font-size: 0.86rem;
   line-height: 1.5;
+}
+
+// Says what the bars are waiting for. The 311 read is the slowest thing on the
+// page (1.5M rows), so silence here reads as a broken section, not a load.
+.sa-activity-loading-label {
+  margin: 0 0 0.6rem;
+  color: $sa-muted;
+  font-size: 0.85rem;
 }
 
 .sa-activity-grid {
