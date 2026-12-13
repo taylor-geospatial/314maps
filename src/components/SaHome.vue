@@ -234,6 +234,7 @@ import {
   DEFAULT_LENS,
   buildLocationRouteQuery,
   buildShareUrl,
+  locationNavMode,
   normalizeLens,
   parseLocationQuery,
   parseSearchLocationQuery,
@@ -629,7 +630,9 @@ export default defineComponent({
       if (sameQueryObject(current?.query || {}, nextQuery)) {
         return;
       }
-      await this.$router.replace({ path: current?.path || '/', query: nextQuery }).catch(() => null);
+      const mode = locationNavMode(current?.query || {}, nextQuery);
+      const target = { path: current?.path || '/', query: nextQuery };
+      await (mode === 'push' ? this.$router.push(target) : this.$router.replace(target)).catch(() => null);
     },
     onLensChange(nextLens) {
       const normalized = normalizeLens(nextLens);

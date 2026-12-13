@@ -244,6 +244,18 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
   re-measured, and the diorama palettes in `saVoxelRenderer.js` (`MATERIALS`, `GROUND_COLORS`)
   are the single source for the `SaNeighborhood3d` legend, which imports them rather than
   restating hex values.
+- **Briefing history model: opening pushes, tweaking replaces.** Every briefing URL write used
+  to go through `router.replace`, so a visitor who searched an address had exactly one history
+  entry — the page they arrived from — and Back left the site entirely (worse on mobile, where
+  Back is the edge-swipe gesture). `locationNavMode` (`saShareUrl.js`) is now the single
+  decision and `SaHome.syncRouteLocation` is its only caller: **push** when a location-less URL
+  gains a place (a briefing opens) or when the place itself changes, **replace** when the same
+  place is only being re-stated with different intra-briefing state (lens switch, list filters),
+  and **replace** when the briefing is cleared. The consequence to preserve: Back from a
+  briefing is always ONE press back to wherever the visitor came from, no matter how many
+  lenses they switched. `locationIdentity` deliberately ignores `lens` for exactly that reason.
+  `tests/unit/saBriefingHistory.spec.js` asserts each transition against the real
+  `syncRouteLocation` method, so a future refactor that reaches for `replace` again fails there.
 
 ### Rules
 

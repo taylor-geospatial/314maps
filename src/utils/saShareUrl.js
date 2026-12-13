@@ -129,6 +129,37 @@ export function buildLocationRouteQuery(existingQuery = {}, place = null, lens =
   return next;
 }
 
+// Which place a route query points at, ignoring intra-briefing state such as `lens`.
+// Returns '' when the query opens no briefing at all.
+export function locationIdentity(query = {}) {
+  const get = query instanceof URLSearchParams
+    ? key => query.get(key)
+    : key => (query || {})[key];
+  const at = firstString(get('at'));
+  if (at) {
+    return `at:${at}`;
+  }
+  const place = firstString(get('place')) || firstString(get('label'));
+  return place ? `place:${place.toLowerCase()}` : '';
+}
+
+// History model for briefing navigation (see AGENTS.md "Briefing history model").
+//   - opening a briefing from a location-less URL  -> push  (Back leaves the briefing)
+//   - moving to a different place                  -> push  (each briefing is its own page)
+//   - tweaking the open briefing (lens, filters)   -> replace (Back is never N presses)
+//   - clearing the briefing                        -> replace (Back still leaves the site's home)
+export function locationNavMode(currentQuery = {}, nextQuery = {}) {
+  const next = locationIdentity(nextQuery);
+  if (!next) {
+    return 'replace';
+  }
+  const current = locationIdentity(currentQuery);
+  if (!current) {
+    return 'push';
+  }
+  return current === next ? 'replace' : 'push';
+}
+
 export function sameQueryObject(a = {}, b = {}) {
   const aKeys = Object.keys(a || {});
   const bKeys = Object.keys(b || {});
