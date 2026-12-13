@@ -9,6 +9,14 @@
              (The static /places/ pages already use the place name -- see
              generate-seo.mjs -- and question pages keep H1 = the finding.) -->
         <h1 id="sa-snap-title" class="sa-snap-place">{{ location.label }}</h1>
+        <!-- A block-interpolated hit (the typed house number fell inside a
+             scanned street segment, not an exact parcel match) must never
+             read with the same confidence as an exact address. This is
+             independent of placeSubtitle below, which deliberately suppresses
+             itself for every address kind -- that suppression is wrong for
+             exactly this one case, where the subtitle is the only place this
+             fact is stated. -->
+        <p v-if="approximateNote" class="sa-snap-approx">{{ approximateNote }}</p>
         <!-- A landmark or neighborhood briefing's title is a name, not a
              location: "Gateway Arch" alone never says where it is. The
              gazetteer/places row already carries the resolved descriptor. -->
@@ -315,6 +323,7 @@ import BIconLink45deg from '~icons/bi/link-45deg';
 import homeConfig from '../../config/home.config.js';
 import { buildBytesByKey } from '../utils/saNeighborhood3d';
 import {
+  approximateLocationNote,
   buildTakeaway,
   callTypePlain,
   floodPlain,
@@ -462,6 +471,9 @@ export default defineComponent({
     },
     effectiveHighlight() {
       return this.hoverHighlight || this.pinnedHighlight || null;
+    },
+    approximateNote() {
+      return approximateLocationNote(this.location);
     },
     placeSubtitle() {
       const subtitle = String(this.location?.subtitle || '').trim();
@@ -1347,6 +1359,17 @@ export default defineComponent({
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;
+}
+
+// A block-interpolated address, not an exact parcel match -- muted like the
+// subtitle below it, but italic so it reads as a caveat rather than as more
+// descriptive text about the place.
+.sa-snap-approx {
+  margin: 0.25rem 0 0;
+  color: $sa-muted;
+  font-size: 0.86rem;
+  font-style: italic;
+  line-height: 1.4;
 }
 
 .sa-snap-subtitle {

@@ -107,6 +107,29 @@ export function formatDistance(metres, { approx = true } = {}) {
   return `${prefix}${roundedMiles.toLocaleString('en-US')} mi`;
 }
 
+// ------------------------------------------- Approximate (interpolated) address
+
+/**
+ * The muted qualifier for a block-interpolated address hit (saGazetteer.js's
+ * `buildRangeHit`: the typed house number falls inside a scanned street
+ * segment, not an exact parcel match). Shared by the live header, the PDF
+ * and the PPTX so a reader never sees an interpolated point presented with
+ * the same confidence as an exact match -- same pattern as the data-
+ * unavailable / evaluated-none-found split elsewhere in this file: this is
+ * a designed, honest qualifier, not a raw "approximate: true" debug flag.
+ */
+export function approximateLocationNote(location) {
+  if (!location?.approximate) {
+    return '';
+  }
+  const low = Number(location.rangeLow);
+  const high = Number(location.rangeHigh);
+  if (Number.isFinite(low) && Number.isFinite(high)) {
+    return `Approximate — within the ${low}-${high} block`;
+  }
+  return 'Approximate location';
+}
+
 export function formatFieldValue(key, value) {
   if (value === null || value === undefined || value === '') return '';
   if (isIdField(key)) {

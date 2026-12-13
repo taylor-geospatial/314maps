@@ -594,6 +594,36 @@ describe('saReportExport & saReportEnrich helpers', () => {
     expect(subModel.civicDirectory[0].value).toBe('Clayton');
   });
 
+  it('carries the approximate/interpolated-address qualifier into the shared PDF+PPTX header subtitle', () => {
+    const approxModel = buildReportModel({
+      location: {
+        label: '1520 Market St',
+        kind: 'address',
+        approximate: true,
+        rangeLow: 1500,
+        rangeHigh: 1598,
+        lat: 38.6273,
+        lon: -90.1979
+      },
+      briefing: { stage: 1, coverage: 'city', neighborhoods: [{ name: 'DOWNTOWN', type: 'Neighborhood' }] },
+      templateId: 'overview'
+    });
+    expect(approxModel.approximateNote).toBe('Approximate — within the 1500-1598 block');
+    // metaSubtitle is the one field both saReportPdf.js and saReportPptx.js
+    // read for the header's second line -- the qualifier must ride along
+    // even when a real neighborhood name is also present.
+    expect(approxModel.metaSubtitle).toContain('Downtown');
+    expect(approxModel.metaSubtitle).toContain('Approximate — within the 1500-1598 block');
+
+    const exactModel = buildReportModel({
+      location: { label: '1520 Market St', kind: 'address', lat: 38.6273, lon: -90.1979 },
+      briefing: { stage: 1, coverage: 'city', neighborhoods: [{ name: 'DOWNTOWN', type: 'Neighborhood' }] },
+      templateId: 'overview'
+    });
+    expect(exactModel.approximateNote).toBe('');
+    expect(exactModel.metaSubtitle).not.toContain('Approximate');
+  });
+
   it('generates valid 4-slide OOXML .pptx blobs with 2 embedded PNGs across all 5 templates', async () => {
     for (const tpl of REPORT_TEMPLATES) {
       const model = buildReportModel({

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   RISK_COLORS,
+  approximateLocationNote,
   buildTakeaway,
   callTypePlain,
   floodPlain,
@@ -48,6 +49,23 @@ describe('saPlainLanguage', () => {
       expect(formatDistance(null)).toBe('');
       expect(formatDistance(-5)).toBe('');
       expect(formatDistance(Number.NaN)).toBe('');
+    });
+  });
+
+  describe('approximateLocationNote', () => {
+    it('builds the block-range qualifier for an interpolated address hit', () => {
+      const note = approximateLocationNote({ approximate: true, rangeLow: 1500, rangeHigh: 1598 });
+      expect(note).toBe('Approximate — within the 1500-1598 block');
+    });
+
+    it('falls back to a generic note when the range is missing', () => {
+      expect(approximateLocationNote({ approximate: true })).toBe('Approximate location');
+    });
+
+    it('returns empty for an exact match or no location at all', () => {
+      expect(approximateLocationNote({ approximate: false, rangeLow: 1500, rangeHigh: 1598 })).toBe('');
+      expect(approximateLocationNote({ kind: 'address' })).toBe('');
+      expect(approximateLocationNote(null)).toBe('');
     });
   });
 

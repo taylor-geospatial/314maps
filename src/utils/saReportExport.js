@@ -3,6 +3,7 @@
 
 import homeConfig from '../../config/home.config.js';
 import {
+  approximateLocationNote,
   buildTakeaway,
   callTypePlain,
   floodPlain,
@@ -394,9 +395,19 @@ export function buildReportModel({
     metaParts.push(`Ward ${ward.number}`);
   }
   if (b.electionPrecinct?.name) metaParts.push(`Precinct ${b.electionPrecinct.name}`);
-  const metaSubtitle = metaParts.length > 0
+  // A block-interpolated address hit must carry the same "approximate"
+  // caveat here that the live header shows (SaLocationBriefing.vue's
+  // approximateNote) -- this is the one shared place the PDF and PPTX
+  // headers both read their subtitle line from, so adding it here is
+  // enough for both renderers. `location.subtitle` for such a hit is
+  // itself the plain "within the X-Y block" note (saGazetteer.js's
+  // buildRangeNote); folding it into this qualifier instead of using it
+  // as the raw fallback subtitle below avoids stating it twice.
+  const approxNote = approximateLocationNote(location);
+  const baseSubtitle = metaParts.length > 0
     ? metaParts.join(' · ')
-    : (location?.subtitle || 'City of St. Louis, Missouri');
+    : (location?.approximate ? 'City of St. Louis, Missouri' : (location?.subtitle || 'City of St. Louis, Missouri'));
+  const metaSubtitle = approxNote ? `${baseSubtitle} · ${approxNote}` : baseSubtitle;
 
   const rawTakeaway = (b.stage || 0) >= 1 ? buildTakeaway(b, nb3dReady) : '';
   const takeaway = rawTakeaway
@@ -475,6 +486,7 @@ export function buildReportModel({
     generatedDate: formatDateLabel(generatedAt),
     shareUrl: canonicalUrl,
     metaSubtitle,
+    approximateNote: approxNote,
     takeaway,
     // The 3D model is built from City of St. Louis extracts, so outside the city
     // the export has no model to print -- same verdict the page uses to collapse
