@@ -37,6 +37,27 @@ const KIND_LABELS = {
   address: 'Address'
 };
 
+/**
+ * Hit classes that must be offered rather than resolved.
+ *
+ * saGazetteer tags every hit with a `match` class (see MATCH_CONFIDENCE there).
+ * Two of them are below the bar for opening a briefing on the visitor's behalf:
+ * a 'suggestion' is a different street name than the one that was typed ("Page
+ * Blvd" for "Page Ave"), and a 'directional' is one side of a street that exists
+ * only as a N/S or E/W pair -- picking a side would be a worse failure than the
+ * not-found it replaced. 'exact' and 'interpolated' resolve normally; an
+ * interpolated point is a real address inside a published block and says which
+ * block it came from.
+ *
+ * The classification lives here, with the tiering, rather than in the search box:
+ * the UI asks a question of the geocoder instead of restating its taxonomy.
+ */
+export const SUGGESTION_MATCH_CLASSES = Object.freeze(new Set(['suggestion', 'directional']));
+
+export function isSuggestionHit(hit) {
+  return SUGGESTION_MATCH_CLASSES.has(hit?.match);
+}
+
 let placesPromise = null;
 
 export function placeKindLabel(kind) {

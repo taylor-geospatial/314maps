@@ -15,7 +15,9 @@ vi.mock('../../src/utils/saGeocoder', () => ({
   looksLikeAddressQuery: () => true,
   searchLocalPlaces: () => [],
   warmGazetteer: () => Promise.resolve(null),
-  placeKindLabel: kind => kind
+  placeKindLabel: kind => kind,
+  // The real classification, imported by the component from the geocoder.
+  isSuggestionHit: hit => new Set(['suggestion', 'directional']).has(hit?.match)
 }));
 
 const SaSearchBox = (await import('../../src/components/SaSearchBox.vue')).default;

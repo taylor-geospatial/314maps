@@ -173,6 +173,7 @@ import { isInStLouisRegion } from '../utils/saConstants';
 import {
   geocodeAddress,
   hasCachedAddressLookup,
+  isSuggestionHit,
   loadLocalPlaces,
   looksLikeAddressQuery,
   searchLocalPlaces,
@@ -182,19 +183,6 @@ import {
 import { filterEntries } from '../utils/saHome';
 
 const REMOTE_DEBOUNCE_MS = 85;
-
-// Gazetteer hits carry a `match` class (see MATCH_CONFIDENCE in saGazetteer.js).
-// These two are below the bar for resolving a briefing on the visitor's behalf:
-// a 'suggestion' is a different street name than the one that was typed ("Page
-// Blvd" for "Page Ave"), and a 'directional' is one side of a street that only
-// exists as a N/S or E/W pair -- picking a side would be a worse failure than
-// the not-found was. Both are offered as "Did you mean ...?" instead.
-// 'exact' and 'interpolated' resolve normally.
-const SUGGESTION_MATCHES = new Set(['suggestion', 'directional']);
-
-function isSuggestionPlace(place) {
-  return SUGGESTION_MATCHES.has(place?.match);
-}
 
 export default defineComponent({
   name: 'SaSearchBox',
@@ -242,10 +230,10 @@ export default defineComponent({
       return searchLocalPlaces(this.localPlaces, this.trimmedQuery, 4);
     },
     confidentRemote() {
-      return this.remoteSuggestions.filter(p => !isSuggestionPlace(p));
+      return this.remoteSuggestions.filter(p => !isSuggestionHit(p));
     },
     belowThresholdRemote() {
-      return this.remoteSuggestions.filter(isSuggestionPlace);
+      return this.remoteSuggestions.filter(isSuggestionHit);
     },
     placeItems() {
       const seen = new Set();
@@ -462,7 +450,7 @@ export default defineComponent({
               // A sub-threshold candidate is offered, not resolved: the visitor
               // gets a clickable "Did you mean ...?" where the flat not-found
               // used to be, and the island stays open with the alternatives.
-              if (isSuggestionPlace(hits[0])) {
+              if (isSuggestionHit(hits[0])) {
                 this.geoError = '';
                 this.geoSuggestion = hits[0];
                 this.remoteSuggestions = hits;
