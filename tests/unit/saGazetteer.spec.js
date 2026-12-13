@@ -17,6 +17,7 @@ import {
   searchSortedRows,
   splitLeadingNumber,
   streetPartMatches,
+  suffixRelaxedPrefix,
   utf8Compare
 } from '../../src/utils/saGazetteer';
 
@@ -76,6 +77,25 @@ describe('saGazetteer cloud-native STAC Gazetteer helpers', () => {
     expect(directionalVariants('south grand blvd')).toEqual([]);
     expect(directionalVariants('1900 s 12th st')).toEqual([]);
     expect(directionalVariants('')).toEqual([]);
+  });
+
+  // "Page Ave" is not a St. Louis street; Page Blvd is. Relaxing the suffix
+  // lets the prefix search find the street under its published suffix, which is
+  // then offered as a suggestion rather than resolved to.
+  it('relaxes a trailing street-type suffix for a did-you-mean retry', () => {
+    expect(suffixRelaxedPrefix('page ave')).toBe('page');
+    expect(suffixRelaxedPrefix('4100 delmar boulevard')).toBe('4100 delmar');
+    expect(suffixRelaxedPrefix('manchester rd')).toBe('manchester');
+  });
+
+  it('refuses to relax what is not a trailing suffix', () => {
+    // A directional is not a suffix and must never be dropped.
+    expect(suffixRelaxedPrefix('grand blvd south')).toBeNull();
+    // Nothing but a house number would be left.
+    expect(suffixRelaxedPrefix('1520 st')).toBeNull();
+    expect(suffixRelaxedPrefix('page')).toBeNull();
+    expect(suffixRelaxedPrefix('forest park')).toBeNull();
+    expect(suffixRelaxedPrefix('')).toBeNull();
   });
 
   it('adds honorific variants to the search order without disturbing the first', () => {

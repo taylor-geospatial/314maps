@@ -124,6 +124,17 @@ const USPS_ABBREV = Object.freeze({
   southwest: 'sw'
 });
 
+/**
+ * Street-type suffix tokens, spelled and abbreviated, derived from the one
+ * USPS table above so the two cannot drift. Directionals are excluded: they are
+ * not suffixes and must never be dropped from a query.
+ */
+export const STREET_SUFFIX_TOKENS = Object.freeze(new Set(
+  Object.entries(USPS_ABBREV)
+    .filter(([spelled, abbrev]) => !DIRECTIONAL_TOKENS.has(spelled) && !DIRECTIONAL_TOKENS.has(abbrev))
+    .flatMap(([spelled, abbrev]) => [spelled, abbrev])
+));
+
 const textEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 const textDecoder = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8') : null;
 
@@ -235,6 +246,22 @@ export function directionalVariants(normQuery, directionals = DIRECTIONAL_PREFIX
     return [];
   }
   return directionals.map(dir => [...tokens.slice(0, start), dir, ...tokens.slice(start)].join(' '));
+}
+
+/**
+ * Prefix for a suffix-relaxed retry: drop the trailing street-type suffix, so
+ * "page ave" -> "page" and "4100 delmar blvd" -> "4100 delmar", letting the
+ * prefix search find the street whatever suffix it was published with.
+ * Returns null when there is no trailing suffix to drop, or when dropping it
+ * would leave nothing but a house number.
+ */
+export function suffixRelaxedPrefix(normQuery) {
+  const tokens = (normQuery || '').split(' ').filter(Boolean);
+  if (tokens.length < 2 || !STREET_SUFFIX_TOKENS.has(tokens[tokens.length - 1])) {
+    return null;
+  }
+  const kept = tokens.slice(0, -1);
+  return kept.length > streetNameStart(tokens) ? kept.join(' ') : null;
 }
 
 /**
@@ -1024,13 +1051,48 @@ async function retryDirectionals(state, ready, ctx) {
   return dedupeHits(interleave(lists), ctx.limit);
 }
 
+/**
+ * Retry path 3 — suffix relaxation ("did you mean?").
+ *
+ * "Page Ave" is not a St. Louis street; Page Blvd is. A suffix-qualified miss
+ * retries the query without its trailing suffix, which lets the prefix search
+ * find the street under whatever suffix it was actually published with. The
+ * result is offered as a suggestion, never as an answer: it is a different
+ * street name than the one that was typed, so it carries `match: 'suggestion'`
+ * and the weakest confidence, and callers render it as "Did you mean ...?"
+ * rather than resolving to it.
+ */
+async function retrySuffixRelaxed(state, ready, ctx) {
+  const prefix = suffixRelaxedPrefix(ctx.rawNorm);
+  if (!prefix) {
+    return [];
+  }
+  const rows = await probeVariantRows(state, ready, prefix, ctx);
+  if (rows.length === 0) {
+    return [];
+  }
+  const hits = rankRetryHits(rows, prefix, 'suggestion', MATCH_CONFIDENCE.suffix, ctx)
+    .filter(hit => normalizeGazetteerQuery(hit.label) !== ctx.rawNorm);
+  // A street row answers "did you mean" better than a business that happens to
+  // start with the same word ("Page Blvd" over "Page Pizza").
+  const streetFirst = [
+    ...hits.filter(hit => hit.kind === 'street'),
+    ...hits.filter(hit => hit.kind !== 'street')
+  ];
+  return dedupeHits(streetFirst, ctx.limit);
+}
+
 /** The miss-retry chain, in the geocoder audit's ranked order. */
 async function retryFallbacks(state, ready, ctx) {
   const range = await retryRangeInterpolation(state, ready, ctx);
   if (range.length > 0) {
     return range;
   }
-  return retryDirectionals(state, ready, ctx);
+  const directional = await retryDirectionals(state, ready, ctx);
+  if (directional.length > 0) {
+    return directional;
+  }
+  return retrySuffixRelaxed(state, ready, ctx);
 }
 
 export async function queryGazetteer(
