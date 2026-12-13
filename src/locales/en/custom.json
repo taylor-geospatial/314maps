@@ -56,6 +56,15 @@
     "wordmarkSub": "St. Louis Open Data",
     "catalogInfo": "About",
     "catalogInfoShort": "About",
+    "about": {
+      "lede": "An open-data browser for the City of St. Louis and St. Louis County, built by Taylor Geospatial Engine on the Portolan cloud-native catalog stack.",
+      "sources": "Datasets are mirrored from the city and county open data portals, converted to cloud-native GeoParquet and PMTiles, and re-synced on a schedule — not a live feed.",
+      "exploreHeading": "Explore the data",
+      "catalogJson": "Browse the catalog (STAC/JSON)",
+      "datasetDirectory": "Static dataset directory",
+      "github": "GitHub",
+      "disclaimer": "Not an official City of St. Louis or St. Louis County service. Official portals: {portal} and {gis}."
+    },
     "browseTree": "Browse categories",
     "searchJump": "Search datasets",
     "skipToContent": "Skip to content",

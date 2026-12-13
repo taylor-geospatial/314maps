@@ -12,7 +12,7 @@
         :root="root"
         :showSidebarButton="!isServerSelector"
         :sidebarOpen="Boolean(sidebar)"
-        :showRootStats="Boolean(root)"
+        :showAboutButton="Boolean(root)"
         :serviceType="serviceType"
         :canAuthenticate="canAuthenticate"
         :authIcon="authIcon"
@@ -73,13 +73,21 @@
     <!-- `click` only, never `focus`: with `focus` the About panel opened the
          moment the button took focus, so tabbing past it or mousing down
          anywhere on it popped a panel nobody asked for. Click and Enter/Space
-         (which browsers deliver as a click) both still open it. -->
+         (which browsers deliver as a click) both still open it.
+
+         This used to render RootStats -- a developer-facing STAC conformance
+         + collection-count dump -- which answered "what version of the spec
+         is this" rather than "what is this site and can I trust it", the
+         actual question a reader clicking a button labelled "About" is
+         asking. `.sa-popover-about` (not `.popover-large`, which is sized for
+         the catalog-link/share popovers' longer content) keeps this compact,
+         per the task's own design language. -->
     <b-popover
-      v-if="root" id="popover-root" class="popover-large" target="popover-root-btn"
-      placement="bottom" :title="serviceType" teleport-to="#stac-browser"
+      v-if="root" id="popover-root" class="sa-popover-about" target="popover-root-btn"
+      placement="bottom" :title="$t('sa.catalogInfo')" teleport-to="#stac-browser"
       click :boundary-padding="10" strategy="fixed"
     >
-      <RootStats />
+      <SaAboutPanel />
     </b-popover>
     <WidgetHook id="root-end" />
   </b-container>
@@ -137,7 +145,7 @@ export default defineComponent({
     BPopover: defineAsyncComponent(() => import('bootstrap-vue-next').then(m => m.BPopover)),
     ErrorAlert,
     Loading,
-    RootStats: defineAsyncComponent(() => import('./components/RootStats.vue')),
+    SaAboutPanel: defineAsyncComponent(() => import('./components/SaAboutPanel.vue')),
     SaHeader,
     Sidebar: defineAsyncComponent(() => import('./components/Sidebar.vue')),
     StacSource: defineAsyncComponent(() => import('./components/StacSource.vue'))
