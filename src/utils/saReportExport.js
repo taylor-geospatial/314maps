@@ -7,6 +7,7 @@ import {
   callTypePlain,
   floodPlain,
   floodReadingFor,
+  formatDistance,
   holcPlain,
   humanCase,
   leadPlain,
@@ -475,13 +476,17 @@ export function metersPerPixelAt(lat, zoom) {
   return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
 }
 
+// Imperial-primary round ticks (a cartographic scale bar reads in whatever
+// one system a resident uses on the ground, never "¼ mi · 400 m" side by
+// side) -- the underlying `meters` stay the pixel-math unit, matching the
+// radius constants everywhere else in this file.
 export function computeScaleBar(lat, zoom, maxPx = 150) {
   const mpp = metersPerPixelAt(lat, zoom);
   const candidates = [
-    { meters: 400, label: '¼ mi · 400 m' },
-    { meters: 200, label: '200 m · 656 ft' },
-    { meters: 100, label: '100 m · 328 ft' },
-    { meters: 500, label: '500 m' }
+    { meters: 1609.344 / 4, label: '¼ mi' },
+    { meters: 152.4, label: '500 ft' },
+    { meters: 60.96, label: '200 ft' },
+    { meters: 1609.344 / 2, label: '½ mi' }
   ];
   for (const c of candidates) {
     const px = c.meters / mpp;
@@ -489,8 +494,8 @@ export function computeScaleBar(lat, zoom, maxPx = 150) {
       return { px: Math.round(px), label: c.label, meters: c.meters };
     }
   }
-  const meters = 400;
-  return { px: Math.max(48, Math.min(maxPx, Math.round(meters / mpp))), label: '¼ mi · 400 m', meters };
+  const meters = 1609.344 / 4;
+  return { px: Math.max(48, Math.min(maxPx, Math.round(meters / mpp))), label: '¼ mi', meters };
 }
 
 function defaultLoadTileImage(url, timeoutMs = 3000) {
@@ -674,7 +679,7 @@ function drawContextMapOverlays(ctx, { width, height, safeLat, zoom, radiusM, la
   ctx.restore();
 
   // Radius badge on bottom edge of ring
-  const ringText = radiusM === 400 ? '¼ mi (400 m)' : `${radiusM} m radius`;
+  const ringText = `${formatDistance(radiusM)} radius`;
   ctx.save();
   ctx.font = '600 11px "Public Sans", -apple-system, sans-serif';
   const ringTw = ctx.measureText(ringText).width;
@@ -893,7 +898,7 @@ export function renderFallback3dPlaceholder({ label = 'St. Louis', coordsText = 
   ctx.fillStyle = BRAND.ink;
   ctx.font = '700 18px "Public Sans", -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('1 km 3D Neighborhood Model', cx, cy + 96);
+  ctx.fillText(`${formatDistance(1000, { approx: false })} 3D Neighborhood Model`, cx, cy + 96);
 
   ctx.fillStyle = BRAND.muted;
   ctx.font = '500 13px "Public Sans", -apple-system, sans-serif';

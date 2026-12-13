@@ -308,6 +308,7 @@ import {
   callTypePlain,
   floodPlain,
   floodReadingFor,
+  formatDistance,
   holcPlain,
   humanCase,
   leadPlain,
@@ -334,19 +335,6 @@ import StacLink from './StacLink.vue';
 // line on the income scale, not a true population-weighted city median.
 const ST_LOUIS_MEDIAN_INCOME = 50703;
 const INCOME_SCALE_MAX = 150000;
-
-// Distances read in metres up to a quarter mile and in miles beyond it: "1,676 m
-// away" is not how anyone describes a park on the other side of town.
-function formatDistance(metres) {
-  const m = Number(metres);
-  if (!Number.isFinite(m) || m < 0) {
-    return '';
-  }
-  if (m < 1000) {
-    return `${Math.round(m / 10) * 10} m`;
-  }
-  return `${(m / 1609.344).toFixed(1)} mi`;
-}
 
 function formatPrice(amount) {
   const n = Number(amount);

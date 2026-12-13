@@ -12,7 +12,7 @@ import { compressors } from 'hyparquet-compressors';
 import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
 import { getCachedCatalogGroups } from './saCatalogIndex';
-import { callTypePlain, humanCase } from './saPlainLanguage';
+import { callTypePlain, formatDistance, humanCase } from './saPlainLanguage';
 import { isInStLouisCity, projectPoint } from './saProjections';
 
 export const NB_BASE = 'https://data.source.coop/tge-labs/st-louis-open-data-mirror';
@@ -1747,10 +1747,12 @@ export function describeNeighborhoodEntity(scene, id) {
 export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, coverage = 'cosa', suburbanCity = null } = {}) {
   if (!scene) return '';
   const total = scene.stats.buildings;
-  const spanKm = ((scene.halfM * 2) / 1000).toFixed(1).replace(/\.0$/, '');
+  // Exact, not "~": this is the scene's own known half-extent, not a GPS
+  // estimate, so it does not take the formatter's default approximation tilde.
+  const spanLabel = formatDistance(scene.halfM * 2, { approx: false });
 
   if (total === 0) {
-    return 'No mapped structures within 600 m';
+    return `No mapped structures within ${formatDistance(600)}`;
   }
 
   if (lens === 'flood') {
@@ -1784,7 +1786,7 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
       parts.push(`Mostly ${ERA_NAMES[domEra]} construction (${domN.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} buildings)`);
     }
     else {
-      parts.push(`${total.toLocaleString('en-US')} buildings in this ${spanKm} km, construction year unrecorded`);
+      parts.push(`${total.toLocaleString('en-US')} buildings in this ${spanLabel} view, construction year unrecorded`);
     }
     if (vacantB > 0) {
       parts.push(`${vacantB.toLocaleString('en-US')} flagged vacant`);
@@ -1849,7 +1851,7 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
     : /^(?:garage|garages|shed|carport|outbuilding)/i.test(dom) ? 'Mostly garages and outbuildings'
     : `Mostly ${dom.toLowerCase()}`;
 
-  return `${domLabel} · ${total.toLocaleString('en-US')} buildings in this ${spanKm} km · tallest ${maxFt.toLocaleString('en-US')} ft`;
+  return `${domLabel} · ${total.toLocaleString('en-US')} buildings in this ${spanLabel} view · tallest ${maxFt.toLocaleString('en-US')} ft`;
 }
 
 // ---------------------------------------------------------------- Live Orchestrator

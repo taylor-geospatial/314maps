@@ -96,6 +96,7 @@ import {
   sceneForLens,
   summarizeScene
 } from '../utils/saNeighborhood3d';
+import { formatDistance } from '../utils/saPlainLanguage';
 import { isInStLouisCity } from '../utils/saProjections';
 import {
   GROUND_COLORS,
@@ -423,7 +424,7 @@ export default defineComponent({
         activityColumns: []
       });
       this._renderer.setShowPins(true);
-      this._renderer.setBadge('Downtown St. Louis · 1.2 km preview');
+      this._renderer.setBadge(`Downtown St. Louis · ${formatDistance(1200)} preview`);
       this._renderer.setAriaLabel(
         'Interactive isometric pixel-art diorama of Downtown St. Louis'
       );
@@ -623,15 +624,15 @@ export default defineComponent({
 
     refreshBadgeAndAria() {
       if (!this._renderer || !this._liveScene) return;
-      const spanKm = ((this._liveScene.halfM * 2) / 1000).toFixed(1).replace(/\.0$/, '');
+      const spanLabel = formatDistance(this._liveScene.halfM * 2, { approx: false });
       const place = this.label || 'Selected area';
-      this._renderer.setBadge(`${spanKm} km · ${this._liveScene.stats.buildings.toLocaleString('en-US')} buildings`);
+      this._renderer.setBadge(`${spanLabel} · ${this._liveScene.stats.buildings.toLocaleString('en-US')} buildings`);
       const summary = summarizeScene(this._liveScene, this.activeLens, {
         radiusM: this.radiusM,
         coverage: this.coverage,
         suburbanCity: this.suburbanCity
       });
-      this._renderer.setAriaLabel(`3D model of ${spanKm} km around ${place}: ${summary}`);
+      this._renderer.setAriaLabel(`3D model of ${spanLabel} around ${place}: ${summary}`);
     },
 
     refreshTakeaway() {

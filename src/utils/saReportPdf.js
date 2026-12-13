@@ -2,7 +2,7 @@
 // Imported ONLY when the user clicks "Download PDF (.pdf)" so jspdf stays out of main bundle.
 
 import { jsPDF } from 'jspdf';
-import { humanCase } from './saPlainLanguage';
+import { formatDistance, humanCase } from './saPlainLanguage';
 import {
   BRAND,
   SEX_OFFENDER_REGISTRY_URL,
@@ -460,7 +460,12 @@ function renderPage1(doc, model, visuals) {
   else {
     // Left: 3D Neighborhood
     drawCard(doc, MX, visY, visW, visH);
-    drawSectionKicker(doc, nb?.lens === 'flood' ? '3D Flood Lens Model' : 'Live 1 km 3D Neighborhood', MX + 10, visY + 15);
+    drawSectionKicker(
+      doc,
+      nb?.lens === 'flood' ? '3D Flood Lens Model' : `Live ${formatDistance(1000, { approx: false })} 3D Neighborhood`,
+      MX + 10,
+      visY + 15
+    );
     if (nb?.dataUrl) {
       const r3d = fitRect(nb.width, nb.height, MX + 8, visY + 21, visW - 16, 156);
       doc.addImage(nb.dataUrl, 'PNG', r3d.x, r3d.y, r3d.w, r3d.h);
@@ -469,7 +474,11 @@ function renderPage1(doc, model, visuals) {
     doc.setFontSize(7.1);
     setText(doc, BRAND.muted);
     doc.text(
-      safe(nb?.summary || '1 km isometric building footprint model with 1/4-mile walk ring', 84),
+      safe(
+        nb?.summary
+          || `${formatDistance(1000, { approx: false })} isometric building footprint model with 1/4-mile walk ring`,
+        84
+      ),
       MX + 10,
       visY + visH - 9
     );
@@ -488,7 +497,7 @@ function renderPage1(doc, model, visuals) {
   doc.setFontSize(7.4);
   setText(doc, BRAND.muted);
   doc.text(
-    safe(`Dashed terracotta ring = 1/4 mi (400 m) · ${mp?.usedFallback ? 'Survey grid' : 'Esri Light Gray'}`),
+    safe(`Dashed terracotta ring = 1/4 mi · ${mp?.usedFallback ? 'Survey grid' : 'Esri Light Gray'}`),
     mapX + 10,
     visY + visH - 9
   );
@@ -1209,7 +1218,7 @@ function renderPage2(doc, model) {
   doc.setFontSize(7.4);
   setText(doc, BRAND.muted);
   doc.text(
-    safe(`Queried client-side from open GeoParquet & PMTiles at ${model.coordsText}. Nearby counts cover 150 m; template layers use 1/4 to 1/2 mile.`),
+    safe(`Queried client-side from open GeoParquet & PMTiles at ${model.coordsText}. Nearby counts cover ${formatDistance(150)}; template layers use 1/4 to 1/2 mile.`),
     MX + 14,
     srcY + 86
   );

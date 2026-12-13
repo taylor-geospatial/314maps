@@ -2,7 +2,7 @@
 // Imported ONLY when the user clicks "Download PowerPoint (.pptx)" so pptxgenjs stays out of main bundle.
 
 import PptxGenJS from 'pptxgenjs';
-import { humanCase } from './saPlainLanguage';
+import { formatDistance, humanCase } from './saPlainLanguage';
 import {
   BRAND,
   SEX_OFFENDER_REGISTRY_URL,
@@ -777,7 +777,7 @@ function buildSlide1Cover(pptx, model, visuals) {
 
   const caption = nb?.summary
     ? trunc(nb.summary, 115)
-    : `1 km isometric model around ${trunc(model.placeLabel, 40)} with ¼-mile (400 m) walk ring.`;
+    : `${formatDistance(1000, { approx: false })} isometric model around ${trunc(model.placeLabel, 40)} with 1/4-mile walk ring.`;
   slide.addText(caption, {
     x: rightX + 0.22,
     y: 5.74,
@@ -843,7 +843,7 @@ function addContextMapPanel(slide, pptx, model, visuals, x, y, w, h) {
       h: box.h
     });
   }
-  slide.addText(`Centered on ${trunc(model.placeLabel, 42)} (${model.coordsText}) · Dashed ring = ¼ mi (400 m)`, {
+  slide.addText(`Centered on ${trunc(model.placeLabel, 42)} (${model.coordsText}) · Dashed ring = 1/4 mi`, {
     x: x + pad,
     y: y + h - 0.36,
     w: w - pad * 2,
@@ -1574,8 +1574,8 @@ function buildSlide3Detail(pptx, model) {
     }
 
     addHorizontalBarBlock(slide, pptx, {
-      title: 'Crime Incidents (150 m)',
-      windowLabel: model.activity.police?.windowLabel || 'SLMPD NIBRS · 150 m radius',
+      title: `Crime Incidents (${formatDistance(150)})`,
+      windowLabel: model.activity.police?.windowLabel || `SLMPD NIBRS · ${formatDistance(150)} radius`,
       total: model.activity.police?.total || 0,
       items: model.activity.police?.items || [],
       other: model.activity.police?.other || 0,
@@ -1586,7 +1586,7 @@ function buildSlide3Detail(pptx, model) {
       accentColor: BRAND.clay,
       emptyNote: model.activity.isSuburban
         ? `SLMPD records stop at the city line (${model.activity.suburbanCity}).`
-        : 'No SLMPD incidents recorded within 150 m.'
+        : `No SLMPD incidents recorded within ${formatDistance(150)}.`
     });
 
     const off = ex.crimeOffenses;

@@ -420,7 +420,7 @@ describe('saReportExport & saReportEnrich helpers', () => {
       }
     });
     expect(model.risks.lead.level).toBe(0);
-    expect(model.risks.lead.short).toBe('2.6% unknown or lead within 400 m');
+    expect(model.risks.lead.short).toBe('2.6% unknown or lead within ~1/4 mi');
     expect(model.risks.market.word).toBe('Strong market');
     expect(model.riskMeters.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc', 'market', 'flood']);
   });
@@ -460,7 +460,8 @@ describe('saReportExport & saReportEnrich helpers', () => {
 
     const scale = computeScaleBar(38.627, 15);
     expect(scale.px).toBeGreaterThanOrEqual(48);
-    expect(scale.label).toContain('400 m');
+    expect(scale.label).toContain('mi');
+    expect(scale.label).not.toMatch(/\d\s*m\b/);
 
     expect(haversineMiles(38.627, -90.1994, 38.627, -90.1994)).toBe(0);
     expect(bboxDistanceMiles4326({ xmin: -90.3, xmax: -90.1, ymin: 38.5, ymax: 38.7 }, -90.1994, 38.627)).toBe(0);

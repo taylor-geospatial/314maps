@@ -295,7 +295,11 @@ export function createVoxelScene(container, initialScene, options = {}) {
   stage.appendChild(tooltip);
 
   const hasInitialLandmarks = Boolean(scene.landmarks && scene.landmarks.length > 0);
-  const initialBadge = options.badgeText ?? (hasInitialLandmarks ? 'Downtown St. Louis · 1.5 km real data' : '1 km real data');
+  // Imperial, matching saPlainLanguage.js's formatDistance -- hand-converted
+  // rather than imported, because this renderer is intentionally zero-dependency
+  // (it is on the home page's critical render path) and these two spans (1.5 km,
+  // 1 km) are fixed scene constants, not values computed from live data.
+  const initialBadge = options.badgeText ?? (hasInitialLandmarks ? 'Downtown St. Louis · 0.9 mi real data' : '5/8 mi real data');
   const showPinsBtn = options.showPinsButton ?? hasInitialLandmarks;
 
   const controls = document.createElement('div');

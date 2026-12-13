@@ -20,7 +20,7 @@ const repoRoot = join(here, '..', '..');
 const meters = coverage =>
   buildRiskMeterRows({
     lead: { level: 0, word: 'Mostly resolved' },
-    vacancy: { level: 0, word: 'None within 150 m' },
+    vacancy: { level: 0, word: 'None within ~500 ft' },
     holc: { level: 2, word: 'Hazardous' },
     market: { level: 0, word: 'Strong market' },
     flood: { level: 2, word: 'High' },
@@ -235,9 +235,9 @@ describe('flood reading', () => {
       floodNearby: { within: true, inside: false, distM: 179, radiusM: 250 }
     });
     expect(r.word).toBe('Outside the mapped zone');
-    expect(r.code).toBe('nearest 179 m away');
+    expect(r.code).toBe('nearest ~575 ft away');
     expect(r.level).toBe(0);
-    expect(r.meaning).toContain('179 m away');
+    expect(r.meaning).toContain('575 ft away');
   });
 
   it('still says "Not mapped" where nothing is near', () => {
