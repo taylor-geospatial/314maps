@@ -235,6 +235,10 @@ export default {
   gisHubUrl: 'https://www.stlouis-mo.gov/data/',
   builderName: 'Taylor Geospatial Engine',
   builderUrl: 'https://taylorgeospatial.org',
+  // The GitHub org, for the About popover (SaAboutPanel.vue) -- not yet
+  // linked anywhere else in the app; README.md links the specific repos.
+  githubOrgUrl: 'https://github.com/taylor-geospatial',
+  githubRepoUrl: 'https://github.com/taylor-geospatial/314maps',
 
   // Footer link columns rendered by SaFooter (mounted in widgets.config.js).
   footer: {

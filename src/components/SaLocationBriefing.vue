@@ -9,6 +9,14 @@
              (The static /places/ pages already use the place name -- see
              generate-seo.mjs -- and question pages keep H1 = the finding.) -->
         <h1 id="sa-snap-title" class="sa-snap-place">{{ location.label }}</h1>
+        <!-- A block-interpolated hit (the typed house number fell inside a
+             scanned street segment, not an exact parcel match) must never
+             read with the same confidence as an exact address. This is
+             independent of placeSubtitle below, which deliberately suppresses
+             itself for every address kind -- that suppression is wrong for
+             exactly this one case, where the subtitle is the only place this
+             fact is stated. -->
+        <p v-if="approximateNote" class="sa-snap-approx">{{ approximateNote }}</p>
         <!-- A landmark or neighborhood briefing's title is a name, not a
              location: "Gateway Arch" alone never says where it is. The
              gazetteer/places row already carries the resolved descriptor. -->
@@ -51,15 +59,17 @@
           <button
             type="button"
             class="sa-snap-btn sa-snap-export"
-            :class="{ 'is-open': exportMenuOpen, 'is-busy': Boolean(exportingFormat) }"
+            :class="{ 'is-open': exportMenuOpen, 'is-busy': Boolean(exportingFormat) || !exportReady }"
             :aria-expanded="exportMenuOpen ? 'true' : 'false'"
             aria-haspopup="dialog"
-            :disabled="Boolean(exportingFormat)"
+            :disabled="Boolean(exportingFormat) || !exportReady"
+            :title="!exportReady ? 'Preparing data…' : ''"
+            :aria-label="!exportReady ? 'Preparing data, export not ready yet' : 'Export'"
             @click="toggleExportMenu"
           >
-            <span v-if="exportingFormat" class="sa-export-spinner" aria-hidden="true" />
+            <span v-if="exportingFormat || !exportReady" class="sa-export-spinner" aria-hidden="true" />
             <BIconDownload v-else class="sa-snap-btn-icon" aria-hidden="true" />
-            <span>{{ exportingFormat ? 'Exporting…' : 'Export' }}</span>
+            <span>{{ exportingFormat ? 'Exporting…' : (!exportReady ? 'Preparing data…' : 'Export') }}</span>
             <BIconChevronDown class="sa-export-caret" :class="{ 'is-open': exportMenuOpen }" aria-hidden="true" />
           </button>
 
@@ -269,6 +279,12 @@
           @highlight="onBarHover"
           @pin-highlight="onBarPin"
         />
+        <!-- The fetch itself failed post-settle (net::ERR_ABORTED, after the
+             one retry saNeighborhood3d.js attempts) -- distinct from a
+             confirmed-quiet corridor, which simply has no card to show. -->
+        <p v-else-if="policeUnavailable" class="sa-activity-unavailable" role="status">
+          {{ $t('sa.home.location.activityUnavailable', { title: 'Crime incidents' }) }}
+        </p>
         <SaCategoryBars
           v-if="calls311Bars"
           title="311 requests"
@@ -284,6 +300,9 @@
           @highlight="onBarHover"
           @pin-highlight="onBarPin"
         />
+        <p v-else-if="calls311Unavailable" class="sa-activity-unavailable" role="status">
+          {{ $t('sa.home.location.activityUnavailable', { title: '311 requests' }) }}
+        </p>
       </div>
     </div>
 
@@ -304,10 +323,12 @@ import BIconLink45deg from '~icons/bi/link-45deg';
 import homeConfig from '../../config/home.config.js';
 import { buildBytesByKey } from '../utils/saNeighborhood3d';
 import {
+  approximateLocationNote,
   buildTakeaway,
   callTypePlain,
   floodPlain,
   floodReadingFor,
+  formatDistance,
   holcPlain,
   humanCase,
   leadPlain,
@@ -334,19 +355,6 @@ import StacLink from './StacLink.vue';
 // line on the income scale, not a true population-weighted city median.
 const ST_LOUIS_MEDIAN_INCOME = 50703;
 const INCOME_SCALE_MAX = 150000;
-
-// Distances read in metres up to a quarter mile and in miles beyond it: "1,676 m
-// away" is not how anyone describes a park on the other side of town.
-function formatDistance(metres) {
-  const m = Number(metres);
-  if (!Number.isFinite(m) || m < 0) {
-    return '';
-  }
-  if (m < 1000) {
-    return `${Math.round(m / 10) * 10} m`;
-  }
-  return `${(m / 1609.344).toFixed(1)} mi`;
-}
 
 function formatPrice(amount) {
   const n = Number(amount);
@@ -464,6 +472,9 @@ export default defineComponent({
     effectiveHighlight() {
       return this.hoverHighlight || this.pinnedHighlight || null;
     },
+    approximateNote() {
+      return approximateLocationNote(this.location);
+    },
     placeSubtitle() {
       const subtitle = String(this.location?.subtitle || '').trim();
       if (!subtitle) {
@@ -567,7 +578,7 @@ export default defineComponent({
       if (!n?.within || n.inside || !Number.isFinite(n.distM)) {
         return '';
       }
-      return `Nearest mapped floodplain ${n.distM} m away`;
+      return `Nearest mapped floodplain ${formatDistance(n.distM)} away`;
     },
     leadInfo() {
       return leadPlain(this.briefing?.leadService || null);
@@ -577,11 +588,16 @@ export default defineComponent({
       if (!l?.total) {
         return '';
       }
-      return `${l.total} surveyed service ${l.total === 1 ? 'address' : 'addresses'} within ${l.radiusM} m`;
+      return `${l.total} surveyed service ${l.total === 1 ? 'address' : 'addresses'} within ${formatDistance(l.radiusM)}`;
     },
     marketInfo() {
       const m = this.briefing?.marketValue;
-      return m?.cluster ? marketPlain(m.cluster) : null;
+      // Always calls marketPlain (passing null, not skipping the call) so a
+      // failed in-city fetch reads as "Couldn't load this just now" instead
+      // of the whole Market strength row silently disappearing from the
+      // meters list -- the export-side twin of this exact bug lives in
+      // saReportExport.js's `market` computation.
+      return marketPlain(m ? m.cluster : null);
     },
     marketNote() {
       const m = this.briefing?.marketValue;
@@ -1087,11 +1103,32 @@ export default defineComponent({
     hasAnyActivity() {
       return Boolean(this.policeBars || this.calls311Bars);
     },
+    // `loading` only ever goes false once lookupLocation's whole stage-2 wave
+    // has settled (success or per-section failure -- see saDuckdb.js's
+    // Promise.allSettled), so a raw briefing field that is still null at that
+    // point was attempted and failed, never merely "not fetched yet". That is
+    // the one signal that distinguishes "couldn't load this" from "checked,
+    // nothing here" (briefing.recentCrime / nearby311 are confident objects,
+    // even a `{ total: 0 }` one, the moment the query itself succeeds).
+    policeUnavailable() {
+      return !this.loading && !this.isSuburbanCoverage && Boolean(this.briefing) && !this.briefing.recentCrime;
+    },
+    calls311Unavailable() {
+      return !this.loading && !this.isSuburbanCoverage && Boolean(this.briefing) && !this.briefing.nearby311;
+    },
     showActivitySkeleton() {
       return this.loading && !this.hasAnyActivity && !this.isSuburbanCoverage;
     },
     showActivityBand() {
-      return this.showActivitySkeleton || this.hasAnyActivity || this.isSuburbanCoverage;
+      return this.showActivitySkeleton || this.hasAnyActivity || this.isSuburbanCoverage
+        || this.policeUnavailable || this.calls311Unavailable;
+    },
+    // Export readiness: gate the button on the same settle signal, so a click
+    // fired before the Activity fetches land can never snapshot a still-null
+    // section as a confident zero. `exportingFormat` (actively building a
+    // file) disables the button too, independently of this.
+    exportReady() {
+      return !this.loading;
     }
   },
   watch: {
@@ -1195,6 +1232,12 @@ export default defineComponent({
       }
     },
     toggleExportMenu() {
+      // Belt-and-suspenders: the button is already disabled+spinner while
+      // !exportReady, but a click that lands mid-toggle (or a synthetic
+      // click from a test) must not open the menu on an unsettled briefing.
+      if (!this.exportReady) {
+        return;
+      }
       if (this.exportMenuOpen) {
         this.closeExportMenu();
       }
@@ -1242,7 +1285,7 @@ export default defineComponent({
       }
     },
     async runExport(format) {
-      if (this.exportingFormat) {
+      if (this.exportingFormat || !this.exportReady) {
         return;
       }
       this.exportingFormat = format;
@@ -1316,6 +1359,17 @@ export default defineComponent({
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;
+}
+
+// A block-interpolated address, not an exact parcel match -- muted like the
+// subtitle below it, but italic so it reads as a caveat rather than as more
+// descriptive text about the place.
+.sa-snap-approx {
+  margin: 0.25rem 0 0;
+  color: $sa-muted;
+  font-size: 0.86rem;
+  font-style: italic;
+  line-height: 1.4;
 }
 
 .sa-snap-subtitle {
@@ -1785,6 +1839,17 @@ export default defineComponent({
   margin: 0 0 0.6rem;
   color: $sa-muted;
   font-size: 0.85rem;
+}
+
+// A failed fetch, not a quiet corridor: deliberately plainer than the live
+// chart it replaces, but still a sentence, not a blank space where a card
+// used to be.
+.sa-activity-unavailable {
+  margin: 0;
+  padding: 0.75rem 0;
+  color: $sa-muted;
+  font-size: 0.85rem;
+  font-style: italic;
 }
 
 .sa-activity-grid {

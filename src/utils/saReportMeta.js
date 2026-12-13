@@ -164,6 +164,13 @@ const SCHOOL_BAND_TOOLTIP = 'Nearest school whose grade span overlaps this band 
  * used to risk.
  */
 export function buildSchoolRows(schoolsByLevel) {
+  // `schoolsByLevel` is null either because the area-schools fetch for this
+  // point never came back, or because the collection isn't in this index at
+  // all -- both read as "couldn't load/find this", never as debug output
+  // naming the collection by its internal id. A present-but-band-missing
+  // result (the fetch ran, this particular band just had no overlapping
+  // school) is a different, real finding and gets its own copy.
+  const unavailable = !schoolsByLevel;
   const by = schoolsByLevel || {};
   return SCHOOL_BAND_ORDER.map(band => {
     const key = `school-${band}`;
@@ -173,7 +180,7 @@ export function buildSchoolRows(schoolsByLevel) {
       return {
         key,
         label,
-        value: 'Not found in the area-schools collection',
+        value: unavailable ? "Couldn't load this just now" : 'No school found nearby in the NCES directory',
         detail: '',
         muted: true,
         tooltip: SCHOOL_BAND_TOOLTIP

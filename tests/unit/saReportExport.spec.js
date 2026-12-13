@@ -97,6 +97,14 @@ const SAMPLE_BRIEFING = {
       { label: 'Simple Assault', n: 16 }
     ],
     other: 50
+  },
+  permits: {
+    count: 14,
+    radiusM: 150,
+    fromYear: 2024,
+    toYear: 2025,
+    recentKind: 'electrical',
+    recentYear: 2025
   }
 };
 
@@ -395,15 +403,25 @@ describe('saReportExport & saReportEnrich helpers', () => {
     // on `level` alone.
     expect(rows[0].value).toBe(rows[1].value);
 
-    // Missing/empty data (layer not yet loaded, or a fetch failure) still
-    // returns exactly three rows, now muted with a stated reason rather than
-    // silently vanishing -- there is no longer a jurisdiction this
-    // collection doesn't cover, so "not found" means the lookup hasn't
-    // resolved, not a coverage gap.
+    // A null schoolsByLevel (the fetch never came back, or the collection
+    // isn't in this index) still returns exactly three rows, muted with
+    // copy that says the lookup failed -- never the raw collection id, and
+    // never conflated with "checked and genuinely found nothing".
     const empty = buildSchoolRows(null);
     expect(empty).toHaveLength(3);
     expect(empty.every(r => r.muted)).toBe(true);
-    expect(empty[0].value).toMatch(/not found/i);
+    expect(empty[0].value).toBe("Couldn't load this just now");
+
+    // The fetch succeeded (a real object came back) but this one band had no
+    // overlapping candidate -- a genuine finding, worded differently from the
+    // unavailable case above, and never the old debug-sounding collection name.
+    const noMiddleMatch = buildSchoolRows({
+      elementary: { name: 'LIFT FOR LIFE ACADEMY', type: 'public', level: 'combined', miles: 0.37 },
+      high: { name: 'Vashon High School', type: 'public', level: 'high', miles: 1.12 }
+    });
+    expect(noMiddleMatch[1].muted).toBe(true);
+    expect(noMiddleMatch[1].value).toBe('No school found nearby in the NCES directory');
+    expect(noMiddleMatch[1].value).not.toMatch(/area-schools collection/i);
   });
 
   it('builds the lead and market meters from a live briefing shape', () => {
@@ -420,7 +438,7 @@ describe('saReportExport & saReportEnrich helpers', () => {
       }
     });
     expect(model.risks.lead.level).toBe(0);
-    expect(model.risks.lead.short).toBe('2.6% unknown or lead within 400 m');
+    expect(model.risks.lead.short).toBe('2.6% unknown or lead within ~1/4 mi');
     expect(model.risks.market.word).toBe('Strong market');
     expect(model.riskMeters.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc', 'market', 'flood']);
   });
@@ -460,7 +478,8 @@ describe('saReportExport & saReportEnrich helpers', () => {
 
     const scale = computeScaleBar(38.627, 15);
     expect(scale.px).toBeGreaterThanOrEqual(48);
-    expect(scale.label).toContain('400 m');
+    expect(scale.label).toContain('mi');
+    expect(scale.label).not.toMatch(/\d\s*m\b/);
 
     expect(haversineMiles(38.627, -90.1994, 38.627, -90.1994)).toBe(0);
     expect(bboxDistanceMiles4326({ xmin: -90.3, xmax: -90.1, ymin: 38.5, ymax: 38.7 }, -90.1994, 38.627)).toBe(0);
@@ -517,21 +536,50 @@ describe('saReportExport & saReportEnrich helpers', () => {
     expect(model.risks.holc.grade).toBe('D');
     // The fixture briefing carries no floodNearby signal, so the exported meter set
     // is the unconditional rows only -- flood does not ride along on floodZone alone.
-    expect(model.riskMeters.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc']);
+    // It also carries no marketValue at all (the MVA fetch never landed in this
+    // fixture); the row now shows up labeled unavailable rather than silently
+    // vanishing -- that silent drop was itself a silent-zero-shaped bug.
+    expect(model.riskMeters.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc', 'market']);
+    expect(model.riskMeters.find(r => r.key === 'market').info.word).toBe("Couldn't load this just now");
     expect(model.zoning.code).toBe('I');
     expect(model.zoning.name).toBe('Central business');
     // The Port Authority overlay is suppressed as a chip; TIF and CID are not.
     expect(model.zoning.overlays.some(o => o.code === 'PA')).toBe(true);
     expect(model.zoning.overlays.some(o => o.code === 'TIF')).toBe(true);
-    // The activity band carries 311 requests and crime incidents; permits have no geometry.
+    // The activity band carries 311 requests, crime incidents, and permits
+    // (via the trade collections' -joined parquet siblings). None of the
+    // three is unavailable here -- the briefing fetched all of them.
     expect(model.activity.calls311.total).toBe(71);
+    expect(model.activity.calls311.unavailable).toBe(false);
     expect(model.activity.police.total).toBe(86);
+    expect(model.activity.police.unavailable).toBe(false);
+    expect(model.activity.permits.total).toBe(14);
+    expect(model.activity.permits.unavailable).toBe(false);
+    expect(model.activity.permits.totalDetail).toBe('most recent: electrical 2025');
     const expectedSite = `${String(homeConfig.siteUrl).replace(/\/+$/, '')}/`;
     expect(model.shareUrl).toContain(`${expectedSite}#/?at=38.6270,-90.1994`);
     expect(model.shareUrl).not.toContain('github.com');
     expect(BRAND.footer).toContain('314maps');
     expect(BRAND.footer).toContain('Taylor Geospatial');
     expect(BRAND.footer).not.toContain('github.com');
+  });
+
+  it('marks a failed Activity fetch as unavailable, never a false zero', () => {
+    // This is the exact shape lookupCityInsights/lookupLocation leave behind
+    // when a section's fetch rejects post-retry inside the city: the key is
+    // present and null, not merely absent. A PDF built from this must say
+    // "Data unavailable at export time", not print 0.
+    const model = buildReportModel({
+      location: { label: '4100 Delmar', subtitle: 'St. Louis, MO 63108', lat: 38.6361, lon: -90.2412 },
+      briefing: { ...SAMPLE_BRIEFING, nearby311: null, recentCrime: null, permits: null },
+      templateId: 'overview'
+    });
+    expect(model.activity.calls311.unavailable).toBe(true);
+    expect(model.activity.calls311.total).toBe(0);
+    expect(model.activity.police.unavailable).toBe(true);
+    expect(model.activity.permits.unavailable).toBe(true);
+    // A failed fetch must not read the same as a confirmed-quiet corridor.
+    expect(model.activity.hasAny).toBe(false);
   });
 
   it('handles coverage outside the city limits cleanly', () => {
@@ -544,6 +592,36 @@ describe('saReportExport & saReportEnrich helpers', () => {
     expect(subModel.activity.suburbanCity).toBe('CLAYTON');
     expect(subModel.activity.hasAny).toBe(false);
     expect(subModel.civicDirectory[0].value).toBe('Clayton');
+  });
+
+  it('carries the approximate/interpolated-address qualifier into the shared PDF+PPTX header subtitle', () => {
+    const approxModel = buildReportModel({
+      location: {
+        label: '1520 Market St',
+        kind: 'address',
+        approximate: true,
+        rangeLow: 1500,
+        rangeHigh: 1598,
+        lat: 38.6273,
+        lon: -90.1979
+      },
+      briefing: { stage: 1, coverage: 'city', neighborhoods: [{ name: 'DOWNTOWN', type: 'Neighborhood' }] },
+      templateId: 'overview'
+    });
+    expect(approxModel.approximateNote).toBe('Approximate — within the 1500-1598 block');
+    // metaSubtitle is the one field both saReportPdf.js and saReportPptx.js
+    // read for the header's second line -- the qualifier must ride along
+    // even when a real neighborhood name is also present.
+    expect(approxModel.metaSubtitle).toContain('Downtown');
+    expect(approxModel.metaSubtitle).toContain('Approximate — within the 1500-1598 block');
+
+    const exactModel = buildReportModel({
+      location: { label: '1520 Market St', kind: 'address', lat: 38.6273, lon: -90.1979 },
+      briefing: { stage: 1, coverage: 'city', neighborhoods: [{ name: 'DOWNTOWN', type: 'Neighborhood' }] },
+      templateId: 'overview'
+    });
+    expect(exactModel.approximateNote).toBe('');
+    expect(exactModel.metaSubtitle).not.toContain('Approximate');
   });
 
   it('generates valid 4-slide OOXML .pptx blobs with 2 embedded PNGs across all 5 templates', async () => {

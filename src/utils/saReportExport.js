@@ -3,10 +3,12 @@
 
 import homeConfig from '../../config/home.config.js';
 import {
+  approximateLocationNote,
   buildTakeaway,
   callTypePlain,
   floodPlain,
   floodReadingFor,
+  formatDistance,
   holcPlain,
   humanCase,
   leadPlain,
@@ -207,10 +209,22 @@ function formatCoords(lat, lon) {
   return `${lat.toFixed(4)}° N, ${Math.abs(lon).toFixed(4)}° W`;
 }
 
+// `raw === null` and `raw.total === 0` must never render the same way: null
+// means the fetch for this section never landed (failed, aborted, or the
+// network blip net::ERR_ABORTED that motivated this guard), while total: 0
+// means the query ran and genuinely found nothing. Collapsing them was the
+// export silent-zeros bug -- a real PDF for a busy corridor printed
+// 311/permits/police = 0 because the Activity panel's fetch had been
+// aborted, not because the corridor was quiet. Every caller of this (and of
+// formatPermitsBlock below) must check `.unavailable` before trusting
+// `.total`, and every renderer must print "Data unavailable at export time"
+// rather than a bar chart reading zero.
 function formatActivityBlock(raw, fallbackWindow, includeValuation = false) {
-  if (!raw || !raw.total) return null;
+  if (!raw) {
+    return { unavailable: true, total: 0, windowLabel: fallbackWindow, valuationLabel: '', items: [], other: 0 };
+  }
   const windowLabel = raw.windowLabel
-    || (raw.windowMonths ? `last ${raw.windowMonths} months${raw.radiusM ? ` · ${raw.radiusM} m` : ''}` : fallbackWindow);
+    || (raw.windowMonths ? `last ${raw.windowMonths} months${raw.radiusM ? ` · ${formatDistance(raw.radiusM)}` : ''}` : fallbackWindow);
   const items = (raw.items || [])
     .filter(it => it && it.n > 0)
     .slice(0, 4)
@@ -223,11 +237,33 @@ function formatActivityBlock(raw, fallbackWindow, includeValuation = false) {
     ? `${formatCurrency(Number(raw.valuation), true)} valuation`
     : '';
   return {
-    total: Number(raw.total),
+    unavailable: false,
+    total: Number(raw.total) || 0,
     windowLabel,
     valuationLabel,
     items,
     other
+  };
+}
+
+// Building permits carry a single count + "most recent" detail, never a
+// category breakdown, so they get their own (much smaller) formatter rather
+// than being forced into formatActivityBlock's items/other shape.
+function formatPermitsBlock(raw, fallbackWindow) {
+  if (!raw) {
+    return { unavailable: true, total: 0, windowLabel: fallbackWindow, totalDetail: '', items: [], other: 0 };
+  }
+  const windowLabel = raw.fromYear && raw.toYear
+    ? `${raw.fromYear}–${raw.toYear} · ${formatDistance(raw.radiusM)}`
+    : fallbackWindow;
+  const totalDetail = raw.recentKind && raw.recentYear ? `most recent: ${raw.recentKind} ${raw.recentYear}` : '';
+  return {
+    unavailable: false,
+    total: Number(raw.count) || 0,
+    windowLabel,
+    totalDetail,
+    items: [],
+    other: 0
   };
 }
 
@@ -359,9 +395,19 @@ export function buildReportModel({
     metaParts.push(`Ward ${ward.number}`);
   }
   if (b.electionPrecinct?.name) metaParts.push(`Precinct ${b.electionPrecinct.name}`);
-  const metaSubtitle = metaParts.length > 0
+  // A block-interpolated address hit must carry the same "approximate"
+  // caveat here that the live header shows (SaLocationBriefing.vue's
+  // approximateNote) -- this is the one shared place the PDF and PPTX
+  // headers both read their subtitle line from, so adding it here is
+  // enough for both renderers. `location.subtitle` for such a hit is
+  // itself the plain "within the X-Y block" note (saGazetteer.js's
+  // buildRangeNote); folding it into this qualifier instead of using it
+  // as the raw fallback subtitle below avoids stating it twice.
+  const approxNote = approximateLocationNote(location);
+  const baseSubtitle = metaParts.length > 0
     ? metaParts.join(' · ')
-    : (location?.subtitle || 'City of St. Louis, Missouri');
+    : (location?.approximate ? 'City of St. Louis, Missouri' : (location?.subtitle || 'City of St. Louis, Missouri'));
+  const metaSubtitle = approxNote ? `${baseSubtitle} · ${approxNote}` : baseSubtitle;
 
   const rawTakeaway = (b.stage || 0) >= 1 ? buildTakeaway(b, nb3dReady) : '';
   const takeaway = rawTakeaway
@@ -381,7 +427,15 @@ export function buildReportModel({
     : null);
   const holc = holcPlain(b.holcGrade || null);
   const lead = leadPlain(b.leadService || null);
-  const market = b.marketValue?.cluster ? marketPlain(b.marketValue.cluster) : null;
+  // Unlike the old `? marketPlain(...) : null`, this always calls marketPlain
+  // (passing undefined when there's no marketValue at all) so a failed
+  // in-city fetch reads as "Couldn't load this just now" rather than the
+  // whole Market strength row silently vanishing -- the same push(){if(!info)
+  // return} guard in buildRiskMeterRows (saReportMeta.js) that drops a row
+  // with no info at all was quietly eating this one. Outside the city this is
+  // harmless: buildRiskMeterRows renders the cityOnlyNote instead of `info`
+  // for a cityOnly row regardless of what marketPlain returned.
+  const market = marketPlain(b.marketValue ? b.marketValue.cluster : null);
   const floodRelevant = Boolean(b.floodNearby?.within);
 
   const parsedZoning = b.zoning?.zoning
@@ -405,8 +459,9 @@ export function buildReportModel({
         overlays: []
       };
 
-  const calls311 = formatActivityBlock(b.nearby311, 'last 12 months · 150 m', false);
-  const police = formatActivityBlock(b.recentCrime, 'last 12 months · 150 m', false);
+  const calls311 = formatActivityBlock(b.nearby311, `last 12 months · ${formatDistance(150)}`, false);
+  const police = formatActivityBlock(b.recentCrime, `last 12 months · ${formatDistance(150)}`, false);
+  const permits = formatPermitsBlock(b.permits, `last 2 years · ${formatDistance(150)}`);
   const coverage = nb3dReady?.coverage || b.coverage;
   const isSuburban = coverage === 'suburban' || coverage === 'municipal';
   const subRaw = location?.subtitle || '';
@@ -431,6 +486,7 @@ export function buildReportModel({
     generatedDate: formatDateLabel(generatedAt),
     shareUrl: canonicalUrl,
     metaSubtitle,
+    approximateNote: approxNote,
     takeaway,
     // The 3D model is built from City of St. Louis extracts, so outside the city
     // the export has no model to print -- same verdict the page uses to collapse
@@ -453,7 +509,11 @@ export function buildReportModel({
       suburbanCity,
       calls311,
       police,
-      hasAny: Boolean(calls311 || police)
+      permits,
+      // Object truthiness is no longer meaningful: formatActivityBlock /
+      // formatPermitsBlock always return an object now (unavailable or not).
+      // "Is there anything to show" means a confirmed nonzero count.
+      hasAny: calls311.total > 0 || police.total > 0 || permits.total > 0
     },
     extras: extras || {},
     sources: buildSourcesList(template.id, entries)
@@ -475,13 +535,17 @@ export function metersPerPixelAt(lat, zoom) {
   return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
 }
 
+// Imperial-primary round ticks (a cartographic scale bar reads in whatever
+// one system a resident uses on the ground, never "¼ mi · 400 m" side by
+// side) -- the underlying `meters` stay the pixel-math unit, matching the
+// radius constants everywhere else in this file.
 export function computeScaleBar(lat, zoom, maxPx = 150) {
   const mpp = metersPerPixelAt(lat, zoom);
   const candidates = [
-    { meters: 400, label: '¼ mi · 400 m' },
-    { meters: 200, label: '200 m · 656 ft' },
-    { meters: 100, label: '100 m · 328 ft' },
-    { meters: 500, label: '500 m' }
+    { meters: 1609.344 / 4, label: '¼ mi' },
+    { meters: 152.4, label: '500 ft' },
+    { meters: 60.96, label: '200 ft' },
+    { meters: 1609.344 / 2, label: '½ mi' }
   ];
   for (const c of candidates) {
     const px = c.meters / mpp;
@@ -489,8 +553,8 @@ export function computeScaleBar(lat, zoom, maxPx = 150) {
       return { px: Math.round(px), label: c.label, meters: c.meters };
     }
   }
-  const meters = 400;
-  return { px: Math.max(48, Math.min(maxPx, Math.round(meters / mpp))), label: '¼ mi · 400 m', meters };
+  const meters = 1609.344 / 4;
+  return { px: Math.max(48, Math.min(maxPx, Math.round(meters / mpp))), label: '¼ mi', meters };
 }
 
 function defaultLoadTileImage(url, timeoutMs = 3000) {
@@ -674,7 +738,7 @@ function drawContextMapOverlays(ctx, { width, height, safeLat, zoom, radiusM, la
   ctx.restore();
 
   // Radius badge on bottom edge of ring
-  const ringText = radiusM === 400 ? '¼ mi (400 m)' : `${radiusM} m radius`;
+  const ringText = `${formatDistance(radiusM)} radius`;
   ctx.save();
   ctx.font = '600 11px "Public Sans", -apple-system, sans-serif';
   const ringTw = ctx.measureText(ringText).width;
@@ -893,7 +957,7 @@ export function renderFallback3dPlaceholder({ label = 'St. Louis', coordsText = 
   ctx.fillStyle = BRAND.ink;
   ctx.font = '700 18px "Public Sans", -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('1 km 3D Neighborhood Model', cx, cy + 96);
+  ctx.fillText(`${formatDistance(1000, { approx: false })} 3D Neighborhood Model`, cx, cy + 96);
 
   ctx.fillStyle = BRAND.muted;
   ctx.font = '500 13px "Public Sans", -apple-system, sans-serif';

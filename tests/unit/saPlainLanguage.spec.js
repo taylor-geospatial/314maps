@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   RISK_COLORS,
+  approximateLocationNote,
   buildTakeaway,
   callTypePlain,
   floodPlain,
+  formatDistance,
   formatFieldValue,
   holcPlain,
   humanCase,
@@ -22,6 +24,51 @@ import {
 } from '../../src/utils/saPlainLanguage';
 
 describe('saPlainLanguage', () => {
+  describe('formatDistance', () => {
+    it('shows feet under ~1000 ft, rounded to the nearest 25', () => {
+      expect(formatDistance(150)).toBe('~500 ft');
+      expect(formatDistance(0)).toBe('0 ft');
+      expect(formatDistance(10)).toBe('~25 ft');
+    });
+
+    it('switches to miles at the ~1000 ft threshold, snapping to eighth-mile fractions', () => {
+      expect(formatDistance(400)).toBe('~1/4 mi');
+      expect(formatDistance(1000, { approx: false })).toBe('5/8 mi');
+      expect(formatDistance(1609.344)).toBe('~1 mi');
+      expect(formatDistance(1700)).toBe('~1.1 mi');
+    });
+
+    it('never emits a bare metric unit', () => {
+      for (const m of [10, 150, 250, 400, 600, 1000, 1200, 1700, 5000]) {
+        expect(formatDistance(m)).not.toMatch(/\d\s*m\b/);
+        expect(formatDistance(m)).not.toMatch(/km\b/);
+      }
+    });
+
+    it('handles invalid input gracefully', () => {
+      expect(formatDistance(null)).toBe('');
+      expect(formatDistance(-5)).toBe('');
+      expect(formatDistance(Number.NaN)).toBe('');
+    });
+  });
+
+  describe('approximateLocationNote', () => {
+    it('builds the block-range qualifier for an interpolated address hit', () => {
+      const note = approximateLocationNote({ approximate: true, rangeLow: 1500, rangeHigh: 1598 });
+      expect(note).toBe('Approximate — within the 1500-1598 block');
+    });
+
+    it('falls back to a generic note when the range is missing', () => {
+      expect(approximateLocationNote({ approximate: true })).toBe('Approximate location');
+    });
+
+    it('returns empty for an exact match or no location at all', () => {
+      expect(approximateLocationNote({ approximate: false, rangeLow: 1500, rangeHigh: 1598 })).toBe('');
+      expect(approximateLocationNote({ kind: 'address' })).toBe('');
+      expect(approximateLocationNote(null)).toBe('');
+    });
+  });
+
   describe('floodPlain', () => {
     it('classifies unshaded Zone X as minimal risk (level 0)', () => {
       const f = floodPlain('X', 'AREA OF MINIMAL FLOOD HAZARD', 'F');
@@ -114,12 +161,12 @@ describe('saPlainLanguage', () => {
       expect(vacancyPlain({ count: 0, radiusM: 150 })).toMatchObject({
         level: 0,
         // The radius reads in the value itself, so the row is self-explanatory
-        // without opening the "i" panel.
-        word: 'None within 150 m',
+        // without opening the "i" panel. Imperial: 150 m rounds to ~500 ft.
+        word: 'Checked — none within ~500 ft',
         short: ''
       });
-      expect(vacancyPlain({ count: 4, radiusM: 150 }).short).toBe('4 flagged parcels within 150 m');
-      expect(vacancyPlain({ count: 1, radiusM: 150 }).short).toBe('1 flagged parcel within 150 m');
+      expect(vacancyPlain({ count: 4, radiusM: 150 }).short).toBe('4 flagged parcels within ~500 ft');
+      expect(vacancyPlain({ count: 1, radiusM: 150 }).short).toBe('1 flagged parcel within ~500 ft');
       expect(vacancyPlain({ count: 3, radiusM: 150 }).level).toBe(1);
       expect(vacancyPlain({ count: 9, radiusM: 150 }).level).toBe(2);
 
@@ -132,7 +179,7 @@ describe('saPlainLanguage', () => {
     });
 
     it('returns a not-checked reading when the composite has not been read', () => {
-      expect(vacancyPlain(null)).toMatchObject({ level: null, word: 'Not checked', count: null });
+      expect(vacancyPlain(null)).toMatchObject({ level: null, word: "Couldn't load this just now", count: null });
     });
   });
 
@@ -256,7 +303,7 @@ describe('saPlainLanguage', () => {
         },
         { coverage: 'city', floodHighBuildings: 0 }
       );
-      expect(text).toBe('In Downtown West, zoned for dense downtown mixed use. 13 open 311 requests within 150 m.');
+      expect(text).toBe('In Downtown West, zoned for dense downtown mixed use. 13 open 311 requests within ~500 ft.');
       expect(takeaway).toBe(buildTakeaway);
     });
 
@@ -278,7 +325,7 @@ describe('saPlainLanguage', () => {
       expect(text).toContain('In the Lafayette Square historic district, zoned for two-family dwelling.');
       expect(text).toContain('inside a 1930s redlined (HOLC grade D) area');
       expect(text).toContain('19 nearby parcels are flagged for vacancy or abandonment (5 vacant buildings)');
-      expect(text).toContain('11 open 311 requests within 150 m');
+      expect(text).toContain('11 open 311 requests within ~500 ft');
     });
 
     it('adds the block floodplain clause when nearby buildings touch the 100-year floodplain', () => {
@@ -329,7 +376,7 @@ describe('saPlainLanguage', () => {
 
       const texts = takeawayLateNotes(briefing, ready).map(n => n.text);
       expect(texts[0]).toBe('19 nearby parcels are flagged for vacancy or abandonment (5 vacant buildings)');
-      expect(texts[1]).toBe('11 open 311 requests within 150 m');
+      expect(texts[1]).toBe('11 open 311 requests within ~500 ft');
       expect(texts[2]).toBe('4 buildings on this block sit in the 100-year floodplain');
 
       // Stage 1, before any of it has landed: no badges at all.
@@ -374,7 +421,7 @@ describe('saPlainLanguage', () => {
       // Soulard measured 38 service points, 1 flagged (2.6%).
       const l = leadPlain({ total: 38, flagged: 1, lead: 0, unknown: 1, radiusM: 400 });
       expect(l.level).toBe(0);
-      expect(l.short).toBe('2.6% unknown or lead within 400 m');
+      expect(l.short).toBe('2.6% unknown or lead within ~1/4 mi');
       expect(l.word).toBe('Mostly resolved');
     });
 
@@ -382,7 +429,7 @@ describe('saPlainLanguage', () => {
       // Delmar Loop measured 88 points, 69.3% flagged.
       const l = leadPlain({ total: 88, flagged: 61, lead: 18, unknown: 47, radiusM: 400 });
       expect(l.level).toBe(2);
-      expect(l.short).toBe('69.3% unknown or lead within 400 m');
+      expect(l.short).toBe('69.3% unknown or lead within ~1/4 mi');
       expect(l.meaning).toContain('confirmed lead');
     });
 
@@ -395,8 +442,19 @@ describe('saPlainLanguage', () => {
     it('does not invent a reading where the inventory has no coverage', () => {
       const l = leadPlain({ total: 0, flagged: 0, radiusM: 400 });
       expect(l.level).toBeNull();
-      expect(l.word).toBe('No service points within 400 m');
+      expect(l.word).toBe('Checked — no service points within ~1/4 mi');
       expect(l.color).toBe(RISK_COLORS.unknown);
+    });
+
+    it('distinguishes a failed fetch from a checked-and-empty reading', () => {
+      const unavailable = leadPlain(null);
+      expect(unavailable.level).toBeNull();
+      expect(unavailable.word).toBe("Couldn't load this just now");
+      expect(unavailable.total).toBeNull();
+
+      const checkedEmpty = leadPlain({ total: 0, flagged: 0, radiusM: 400 });
+      expect(checkedEmpty.word).not.toBe(unavailable.word);
+      expect(checkedEmpty.total).toBe(0);
     });
   });
 
@@ -432,6 +490,18 @@ describe('saPlainLanguage', () => {
     it('returns an unscored reading outside the city', () => {
       expect(marketPlain('').level).toBeNull();
       expect(marketPlain('').word).toBe('Not analysed');
+    });
+
+    it('distinguishes a failed fetch (null) from a checked-and-empty cluster (undefined/empty string)', () => {
+      const unavailable = marketPlain(null);
+      expect(unavailable.word).toBe("Couldn't load this just now");
+
+      // Every real caller passes exactly `null` for "never fetched"; a
+      // genuinely-evaluated point with no cluster passes undefined/'' and
+      // must read as "Not analysed", not "Couldn't load this just now".
+      expect(marketPlain(undefined).word).toBe('Not analysed');
+      expect(marketPlain('').word).toBe('Not analysed');
+      expect(marketPlain(undefined).word).not.toBe(unavailable.word);
     });
   });
 

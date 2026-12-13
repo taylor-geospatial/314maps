@@ -12,7 +12,7 @@ import { compressors } from 'hyparquet-compressors';
 import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
 import { getCachedCatalogGroups } from './saCatalogIndex';
-import { callTypePlain, humanCase } from './saPlainLanguage';
+import { callTypePlain, formatDistance, humanCase } from './saPlainLanguage';
 import { isInStLouisCity, projectPoint } from './saProjections';
 
 export const NB_BASE = 'https://data.source.coop/tge-labs/st-louis-open-data-mirror';
@@ -336,6 +336,25 @@ function makeAbortError() {
   return err;
 }
 
+// One retry for a genuine network hiccup (observed in production as a bare
+// net::ERR_ABORTED on the Activity fetches -- not our own AbortController,
+// which we check for and never retry). Both `openParquet` and
+// `createBoundedAsyncBuffer.slice` already evict their own cache entry on
+// failure (see their own `.catch`), so simply calling `attempt()` again
+// re-fetches only the range that actually failed; a successful first
+// attempt pays nothing extra.
+async function withOneRetry(attempt, signal) {
+  try {
+    return await attempt();
+  }
+  catch (err) {
+    if (signal?.aborted || err?.name === 'AbortError') {
+      throw err;
+    }
+    return await attempt();
+  }
+}
+
 function createBoundedAsyncBuffer(raw) {
   const byteLength = raw.byteLength;
   const pinned = []; // footer suffix slices kept for session
@@ -522,7 +541,7 @@ export async function readParquetTable(url, byteLength, columns, { signal = null
   if (cacheKey && fullTableCache.has(cacheKey)) {
     return fullTableCache.get(cacheKey);
   }
-  const run = (async () => {
+  const attempt = async () => {
     const pq = await openParquet(url, byteLength);
     if (signal?.aborted) {
       throw makeAbortError();
@@ -536,7 +555,8 @@ export async function readParquetTable(url, byteLength, columns, { signal = null
       utf8: false
     });
     return withBboxAlias(rows, pq.bboxColumn);
-  })();
+  };
+  const run = withOneRetry(attempt, signal);
   if (cacheKey) {
     const cached = run.catch(err => {
       fullTableCache.delete(cacheKey);
@@ -552,47 +572,50 @@ export async function queryParquetBBox(url, byteLength, box, columns, { where = 
   if (signal?.aborted) {
     throw makeAbortError();
   }
-  const pq = await openParquet(url, byteLength);
-  if (signal?.aborted) {
-    throw makeAbortError();
-  }
-  const { boxes, starts, metadata } = pq;
-  const ranges = [];
-  for (let i = 0; i < metadata.row_groups.length; i++) {
-    const o = i * 4;
-    if (boxes[o] > box.xmax || boxes[o + 1] < box.xmin || boxes[o + 2] > box.ymax || boxes[o + 3] < box.ymin) {
-      continue;
+  const attempt = async () => {
+    const pq = await openParquet(url, byteLength);
+    if (signal?.aborted) {
+      throw makeAbortError();
     }
-    const last = ranges[ranges.length - 1];
-    if (last && last[1] === starts[i]) last[1] = starts[i + 1];
-    else ranges.push([starts[i], starts[i + 1]]);
-  }
-  const baseCols = columns.includes('bbox') ? columns : [...columns, 'bbox'];
-  const cols = existingColumns(metadata, baseCols, pq.bboxColumn);
-  const file = withSignalFile(pq.file, signal);
-  const chunks = await Promise.all(
-    ranges.map(([rowStart, rowEnd]) =>
-      parquetReadObjects({ file, metadata, columns: cols, rowStart, rowEnd, compressors, utf8: false })
-        .then(rows => withBboxAlias(rows, pq.bboxColumn))
-    )
-  );
-  if (signal?.aborted) {
-    throw makeAbortError();
-  }
-  const out = [];
-  for (const rows of chunks) {
-    for (const r of rows) {
-      const b = r.bbox;
-      if (!b || b.xmin > box.xmax || b.xmax < box.xmin || b.ymin > box.ymax || b.ymax < box.ymin) continue;
-      if (where && !where(r)) continue;
-      out.push(r);
+    const { boxes, starts, metadata } = pq;
+    const ranges = [];
+    for (let i = 0; i < metadata.row_groups.length; i++) {
+      const o = i * 4;
+      if (boxes[o] > box.xmax || boxes[o + 1] < box.xmin || boxes[o + 2] > box.ymax || boxes[o + 3] < box.ymin) {
+        continue;
+      }
+      const last = ranges[ranges.length - 1];
+      if (last && last[1] === starts[i]) last[1] = starts[i + 1];
+      else ranges.push([starts[i], starts[i + 1]]);
     }
-  }
-  return {
-    rows: out,
-    rowGroups: ranges.reduce((a, [s, e]) => a + (e - s), 0),
-    rgCount: metadata.row_groups.length
+    const baseCols = columns.includes('bbox') ? columns : [...columns, 'bbox'];
+    const cols = existingColumns(metadata, baseCols, pq.bboxColumn);
+    const file = withSignalFile(pq.file, signal);
+    const chunks = await Promise.all(
+      ranges.map(([rowStart, rowEnd]) =>
+        parquetReadObjects({ file, metadata, columns: cols, rowStart, rowEnd, compressors, utf8: false })
+          .then(rows => withBboxAlias(rows, pq.bboxColumn))
+      )
+    );
+    if (signal?.aborted) {
+      throw makeAbortError();
+    }
+    const out = [];
+    for (const rows of chunks) {
+      for (const r of rows) {
+        const b = r.bbox;
+        if (!b || b.xmin > box.xmax || b.xmax < box.xmin || b.ymin > box.ymax || b.ymax < box.ymin) continue;
+        if (where && !where(r)) continue;
+        out.push(r);
+      }
+    }
+    return {
+      rows: out,
+      rowGroups: ranges.reduce((a, [s, e]) => a + (e - s), 0),
+      rgCount: metadata.row_groups.length
+    };
   };
+  return withOneRetry(attempt, signal);
 }
 
 const SHARED_LAYER_COLS = {
@@ -1747,10 +1770,12 @@ export function describeNeighborhoodEntity(scene, id) {
 export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, coverage = 'cosa', suburbanCity = null } = {}) {
   if (!scene) return '';
   const total = scene.stats.buildings;
-  const spanKm = ((scene.halfM * 2) / 1000).toFixed(1).replace(/\.0$/, '');
+  // Exact, not "~": this is the scene's own known half-extent, not a GPS
+  // estimate, so it does not take the formatter's default approximation tilde.
+  const spanLabel = formatDistance(scene.halfM * 2, { approx: false });
 
   if (total === 0) {
-    return 'No mapped structures within 600 m';
+    return `No mapped structures within ${formatDistance(600)}`;
   }
 
   if (lens === 'flood') {
@@ -1784,7 +1809,7 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
       parts.push(`Mostly ${ERA_NAMES[domEra]} construction (${domN.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} buildings)`);
     }
     else {
-      parts.push(`${total.toLocaleString('en-US')} buildings in this ${spanKm} km, construction year unrecorded`);
+      parts.push(`${total.toLocaleString('en-US')} buildings in this ${spanLabel} view, construction year unrecorded`);
     }
     if (vacantB > 0) {
       parts.push(`${vacantB.toLocaleString('en-US')} flagged vacant`);
@@ -1849,7 +1874,7 @@ export function summarizeScene(scene, lens = 'neighborhood', { radiusM = 400, co
     : /^(?:garage|garages|shed|carport|outbuilding)/i.test(dom) ? 'Mostly garages and outbuildings'
     : `Mostly ${dom.toLowerCase()}`;
 
-  return `${domLabel} · ${total.toLocaleString('en-US')} buildings in this ${spanKm} km · tallest ${maxFt.toLocaleString('en-US')} ft`;
+  return `${domLabel} · ${total.toLocaleString('en-US')} buildings in this ${spanLabel} view · tallest ${maxFt.toLocaleString('en-US')} ft`;
 }
 
 // ---------------------------------------------------------------- Live Orchestrator

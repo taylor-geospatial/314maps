@@ -319,7 +319,7 @@ export default defineComponent({
     };
   },
   computed: {
-    ...mapState(['stateQueryParameters']),
+    ...mapState(['stateQueryParameters', 'catalogTitle']),
     ...mapGetters(['catalogs', 'getStac', 'root', 'toBrowserPath']),
     catalogBaseUrl() {
       const rootUrl = this.root?.getAbsoluteUrl?.();
@@ -532,6 +532,26 @@ export default defineComponent({
       else if (parsed) {
         this.syncLocationFromRoute();
       }
+    },
+    // An open address/place briefing never changes `$route.name` or loads a
+    // STAC entity (it's all client-side state on the same home route), so
+    // SaHeader.vue's own document.title watcher -- which only reacts to the
+    // STAC `title` getter -- has nothing to key off and leaves the tab
+    // reading the generic site title the entire time a briefing is open.
+    // Safe to set independently here: SaHeader's watcher only re-fires on
+    // an actual STAC-entity/root change, neither of which this transition
+    // causes, so the two never race for the last write.
+    'activeLocation.label'(label) {
+      if (label) {
+        const title = this.$t('sa.pageTitle', { title: label });
+        document.title = title;
+        this.setOgTitle(title);
+      }
+      else {
+        const title = this.catalogTitle || '314maps';
+        document.title = title;
+        this.setOgTitle(title);
+      }
     }
   },
   async mounted() {
@@ -544,6 +564,13 @@ export default defineComponent({
     this._lookupController?.abort();
   },
   methods: {
+    // Mirrors SaHeader.vue's own private setMeta() -- duplicated rather than
+    // exported from there because that module-scoped helper isn't exposed,
+    // and this is the one other place in the app that needs to update the
+    // og:title share-preview tag outside of a STAC-entity page change.
+    setOgTitle(title) {
+      document.getElementById('og-title')?.setAttribute('content', title);
+    },
     async loadIndex() {
       const base = this.catalogBaseUrl.replace(/\/+$/, '');
       const cached = getCachedCatalogGroups(base);

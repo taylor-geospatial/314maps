@@ -150,8 +150,9 @@ export default defineComponent({
     },
     // Level 0 is the "good" tier (lead mostly resolved, no vacancy nearby, a
     // strong market, minimal flood risk) -- distinct from no reading at all
-    // (`level` is null/not finite, "Not mapped" / "Not checked" / "No service
-    // points"), which must stay visually muted. Guarding on Number.isFinite
+    // (`level` is null/not finite: "Not mapped" for a genuinely evaluated-
+    // and-outside-coverage reading, "Couldn't load this just now" for a
+    // failed fetch), which must stay visually muted. Guarding on Number.isFinite
     // keeps the two from colliding: numericLevel alone clamps null to 0 too.
     isGoodTier() {
       return Number.isFinite(this.level) && this.numericLevel === 0;

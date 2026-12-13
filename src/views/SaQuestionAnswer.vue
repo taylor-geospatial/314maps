@@ -1139,9 +1139,21 @@ export default defineComponent({
 @import '../theme/variables.scss';
 
 .sa-q-page {
+  // #stac-browser is `display: flex; flex-direction: column`. A flex item
+  // with auto left/right margins has its cross-axis `align-items: stretch`
+  // overridden by the auto margins (they absorb the alignment space
+  // instead) -- so without an explicit width, this reverted to
+  // shrink-to-fit sizing, which pulled in the full unwrapped width of the
+  // theme-tab strip several levels down (1325px of flex-shrink:0 buttons)
+  // as this element's own preferred width, independent of min-width. That
+  // was the actual 1176px/390px mobile overflow: not a failure to contain
+  // the tab strip's OWN overflow-x:auto scrollbar (that part always worked),
+  // but this ancestor refusing to narrow to the viewport in the first place.
+  width: 100%;
   max-width: $sa-page-width;
   margin: 0 auto;
   padding: 1.15rem 0 3.25rem;
+  min-width: 0;
 }
 
 .sa-q-topbar {
@@ -2005,7 +2017,13 @@ export default defineComponent({
 .sa-q-sql-pre {
   margin: 0;
   padding: 0.9rem 1rem;
+  // overflow-x:auto stays as a belt-and-suspenders scroll-contain for any
+  // single token that genuinely cannot break; pre-wrap + break-word means
+  // normal SQL (spaces, operators) wraps instead of forcing a horizontal
+  // finger-scroll to read it on a phone.
   overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
   color: $sa-code-fg;
   font-family: $sa-font-mono;
   font-size: 0.79rem;

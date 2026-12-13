@@ -220,6 +220,15 @@ body #stac-browser {
     box-shadow: $sa-shadow-card;
     overflow: hidden;
   }
+
+  // The About popover (SaAboutPanel.vue): compact, not the upstream
+  // `.popover-large` (width: 80%, max-width: 800px) sized for the longer
+  // share/catalog-link popovers -- a few sentences and a short link list
+  // don't need desktop-width real estate.
+  .sa-popover-about {
+    width: min(92vw, 340px);
+    max-width: 340px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -607,8 +607,14 @@ export default defineComponent({
       display: none;
     }
 
-    &:focus {
-      outline: none;
+    // Same visible focus treatment as this component's other controls (the
+    // clear/geo button, the "did you mean" link below) -- :focus-visible so
+    // a mouse click doesn't show a ring a keyboard Tab press should, while
+    // keyboard focus is never silently invisible the way a bare
+    // `outline: none` with no replacement left it.
+    &:focus-visible {
+      outline: 2px solid $sa-clay;
+      outline-offset: 1px;
     }
   }
 }

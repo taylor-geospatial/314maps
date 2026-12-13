@@ -39,6 +39,97 @@ export function isIdField(key) {
   return /^(?:case\s*id|case\s*no|case\s*number|object\s*id|parcel\s*id|city\s*block|handle|version\s*id|fld\s*ar\s*id|source\s*cit|zip\s*code|geoid|tract\s*id|nhd\s*num(?:txt)?)$/i.test(k);
 }
 
+// ---------------------------------------------------- Distance (imperial display)
+
+// All radii in this codebase are stored in metres -- that stays true, this
+// only changes what a reader is SHOWN. Before this formatter existed, every
+// distance-bearing string wrote its own unit by hand: the briefing has shipped
+// "400 m", "1 km", "179 m away" and "0.22 mi" all in the same report, because
+// whichever function wrote the string picked whatever unit the source radius
+// constant happened to be in. One briefing should read in one system. Feet
+// under ~1000 ft (where metres and small foot counts both feel equally
+// "exact" but feet is what a resident actually says out loud), miles above
+// it; metric stays out of every user-facing string and is reserved for
+// methodology notes / Sources that explicitly cite a source radius in metres.
+const METRES_PER_FOOT = 0.3048;
+const METRES_PER_MILE = 1609.344;
+
+// Eighth-mile fractions, ASCII ("1/4 mi" not "¼ mi") because this string
+// reaches three different renderers -- live Vue text, a Canvas2D-rasterized
+// report image, and jsPDF's WinAnsi text encoder (which `pdfSafeText`
+// already has to transliterate "¼" back down to "1/4" for) -- and the
+// codebase's own report copy ("1/4-Mile Context Map") already uses this
+// spelling. Several of this app's own radius constants (WALK_RADIUS_M = 402 m)
+// are deliberately chosen to land on one of these, so snapping to the nearest
+// is recovering the round number the constant was built from, not inventing
+// false precision.
+const MILE_FRACTIONS = [
+  [0.125, '1/8'], [0.25, '1/4'], [0.375, '3/8'], [0.5, '1/2'],
+  [0.625, '5/8'], [0.75, '3/4'], [0.875, '7/8']
+];
+
+function fractionMiles(miles) {
+  for (const [frac, label] of MILE_FRACTIONS) {
+    if (Math.abs(miles - frac) < 0.02) {
+      return `${label} mi`;
+    }
+  }
+  return null;
+}
+
+export function formatDistance(metres, { approx = true } = {}) {
+  if (metres === null || metres === undefined || metres === '') {
+    return '';
+  }
+  const m = Number(metres);
+  if (!Number.isFinite(m) || m < 0) {
+    return '';
+  }
+  if (m === 0) {
+    return '0 ft';
+  }
+  const prefix = approx ? '~' : '';
+  const feet = m / METRES_PER_FOOT;
+  if (feet < 1000) {
+    // Round to the nearest 25 ft -- a radius like "492 ft" reads as a false-
+    // precision GPS reading, not the round buffer it actually is.
+    const roundedFeet = Math.max(25, Math.round(feet / 25) * 25);
+    return `${prefix}${roundedFeet.toLocaleString('en-US')} ft`;
+  }
+  const miles = m / METRES_PER_MILE;
+  if (miles < 1) {
+    const fraction = fractionMiles(miles);
+    if (fraction) {
+      return `${prefix}${fraction}`;
+    }
+  }
+  const roundedMiles = miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles);
+  return `${prefix}${roundedMiles.toLocaleString('en-US')} mi`;
+}
+
+// ------------------------------------------- Approximate (interpolated) address
+
+/**
+ * The muted qualifier for a block-interpolated address hit (saGazetteer.js's
+ * `buildRangeHit`: the typed house number falls inside a scanned street
+ * segment, not an exact parcel match). Shared by the live header, the PDF
+ * and the PPTX so a reader never sees an interpolated point presented with
+ * the same confidence as an exact match -- same pattern as the data-
+ * unavailable / evaluated-none-found split elsewhere in this file: this is
+ * a designed, honest qualifier, not a raw "approximate: true" debug flag.
+ */
+export function approximateLocationNote(location) {
+  if (!location?.approximate) {
+    return '';
+  }
+  const low = Number(location.rangeLow);
+  const high = Number(location.rangeHigh);
+  if (Number.isFinite(low) && Number.isFinite(high)) {
+    return `Approximate — within the ${low}-${high} block`;
+  }
+  return 'Approximate location';
+}
+
 export function formatFieldValue(key, value) {
   if (value === null || value === undefined || value === '') return '';
   if (isIdField(key)) {
@@ -210,31 +301,40 @@ export function floodPlain(zone, subtype = '', sfha = '') {
  * from the city's parcel-level vacancy composite plus the LRA land-bank holdings.
  */
 export function vacancyPlain(input) {
-  const o = input || {};
-  const count = Number(o.count);
+  // `input` is null exactly when the caller's own query for this point
+  // either hasn't settled yet or (post-settle) failed -- CITY_ONLY_COVERAGES
+  // handles "not evaluated here" (outside the city) as a separate muted
+  // sentence before this function is ever called, so by the time we get a
+  // null here on an in-city point, it means the fetch did not come back,
+  // not that nobody looked. "Not checked" previously covered both that case
+  // AND a stage-1 "not read yet" state identically, which read as "we
+  // didn't bother" rather than "we tried and it didn't load".
+  if (!input) {
+    return {
+      level: null,
+      word: "Couldn't load this just now",
+      short: '',
+      count: null,
+      meaning: 'The parcel-level vacancy composite did not finish loading for this spot. Refresh the page to try again.',
+      color: RISK_COLORS.unknown
+    };
+  }
+
+  const o = input;
+  const count = Number(o.count) || 0;
   const vacantBuildings = Number(o.vacantBuildings) || 0;
   const condemned = Number(o.condemned) || 0;
   const landBank = Number(o.landBankCount) || 0;
   const radiusM = Number(o.radiusM) || 150;
 
-  if (!Number.isFinite(count)) {
-    return {
-      level: null,
-      word: 'Not checked',
-      short: 'Vacancy not checked',
-      count: null,
-      meaning: 'The parcel-level vacancy composite has not been read for this spot yet.',
-      color: RISK_COLORS.unknown
-    };
-  }
-
-  const scope = `within ${radiusM} m`;
+  const scope = `within ${formatDistance(radiusM)}`;
   if (count === 0) {
     return {
-      // The radius belongs in the value, not only in the "i" panel: "None nearby"
-      // left the reader guessing how near "nearby" was.
+      // "Checked --" makes the distinction from the unavailable case above
+      // explicit in the value itself, not only in the "i" panel: the query
+      // ran and found nothing, which is different from never having run.
       level: 0,
-      word: `None within ${radiusM} m`,
+      word: `Checked — none ${scope}`,
       short: '',
       count: 0,
       meaning: `No parcel ${scope} is flagged on the city’s vacancy composite, and none is owned by the Land Reutilization Authority.`,
@@ -267,7 +367,7 @@ export function vacancyPlain(input) {
   return {
     level,
     word,
-    short: `${count} flagged ${count === 1 ? 'parcel' : 'parcels'} within ${radiusM} m`,
+    short: `${count} flagged ${count === 1 ? 'parcel' : 'parcels'} ${scope}`,
     count,
     meaning: `${parts.join(', ')}. Vacancy flags come from the city’s Tolemi-built composite of ownership, condemnation and building-status records.`,
     color: RISK_COLORS[level]
@@ -383,18 +483,35 @@ const LEAD_LEVEL_WORDS = [
  * confirmed lead is reported separately rather than folded in.
  */
 export function leadPlain(input) {
-  const o = input || {};
-  const total = Number(o.total);
-  const radiusM = Number(o.radiusM) || 400;
-
-  if (!Number.isFinite(total) || total <= 0) {
+  // Same three-state split as vacancyPlain: `input` null means the fetch for
+  // this point never came back (data-unavailable), never "nobody looked".
+  if (!input) {
     return {
       level: null,
-      word: `No service points within ${radiusM} m`,
+      word: "Couldn't load this just now",
+      short: '',
+      pct: null,
+      total: null,
+      meaning: 'The lead service line check for this spot did not finish loading. Refresh the page to try again.',
+      color: RISK_COLORS.unknown
+    };
+  }
+
+  const o = input;
+  const total = Number(o.total) || 0;
+  const radiusM = Number(o.radiusM) || 400;
+
+  // The fetch succeeded and genuinely found no surveyed water-service
+  // addresses this close -- a real finding (the inventory only covers City
+  // Water Division customers), not a failure.
+  if (total <= 0) {
+    return {
+      level: null,
+      word: `Checked — no service points within ${formatDistance(radiusM)}`,
       short: '',
       pct: null,
       total: 0,
-      meaning: `The city's lead service line inventory has no surveyed water-service addresses within ${radiusM} m of this spot. The inventory covers City of St. Louis Water Division customers only.`,
+      meaning: `The city's lead service line inventory has no surveyed water-service addresses within ${formatDistance(radiusM)} of this spot. The inventory covers City of St. Louis Water Division customers only.`,
       color: RISK_COLORS.unknown
     };
   }
@@ -410,7 +527,7 @@ export function leadPlain(input) {
   else if (pct >= LEAD_BREAKS[0]) level = 1;
 
   const parts = [
-    `${flagged} of ${total} surveyed water-service addresses within ${radiusM} m have at least one side recorded as unknown, lead, or galvanized requiring replacement (${pct}%)`
+    `${flagged} of ${total} surveyed water-service addresses within ${formatDistance(radiusM)} have at least one side recorded as unknown, lead, or galvanized requiring replacement (${pct}%)`
   ];
   if (lead > 0) {
     parts.push(`${lead} ${lead === 1 ? 'is' : 'are'} confirmed lead on at least one side`);
@@ -422,10 +539,14 @@ export function leadPlain(input) {
   return {
     level,
     word: LEAD_LEVEL_WORDS[level],
-    short: `${pct}% unknown or lead within ${radiusM} m`,
+    short: `${pct}% unknown or lead within ${formatDistance(radiusM)}`,
     pct,
     total,
     lead,
+    // "every 400 m block" names the measurement methodology (see LEAD_BREAKS
+    // above) rather than a distance shown to the reader, so it is the one
+    // place in this function metric stays -- it is citing how the scale was
+    // derived, not reporting how far anything is from the address.
     meaning: `${parts.join('; ')}. Scaled against every 400 m block in the city: under ${LEAD_BREAKS[0]}% is the quietest quarter, ${LEAD_BREAKS[0]}-${LEAD_BREAKS[1]}% the second, ${LEAD_BREAKS[1]}-${LEAD_BREAKS[2]}% the third, and ${LEAD_BREAKS[2]}%+ the most unresolved quarter (citywide 57.2% of addresses are unknown or lead, 9.9% confirmed). Unknown means not yet surveyed, not proven safe.`,
     color: RISK_COLORS[level]
   };
@@ -464,6 +585,23 @@ const MVA_BAND_MEANING = {
  * always means the same thing it means on the other rows: more cause for concern.
  */
 export function marketPlain(input) {
+  // Exactly `null` (never `undefined`) means the MVA fetch for this point
+  // never came back (failed, or still mid-flight) -- every caller passes
+  // `null` explicitly for that case. `undefined`/'' is a successful fetch
+  // that legitimately found no cluster covering this exact point (a
+  // handful of parcels, like parks and rivers, sit outside all 314
+  // analyzed block groups even within the city) and falls through to the
+  // "not analysed" reading below instead.
+  if (input === null) {
+    return {
+      level: null,
+      word: "Couldn't load this just now",
+      short: '',
+      cluster: '',
+      meaning: 'The Market Value Analysis check for this spot did not finish loading. Refresh the page to try again.',
+      color: RISK_COLORS.unknown
+    };
+  }
   const o = typeof input === 'string' ? { cluster: input } : (input || {});
   const raw = String(o.cluster || '').trim();
   // Match the WHOLE value, not its first character: the MVA's own "Insufficient
@@ -996,7 +1134,7 @@ export function takeawayLateNotes(briefing, nb3dReady = null) {
   if (open311 > 0) {
     notes.push({
       id: 'open311',
-      text: `${open311.toLocaleString('en-US')} open 311 ${open311 === 1 ? 'request' : 'requests'} within ${radius311} m`
+      text: `${open311.toLocaleString('en-US')} open 311 ${open311 === 1 ? 'request' : 'requests'} within ${formatDistance(radius311)}`
     });
   }
 
@@ -1127,14 +1265,14 @@ export function floodReadingFor(briefing) {
   const base = floodPlain('');
   const near = briefing?.floodNearby;
   if (near?.within && !near.inside && Number.isFinite(near.distM)) {
-    const label = `nearest ${near.distM} m away`;
+    const label = `nearest ${formatDistance(near.distM)} away`;
     return {
       ...base,
       level: 0,
       word: 'Outside the mapped zone',
       short: label,
       code: label,
-      meaning: `This spot is not inside a mapped flood zone, but one begins about ${near.distM} m away. FEMA notes that over 20% of flood claims come from outside high-risk zones, and a boundary this close is worth checking against the current FIRM panel.`
+      meaning: `This spot is not inside a mapped flood zone, but one begins about ${formatDistance(near.distM)} away. FEMA notes that over 20% of flood claims come from outside high-risk zones, and a boundary this close is worth checking against the current FIRM panel.`
     };
   }
   return base;

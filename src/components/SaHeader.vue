@@ -40,7 +40,7 @@
           <span>{{ $t('sa.searchJump') }}</span>
         </StacLink>
         <button
-          v-if="showRootStats"
+          v-if="showAboutButton"
           id="popover-root-btn"
           type="button"
           class="sa-action"
@@ -108,7 +108,7 @@ export default defineComponent({
       type: Boolean,
       default: false
     },
-    showRootStats: {
+    showAboutButton: {
       type: Boolean,
       default: false
     },
