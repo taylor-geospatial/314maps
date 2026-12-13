@@ -2,7 +2,13 @@
   <section class="sa-snapshot" aria-labelledby="sa-snap-title">
     <header class="sa-snap-head">
       <div class="sa-snap-ident">
-        <h2 id="sa-snap-title" class="sa-snap-place">{{ location.label }}</h2>
+        <!-- The place name is the H1: a screen-reader user arriving on a
+             briefing used to hear the site's generic tagline and never be told
+             which address they were looking at. The home page's tagline H1 is
+             display:none while a briefing is open, so only this one is exposed.
+             (The static /places/ pages already use the place name -- see
+             generate-seo.mjs -- and question pages keep H1 = the finding.) -->
+        <h1 id="sa-snap-title" class="sa-snap-place">{{ location.label }}</h1>
         <!-- A landmark or neighborhood briefing's title is a name, not a
              location: "Gateway Arch" alone never says where it is. The
              gazetteer/places row already carries the resolved descriptor. -->
@@ -168,7 +174,7 @@
       </div>
 
       <div class="sa-snap-land">
-        <h3 class="sa-band-title">{{ $t('sa.home.location.bands.land') }}</h3>
+        <h2 class="sa-band-title">{{ $t('sa.home.location.bands.land') }}</h2>
 
         <div v-if="showLandSkeleton" class="sa-land-skel" aria-busy="true">
           <span v-for="n in 4" :key="n" class="sa-skel sa-skel-meter" />
@@ -213,7 +219,7 @@
 
     <div v-if="civicRows.length > 0" class="sa-snap-band">
       <div class="sa-civic-desktop">
-        <h3 class="sa-band-title">{{ $t('sa.home.location.bands.civic') }}</h3>
+        <h2 class="sa-band-title">{{ $t('sa.home.location.bands.civic') }}</h2>
         <SaCivicList :rows="civicRows" :mapState="mapState" />
       </div>
 
@@ -226,7 +232,7 @@
     </div>
 
     <div v-if="showActivityBand" class="sa-snap-band">
-      <h3 class="sa-band-title">{{ $t('sa.home.location.bands.activity') }}</h3>
+      <h2 class="sa-band-title">{{ $t('sa.home.location.bands.activity') }}</h2>
 
       <p v-if="isSuburbanCoverage && !hasAnyActivity" class="sa-snap-suburban-note">
         {{ $t('sa.home.location.cityOnly', { city: suburbanCityName }) }}
