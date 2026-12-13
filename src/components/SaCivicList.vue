@@ -6,7 +6,11 @@
       :key="row.key"
       v-bind="row.entry ? { data: row.entry.link, title: row.entry.title, state: row.spatial ? mapState : null, hideIcon: true } : {}"
       class="sa-civic-row"
-      :class="{ 'is-link': Boolean(row.entry), 'is-wide': Boolean(row.incomeScale) }"
+      :class="{
+        'is-link': Boolean(row.entry),
+        'is-wide': Boolean(row.incomeScale),
+        'is-muted': Boolean(row.muted)
+      }"
     >
       <dt class="sa-civic-k">{{ row.label }}</dt>
       <dd class="sa-civic-v">
@@ -83,6 +87,16 @@ export default defineComponent({
 
   &.is-wide {
     grid-column: 1 / -1;
+  }
+
+  // A coverage statement, not a measurement: it reads as prose and is allowed to
+  // wrap, because truncating "City of St. Louis schools only" to an ellipsis is
+  // how a caveat turns back into a claim.
+  &.is-muted .sa-civic-val {
+    color: $sa-muted;
+    font-weight: 400;
+    font-style: italic;
+    white-space: normal;
   }
 }
 

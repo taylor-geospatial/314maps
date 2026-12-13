@@ -110,9 +110,13 @@ describe('saPlainLanguage', () => {
     it('scales from no flags to concentrated vacancy', () => {
       expect(vacancyPlain({ count: 0, radiusM: 150 })).toMatchObject({
         level: 0,
-        word: 'None nearby',
-        short: 'No vacancy flags'
+        // The radius reads in the value itself, so the row is self-explanatory
+        // without opening the "i" panel.
+        word: 'None within 150 m',
+        short: ''
       });
+      expect(vacancyPlain({ count: 4, radiusM: 150 }).short).toBe('4 flagged parcels within 150 m');
+      expect(vacancyPlain({ count: 1, radiusM: 150 }).short).toBe('1 flagged parcel within 150 m');
       expect(vacancyPlain({ count: 3, radiusM: 150 }).level).toBe(1);
       expect(vacancyPlain({ count: 9, radiusM: 150 }).level).toBe(2);
 
@@ -327,7 +331,7 @@ describe('saPlainLanguage', () => {
       // Soulard measured 38 service points, 1 flagged (2.6%).
       const l = leadPlain({ total: 38, flagged: 1, lead: 0, unknown: 1, radiusM: 400 });
       expect(l.level).toBe(0);
-      expect(l.short).toBe('2.6% unknown or lead');
+      expect(l.short).toBe('2.6% unknown or lead within 400 m');
       expect(l.word).toBe('Mostly resolved');
     });
 
@@ -335,7 +339,7 @@ describe('saPlainLanguage', () => {
       // Delmar Loop measured 88 points, 69.3% flagged.
       const l = leadPlain({ total: 88, flagged: 61, lead: 18, unknown: 47, radiusM: 400 });
       expect(l.level).toBe(2);
-      expect(l.short).toBe('69.3% unknown or lead');
+      expect(l.short).toBe('69.3% unknown or lead within 400 m');
       expect(l.meaning).toContain('confirmed lead');
     });
 
@@ -348,7 +352,7 @@ describe('saPlainLanguage', () => {
     it('does not invent a reading where the inventory has no coverage', () => {
       const l = leadPlain({ total: 0, flagged: 0, radiusM: 400 });
       expect(l.level).toBeNull();
-      expect(l.word).toBe('No service points');
+      expect(l.word).toBe('No service points within 400 m');
       expect(l.color).toBe(RISK_COLORS.unknown);
     });
   });

@@ -141,6 +141,7 @@
           :radiusM="400"
           :bytesByKey="bytesByKey"
           :briefingCoverage="briefing?.coverage || ''"
+          :outsideLabel="outsideCityLabel"
           :floodRelevant="showFloodRow"
           @lens-change="onLensChange"
           @ready="onModelReady"
@@ -156,67 +157,25 @@
         </div>
 
         <template v-else>
+          <!-- One list, built by buildRiskMeterRows, so the page, the PDF and the
+               PPTX can no longer drift apart. Order, the conditional Flood row and
+               the outside-the-city "city data only" handling all live there. -->
           <div class="sa-meters-group">
             <SaRiskMeter
-              label="Lead pipes"
-              :level="leadInfo.level"
-              :word="leadInfo.word"
-              :code="leadInfo.short"
-              :meaning="leadInfo.meaning"
-              :extraNote="leadNote"
-              :linkData="entryMap.get('lead-service-lines')?.link || null"
-              :linkTitle="entryMap.get('lead-service-lines')?.title || 'Lead service line inventory'"
+              v-for="row in meterRows"
+              :key="row.key"
+              :label="row.label"
+              :level="row.info.level"
+              :word="row.info.word"
+              :code="row.info.code || row.info.short"
+              :meaning="row.info.meaning"
+              :extraNote="row.extraNote"
+              :cityOnly="row.cityOnly"
+              :cityOnlyNote="row.cityOnlyNote"
+              :linkData="entryMap.get(row.datasetId)?.link || null"
+              :linkTitle="entryMap.get(row.datasetId)?.title || row.linkTitle"
               :mapState="mapState"
-            />
-            <SaRiskMeter
-              label="Vacancy & blight"
-              :level="vacancyInfo.level"
-              :word="vacancyInfo.word"
-              :code="vacancyInfo.short"
-              :meaning="vacancyInfo.meaning"
-              :extraNote="landBankNote"
-              :linkData="entryMap.get('vacancy-composite')?.link || null"
-              :linkTitle="entryMap.get('vacancy-composite')?.title || 'Parcel vacancy composite'"
-              :mapState="mapState"
-            />
-            <SaRiskMeter
-              label="Redlining legacy"
-              :level="holcInfo.level"
-              :word="holcInfo.word"
-              :code="holcInfo.short"
-              :meaning="holcInfo.meaning"
-              :extraNote="holcAreaNote"
-              :linkData="entryMap.get('holc-redlining')?.link || null"
-              :linkTitle="entryMap.get('holc-redlining')?.title || '1930s HOLC redlining grades'"
-              :mapState="mapState"
-            />
-            <SaRiskMeter
-              v-if="marketInfo"
-              label="Market strength"
-              :level="marketInfo.level"
-              :word="marketInfo.word"
-              :code="marketInfo.short"
-              :meaning="marketInfo.meaning"
-              :extraNote="marketNote"
-              :linkData="entryMap.get('market-value-analysis')?.link || null"
-              :linkTitle="entryMap.get('market-value-analysis')?.title || '2024 Market Value Analysis'"
-              :mapState="mapState"
-            />
-            <!-- Flood only earns a row where there is a floodplain to be in: the city
-                 layer is 329 polygons on the rivers, so elsewhere "Not mapped" was
-                 filler, not a finding. Same signal gates the 3D flood lens tab. -->
-            <SaRiskMeter
-              v-if="showFloodRow"
-              label="Flood"
-              :level="floodInfo.level"
-              :word="floodInfo.word"
-              :code="floodInfo.code"
-              :meaning="floodInfo.meaning"
-              :extraNote="floodProximityNote || floodInfo.insurance"
-              :linkData="entryMap.get('floodplain')?.link || null"
-              :linkTitle="entryMap.get('floodplain')?.title || 'City floodplain'"
-              :mapState="mapState"
-              :clickableLens="true"
+              :clickableLens="row.key === 'flood' && !row.cityOnly"
               @select-lens="activateFloodLens"
             />
           </div>
@@ -323,7 +282,7 @@ import {
   vacancyPlain,
   zoningPlain
 } from '../utils/saPlainLanguage';
-import { DEFAULT_REPORT_TEMPLATE, REPORT_TEMPLATES } from '../utils/saReportMeta';
+import { buildRiskMeterRows, DEFAULT_REPORT_TEMPLATE, REPORT_TEMPLATES } from '../utils/saReportMeta';
 import SaCategoryBars from './SaCategoryBars.vue';
 import SaCivicList from './SaCivicList.vue';
 import SaNeighborhood3d from './SaNeighborhood3d.vue';
@@ -558,7 +517,9 @@ export default defineComponent({
       if (!l || !l.count) {
         return '';
       }
-      const parts = [`${l.count} LRA land-bank ${l.count === 1 ? 'parcel' : 'parcels'} nearby`];
+      const parts = [
+        `${l.count} LRA land-bank ${l.count === 1 ? 'parcel' : 'parcels'} within ${l.radiusM} m`
+      ];
       if (l.nearestAddress) {
         parts.push(`nearest ${humanCase(l.nearestAddress)}`);
       }
@@ -573,6 +534,49 @@ export default defineComponent({
     holcAreaNote() {
       const label = this.holcInfo.areaLabel;
       return label ? `HOLC area ${label}` : '';
+    },
+    // Per-row trimmings the shared builder has no business knowing about: the
+    // expanded note, which catalog entry the "open map" link points at, and the
+    // fallback link title. Keyed by the builder's row key.
+    meterRows() {
+      const chrome = {
+        lead: {
+          extraNote: this.leadNote,
+          datasetId: 'lead-service-lines',
+          linkTitle: 'Lead service line inventory'
+        },
+        vacancy: {
+          extraNote: this.landBankNote,
+          datasetId: 'vacancy-composite',
+          linkTitle: 'Parcel vacancy composite'
+        },
+        holc: {
+          extraNote: this.holcAreaNote,
+          datasetId: 'holc-redlining',
+          linkTitle: '1930s HOLC redlining grades'
+        },
+        market: {
+          extraNote: this.marketNote,
+          datasetId: 'market-value-analysis',
+          linkTitle: '2024 Market Value Analysis'
+        },
+        flood: {
+          extraNote: this.floodProximityNote || this.floodInfo.insurance || '',
+          // Outside the city the flood reading comes from the FEMA NFHL county
+          // delivery, so the row must link to that collection, not the city layer.
+          datasetId: this.isOutsideCity ? 'stlouis-county-flood-hazard' : 'floodplain',
+          linkTitle: this.isOutsideCity ? 'FEMA NFHL flood hazard (St. Louis County)' : 'City floodplain'
+        }
+      };
+      return buildRiskMeterRows({
+        flood: this.floodInfo,
+        vacancy: this.vacancyInfo,
+        holc: this.holcInfo,
+        lead: this.leadInfo,
+        market: this.marketInfo,
+        floodRelevant: this.showFloodRow,
+        coverage: this.briefing?.coverage || 'city'
+      }).map(row => ({ ...row, ...(chrome[row.key] || { extraNote: '', datasetId: '', linkTitle: row.label }) }));
     },
     parsedZoning() {
       const z = this.briefing?.zoning;
@@ -648,7 +652,21 @@ export default defineComponent({
           turnout
         );
       }
-      if (b.nearestSchool?.name) {
+      // The schools layer is a City of St. Louis extract. Outside the city its
+      // "nearest" school is simply the closest one across the city line -- the
+      // Kirkwood briefing offered a city high school 4.69 mi away as if it were
+      // the local school. Say what the layer covers instead of answering wrongly.
+      if (this.isOutsideCity) {
+        add(
+          'school',
+          'schools',
+          'Nearest school',
+          'City of St. Louis schools only',
+          'no county school layer is mirrored',
+          { muted: true }
+        );
+      }
+      else if (b.nearestSchool?.name) {
         add(
           'school',
           'schools',
@@ -658,12 +676,16 @@ export default defineComponent({
         );
       }
       if (b.recentCrime && b.recentCrime.total > 0) {
+        const detail = [`last ${b.recentCrime.windowMonths} months`];
+        if (b.recentCrime.items?.[0]) {
+          detail.push(`most common: ${callTypePlain(b.recentCrime.items[0].label)}`);
+        }
         add(
           'crime',
           'crime',
-          `Crime incidents (${b.recentCrime.radiusM} m)`,
-          `${b.recentCrime.total.toLocaleString()} in ${b.recentCrime.windowMonths} months`,
-          b.recentCrime.items?.[0] ? `most common: ${callTypePlain(b.recentCrime.items[0].label)}` : ''
+          'Crime incidents',
+          `${b.recentCrime.total.toLocaleString()} within ${b.recentCrime.radiusM} m`,
+          detail.join(' · ')
         );
       }
       if (b.equityTract?.geoid) {
@@ -687,6 +709,23 @@ export default defineComponent({
         );
       }
       return rows;
+    },
+    // True once the city-boundary point query has come back negative. This is the
+    // authoritative "outside the city" signal -- isInStLouisCity() is only a bbox,
+    // and the city's real outline is nothing like its bounding box.
+    isOutsideCity() {
+      const coverage = this.briefing?.coverage;
+      return coverage === 'municipal' || coverage === 'region' || coverage === 'suburban';
+    },
+    // "Oakland, St. Louis County" where the municipality resolved; the county
+    // alone where it did not.
+    outsideCityLabel() {
+      const b = this.briefing;
+      if (!b || b.coverage === 'city') {
+        return '';
+      }
+      const muni = b.municipality ? humanCase(b.municipality) : '';
+      return muni ? `${muni}, St. Louis County` : 'St. Louis County';
     },
     isSuburbanCoverage() {
       // Outside the city limits only county-wide layers answer, so the activity

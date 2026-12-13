@@ -24,9 +24,16 @@ import {
   SEX_OFFENDER_REGISTRY_URL,
   TEMPLATE_SOURCE_IDS
 } from './saReportEnrich';
+// buildRiskMeterRows lives in the lightweight saReportMeta module so the
+// briefing page can render the one shared row list without pulling the whole
+// report-enrichment engine into the entry bundle. Re-exported here because the
+// renderers and the specs have always imported it from this module.
+import { buildRiskMeterRows, CITY_ONLY_COVERAGES } from './saReportMeta';
 import { buildShareUrl } from './saShareUrl';
 
 export {
+  buildRiskMeterRows,
+  CITY_ONLY_COVERAGES,
   DEFAULT_REPORT_TEMPLATE,
   IMAGERY_CATALOG_LINKS,
   REPORT_TEMPLATES,
@@ -293,36 +300,6 @@ function buildSourcesList(templateId, entries = []) {
   });
 }
 
-/**
- * The briefing's property-and-housing meter rows, in display order, shared by the
- * page and both export renderers so the three can no longer drift apart the way
- * the hand-written triads did.
- *
- * Flood is last and conditional: the City of St. Louis floodplain layer is 329
- * polygons hugging the rivers, so for most addresses a "Not mapped" flood row was
- * filler. Where the address really is in or beside a floodplain the row is the
- * most important one on the card, which is why it is kept rather than dropped.
- */
-export function buildRiskMeterRows({ flood, vacancy, holc, lead, market, floodRelevant } = {}) {
-  const rows = [];
-  if (lead) {
-    rows.push({ key: 'lead', label: 'Lead pipes', info: lead });
-  }
-  if (vacancy) {
-    rows.push({ key: 'vacancy', label: 'Vacancy & blight', info: vacancy });
-  }
-  if (holc) {
-    rows.push({ key: 'holc', label: 'Redlining legacy', info: holc });
-  }
-  if (market) {
-    rows.push({ key: 'market', label: 'Market strength', info: market });
-  }
-  if (floodRelevant && flood) {
-    rows.push({ key: 'flood', label: 'Flood', info: flood });
-  }
-  return rows;
-}
-
 export function buildReportModel({
   location,
   briefing = null,
@@ -423,7 +400,15 @@ export function buildReportModel({
     metaSubtitle,
     takeaway,
     risks: { flood, vacancy, holc, lead, market, floodRelevant },
-    riskMeters: buildRiskMeterRows({ flood, vacancy, holc, lead, market, floodRelevant }),
+    riskMeters: buildRiskMeterRows({
+      flood,
+      vacancy,
+      holc,
+      lead,
+      market,
+      floodRelevant,
+      coverage: b.coverage || 'city'
+    }),
     zoning,
     civicDirectory: buildCivicDirectory(b),
     activity: {

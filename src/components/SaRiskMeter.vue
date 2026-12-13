@@ -7,7 +7,13 @@
     >
       <span class="sa-meter-label">{{ label }}</span>
 
+      <!-- Outside the city limits a city-only layer has nothing to measure, so it
+           is NOT meter-rendered: an empty four-segment track reads as "we checked
+           and it is fine", which is the opposite of the truth. -->
+      <span v-if="cityOnly" class="sa-meter-cityonly">{{ cityOnlyNote }}</span>
+
       <span
+        v-if="!cityOnly"
         class="sa-meter-track"
         role="meter"
         :aria-label="label"
@@ -24,9 +30,9 @@
         />
       </span>
 
-      <span class="sa-meter-word" :class="wordClass">{{ word }}</span>
+      <span v-if="!cityOnly" class="sa-meter-word" :class="wordClass">{{ word }}</span>
 
-      <span v-if="code" class="sa-meter-code">{{ code }}</span>
+      <span v-if="!cityOnly && code" class="sa-meter-code">{{ code }}</span>
 
       <button
         type="button"
@@ -107,6 +113,16 @@ export default defineComponent({
     clickableLens: {
       type: Boolean,
       default: false
+    },
+    // The underlying layer stops at the city line and this point is outside it.
+    // Renders one muted sentence in place of the meter rather than a false zero.
+    cityOnly: {
+      type: Boolean,
+      default: false
+    },
+    cityOnlyNote: {
+      type: String,
+      default: 'City of St. Louis data only'
     }
   },
   emits: ['selectLens'],
@@ -226,9 +242,14 @@ export default defineComponent({
 }
 
 .sa-meter-word {
+  min-width: 0;
   font-size: 0.84rem;
   font-weight: 600;
-  white-space: nowrap;
+  // The value now carries its own radius ("No service points within 400 m"), so
+  // it must be allowed to wrap: `nowrap` forced the grid track wider than the
+  // card at 390px and pushed the "i" button off the row.
+  overflow-wrap: break-word;
+  line-height: 1.25;
 
   &.is-lvl-none,
   &.is-lvl-0 {
@@ -243,6 +264,18 @@ export default defineComponent({
   &.is-lvl-3 {
     color: $sa-clay-dark;
   }
+}
+
+// Spans the track, value and code tracks so the muted sentence reads as one
+// statement rather than sitting in the value column like a measurement.
+.sa-meter-cityonly {
+  grid-column: 2 / 5;
+  min-width: 0;
+  color: $sa-muted;
+  font-size: 0.82rem;
+  font-style: italic;
+  line-height: 1.3;
+  overflow-wrap: break-word;
 }
 
 .sa-meter-code {

@@ -383,7 +383,7 @@ describe('saReportExport & saReportEnrich helpers', () => {
       }
     });
     expect(model.risks.lead.level).toBe(0);
-    expect(model.risks.lead.short).toBe('2.6% unknown or lead');
+    expect(model.risks.lead.short).toBe('2.6% unknown or lead within 400 m');
     expect(model.risks.market.word).toBe('Strong market');
     expect(model.riskMeters.map(r => r.key)).toEqual(['lead', 'vacancy', 'holc', 'market', 'flood']);
   });

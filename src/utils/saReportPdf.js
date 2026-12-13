@@ -120,11 +120,32 @@ export function meterLabelColW(doc, rows) {
   return Math.max(52, Math.min(118, widest + 10));
 }
 
-function drawRiskMeter(doc, { label, info, x, y, w, labelW, meaningLines = 1 }) {
+function drawRiskMeter(doc, { label, info, x, y, w, labelW, meaningLines = 1, cityOnly = false, cityOnlyNote = '' }) {
+  const labelColumn = Number.isFinite(labelW) ? labelW : 64;
+
+  // Outside the city a city-only layer gets a sentence, not pills. Drawing four
+  // empty segments in an export is the same lie the page used to tell.
+  if (cityOnly) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(METER_LABEL_PT);
+    setText(doc, BRAND.ink);
+    doc.text(doc.splitTextToSize(safe(label), labelColumn - 4)[0] || '', x, y);
+
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8.2);
+    setText(doc, BRAND.muted);
+    const noteW = w - labelColumn - 4;
+    const noteLines = doc
+      .splitTextToSize(safe(cityOnlyNote || 'City of St. Louis data only'), noteW)
+      .slice(0, 2);
+    doc.text(noteLines, x + labelColumn, y);
+    return;
+  }
+
   const level = Number.isFinite(info?.level) ? Math.max(0, Math.min(3, info.level)) : null;
   const filled = level === null ? 0 : level + 1;
   const fillColor = level === null ? BRAND.riskUnknown : BRAND.risk[level];
-  const labelCol = Number.isFinite(labelW) ? labelW : 64;
+  const labelCol = labelColumn;
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(METER_LABEL_PT);
@@ -450,6 +471,8 @@ function renderPage1(doc, model, visuals) {
     drawRiskMeter(doc, {
       label: row.label,
       info: row.info,
+      cityOnly: Boolean(row.cityOnly),
+      cityOnlyNote: row.cityOnlyNote || '',
       x: meterX,
       y,
       w: meterW,

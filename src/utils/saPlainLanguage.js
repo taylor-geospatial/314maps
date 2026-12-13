@@ -227,9 +227,11 @@ export function vacancyPlain(input) {
   const scope = `within ${radiusM} m`;
   if (count === 0) {
     return {
+      // The radius belongs in the value, not only in the "i" panel: "None nearby"
+      // left the reader guessing how near "nearby" was.
       level: 0,
-      word: 'None nearby',
-      short: 'No vacancy flags',
+      word: `None within ${radiusM} m`,
+      short: '',
       count: 0,
       meaning: `No parcel ${scope} is flagged on the city’s vacancy composite, and none is owned by the Land Reutilization Authority.`,
       color: RISK_COLORS[0]
@@ -261,7 +263,7 @@ export function vacancyPlain(input) {
   return {
     level,
     word,
-    short: `${count} flagged ${count === 1 ? 'parcel' : 'parcels'}`,
+    short: `${count} flagged ${count === 1 ? 'parcel' : 'parcels'} within ${radiusM} m`,
     count,
     meaning: `${parts.join(', ')}. Vacancy flags come from the city’s Tolemi-built composite of ownership, condemnation and building-status records.`,
     color: RISK_COLORS[level]
@@ -384,7 +386,7 @@ export function leadPlain(input) {
   if (!Number.isFinite(total) || total <= 0) {
     return {
       level: null,
-      word: 'No service points',
+      word: `No service points within ${radiusM} m`,
       short: '',
       pct: null,
       total: 0,
@@ -416,7 +418,7 @@ export function leadPlain(input) {
   return {
     level,
     word: LEAD_LEVEL_WORDS[level],
-    short: `${pct}% unknown or lead`,
+    short: `${pct}% unknown or lead within ${radiusM} m`,
     pct,
     total,
     lead,
