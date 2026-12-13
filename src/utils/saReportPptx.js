@@ -167,7 +167,36 @@ function addSectionLabel(slide, text, x, y, w) {
 
 const METER_LABEL_W = 1.5;
 
-function addRiskMeterRow(slide, pptx, { label, info, x, y, w, meaning = true }) {
+function addRiskMeterRow(slide, pptx, { label, info, x, y, w, meaning = true, cityOnly = false, cityOnlyNote = '' }) {
+  // Outside the city a city-only layer is labelled, not measured: four empty
+  // segments in a deck read as a clean bill of health that was never checked.
+  if (cityOnly) {
+    slide.addText(label, {
+      x,
+      y,
+      w: METER_LABEL_W,
+      h: 0.26,
+      fontFace: FONT_BODY,
+      fontSize: 10,
+      bold: true,
+      color: hex(BRAND.ink),
+      wrap: false,
+      margin: 0
+    });
+    slide.addText(cityOnlyNote || 'City of St. Louis data only', {
+      x: x + METER_LABEL_W + 0.06,
+      y,
+      w: Math.max(1, w - METER_LABEL_W - 0.06),
+      h: 0.26,
+      fontFace: FONT_BODY,
+      fontSize: 9,
+      italic: true,
+      color: hex(BRAND.muted),
+      margin: 0
+    });
+    return;
+  }
+
   const level = Number.isFinite(info?.level) ? Math.max(0, Math.min(3, info.level)) : null;
   const filled = level === null ? 0 : level + 1;
   const fillColor = level === null ? BRAND.riskUnknown : BRAND.risk[level];
@@ -950,6 +979,8 @@ function buildSlide2Context(pptx, model, visuals) {
     addRiskMeterRow(slide, pptx, {
       label: row.label,
       info: row.info,
+      cityOnly: Boolean(row.cityOnly),
+      cityOnlyNote: row.cityOnlyNote || '',
       x: rightX + 0.22,
       y: firstMeterY + i * meterPitch,
       w: rightW - 0.44,

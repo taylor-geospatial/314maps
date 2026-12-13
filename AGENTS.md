@@ -43,10 +43,11 @@ Keep site-local changes isolated to these files so upstream `portolan-browser` c
 | `src/components/SaHome.vue`, `SaVoxelHero.vue`, `SaSearchBox.vue`, `SaLocationBriefing.vue`, `SaCategoryFilter.vue`, `SaDatasetRow.vue`, `SaCodeAccess.vue`, `maps/SaFeatureInspector.vue` | Home page (voxel hero, unified dataset + address search, live DuckDB-WASM briefing, Popular ranking, map/table filters, collapsed dev disclosure) and MapLibre click-to-inspect feature card |
 | `src/components/SaFooter.vue`, `SaSnapshotSources.vue` | Quiet attribution, last-updated date, official portal links/link columns, and the live-catalog snapshot source list |
 | `src/components/SaAgentQuestions.vue`, `SaNeighborhood3d.vue` | Cross-dataset question cards on the home page, and the 3D neighborhood diorama used from location briefings |
-| `src/components/SaRiskMeter.vue`, `SaCategoryBars.vue`, `SaCivicList.vue`, `SaZoningSummary.vue` | Briefing meters (Lead pipes / Vacancy & blight / Redlining legacy / Market strength, plus a conditional Flood row), activity bar charts (311 requests, crime incidents), civic row list, and the zoning summary card |
+| `src/components/SaRiskMeter.vue`, `SaCategoryBars.vue`, `SaCivicList.vue`, `SaZoningSummary.vue` | Briefing meters (Lead pipes / Vacancy & blight / Redlining legacy / Market strength, plus a conditional Flood row, and a muted city-only state for points outside the city), activity bar charts (311 requests, crime incidents), civic row list (catalog links, external links, muted coverage statements), and the zoning summary card |
 | `src/views/SaQuestionAnswer.vue` | Per-question static/agent answer page; must render question + agent prompt gracefully even with no answer JSON on disk |
 | `src/data/saAgentQuestions.js`, `saAgentQuestionsAll.js`, `saAnswerTeasers.js` | Featured + full St. Louis cross-dataset question set and home-page answer teaser stubs |
 | `public/answers/*.json` | Per-question generated answer payloads (optional; UI degrades gracefully when absent) |
+| `src/utils/saLayerResolve.js`, `saCountyBriefing.js`, `saCityInsights.js` | Shared layer-URL resolution (city/county bases, tilesets, `-joined` siblings), the St. Louis County half of the briefing (council/fire/police/ESN/zoning/parks/tax code, FEMA county flood, national ACS + CDC tracts), and the city "what is around here" rows (recent sales, transit, businesses, permits, parks, fire station) |
 | `src/utils/saHome.js`, `saProjections.js`, `saConstants.js`, `saGeocoder.js`, `saDuckdb.js`, `saPlainLanguage.js`, `saFeatureFormat.js`, `saStacClean.js`, `saVoxelRenderer.js`, `saNeighborhood3d.js`, `saShareUrl.js`, `saReportEnrich.js`, `saReportExport.js`, `saReportMeta.js`, `saReportPdf.js`, `saReportPptx.js`, `saQuestionMapStyle.js` | `index.json` hydration, Popular ranking, EPSG:26915/3857 projections, St. Louis city/region bounds checks, tiered geocoding, the live location-briefing layer registry, plain-language dictionaries (floodplain, vacancy, HOLC, A–L zoning, CSB/NIBRS labels), map attribute formatting, STAC sanitization, Canvas2D isometric voxel renderer, 3D neighborhood engine, share-URL state, and PDF/PPTX report export |
 | `tests/unit/sa*.spec.js` | Unit tests for hydration, search ranking, projections, geocoding helpers, location relevance, and report generation — assertions must match St. Louis strings/bounds, kept in the same commit as the code change they cover |
 | `scripts/verify-314maps.mjs` | Playwright smoke check of a running build (branding, search, address briefing, map constraints, console errors) |
@@ -72,8 +73,15 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
 - **Nearby radius.** The briefing's "right here" counts (311 requests, crime incidents,
   land-bank and vacancy parcels) use a 150 m radius with GeoParquet row-group bbox pruning.
   311 is 1.5M rows in 76 Hilbert-ordered row groups, so a 150 m box reads ~2 groups.
-- **Layers with no St. Louis equivalent were dropped, not faked.** No fire stations, hospitals,
-  soil survey, storm surge, transit stops, colonias or crash data are mirrored.
+- **Layers with no St. Louis equivalent were dropped, not faked.** No hospitals, soil survey,
+  storm surge, colonias or crash data are mirrored. Two entries on this list were wrong and
+  have been corrected: `transit-stops` **is** published (Metro GTFS, 5,215 stops, with
+  `routes_served`, `n_routes` and `weekday_trips` already summarized per stop, in a single
+  400 KB row group), and while there is no dedicated fire-station collection,
+  `overture-places` carries named stations at `basic_category = 'fire_station'` (34 inside
+  the city once clipped to `city-boundary`; the raw 49 sweeps in Illinois and county
+  departments, and contains duplicate name variants at identical addresses -- so the
+  briefing names the *nearest* one and never publishes a count from it).
 - **The briefing's meters, and why Flood is conditional.** The band is Lead pipes
   (`lead-service-lines`, 400 m), Vacancy & blight (`vacancy-composite` + `lra-property`,
   150 m), Redlining legacy (`holc-redlining`), Market strength (`market-value-analysis`),
@@ -96,9 +104,72 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
 - **MVA cluster values are not all single letters.** `MVACluster` carries `Insufficient Data`
   alongside A–I; match the whole value, because taking its first character scores it as
   cluster I, the weakest band.
-- **Permits have no geometry.** `occupancy-permits`, `electrical-permits`, `plumbing-permits`,
-  `mechanical-permits` and `street-permits` all join by parcel handle / city block, so a
-  radius permits chart is impossible. The activity band is two cards, not three.
+- **Permits have no geometry -- but their published `-joined` siblings do.** The tabular
+  `occupancy-permits`, `electrical-permits`, `plumbing-permits`, `mechanical-permits` and
+  `street-permits` join by parcel handle / city block. However, each of the four trade
+  collections also publishes a `<collection>-joined.parquet` data asset carrying the parcel
+  polygon plus a `bbox` covering column, which is what makes the briefing's radius permits
+  row possible (`saCityInsights.js`). `property-sales-joined.parquet` is the same pattern.
+  The trade-off is granularity: the joined files keep only `PERMIT_YEAR` / `SALE_YEAR` and
+  drop `ISSUEDATE` / `SaleDate`, so these rows report whole years and the UI says so rather
+  than claiming a rolling 24-month window. Dropping `ISSUEDATE` also sidesteps a trap --
+  electrical and mechanical carry future-dated typos (2044-03-24, 2029-06-19) that make a
+  naive "most recent permit" read as 2044. The activity band is still two cards, not three.
+- **Outside the city line, say so -- do not render a zero.** `briefing.coverage` is
+  `city` | `municipal` | `region`; `CITY_ONLY_COVERAGES` (`saReportMeta.js`) is the single
+  test for "outside the city". Lead service lines, the vacancy composite, HOLC and the MVA
+  all stop at that line, and rendering them as "No service points" / "None nearby" told a
+  county reader their block was clean when it was never surveyed. `buildRiskMeterRows` marks
+  those four `cityOnly` outside the city and the page, the PDF and the PPTX each render one
+  muted sentence in place of the meter. The city-only stage-2 queries are not even issued
+  for such a point. County equivalents live in `saCountyBriefing.js` (council district, fire
+  district, police department, ESN, unincorporated zoning, nearest county park, tax code,
+  FEMA county flood delivery, national ACS + CDC tracts).
+- **County collections name their covering column `geometry_bbox`,** not `bbox` -- all of
+  them, not just the two city exceptions above. `detectBboxColumn` sniffs it, so callers that
+  go through `queryParquetBBox` / `readParquetTable` never branch on it, but anything reading
+  a county file directly must.
+- **`census-acs-national` carries no overall median household income.** The registered
+  collection points at `tract-wellbeing`, which has only race-disaggregated medians. The
+  overall figure lives in the sibling `tracts/tract-income`, which the 314maps catalog does
+  not register -- so a county address gets uninsured rate and population, not income.
+  Registering that collection is a catalog-side fix, not a browser one.
+- **`cdc-places-national` is tabular with no geometry at all.** Its sibling
+  `places_tract_points.parquet` has geometry and a `bbox`, but those geometries are tract
+  representative POINTS with zero-extent boxes, not tract polygons -- so a tight window
+  around an address misses them. The briefing resolves the GEOID by containment against
+  `tract-wellbeing.pmtiles` first, then selects by exact GEOID from a deliberately wide
+  window.
+- **Nearest-polygon rows measure rings, not bounding boxes.** A park's bbox is much larger
+  than the park, and the bbox-rectangle distance the point layers use is an under-estimate
+  big enough to reorder candidates: at Soulard it named Ray Leisure Park at 400 m when the
+  real nearest is Pontiac Square Park at 414 m. Park rows go through `queryPmtilesNear`,
+  which walks the actual rings, and widen their search in two steps so the common close case
+  does not pay for the rare far one.
+- **`parks` names its park column `TEXT_`** (there is no `NAME`/`PARK_NAME`), and county
+  `county-parks.PARK_NAME` contains a stray double space ("Grant's Trail  Park").
+- **`property-sales` is tabular and joins on `AsrParcelId` = `parcels.ParcelId`,** both
+  zero-padded 11-char VARCHARs -- no cast, and the `.0` trap in `NOTES-data-findings.md` is
+  specific to `vacancy-composite.HANDLE`. Casting these through a numeric type *breaks* the
+  join by stripping the padding. `SaleTypeDescr` must be filtered: `Multi Loc.`/`Multi-Valid`
+  are bulk conveyances with medians in the millions and `Zero Value` is a literal $1, so an
+  unfiltered median runs ~11% high. The file effectively ends 2025-12-31, so a literal "last
+  24 months" window would name a period half of which holds no data.
+- **`overture-places` renamed its category column to `basic_category`** (plus a `taxonomy`
+  struct) in the 2026-11-18 release; the old nested `categories` struct is gone. Names are
+  nested at `names.primary`, there is no flat `name`, and `operating_status` must be filtered
+  or closed businesses are counted as open. It has no mirror-local `.pmtiles` (404) -- its
+  tiles asset points at Overture's global S3 file, so the `<base>/<cat>/<coll>/<coll>.pmtiles`
+  convention does not hold for this one collection.
+- **Three things the data genuinely cannot answer, and the briefing says so rather than
+  guessing.** `schools` has no grade/level column (confirmed against the upstream ArcGIS
+  service; the collection description's claim of "grades, and ages" is a catalog metadata
+  defect), so there is no nearest-elementary/middle/high. No mirrored dataset names an
+  alderperson -- `wards.MEMBERS` is a redistricting "members per district" count, `1.0` on
+  every row -- so the ward row links to `stlouis-mo.gov/government/wards/<NN>/index.cfm`
+  instead, and the ward number **must** be zero-padded or wards 1-9 404. And there is no
+  precinct-to-polling-place join anywhere in the mirror, so "your polling place" is not
+  offered.
 - **City-only vs county.** CSB 311 and SLMPD crime stop at the city line; `coverage` is
   `city` | `municipal` | `region`, and the briefing hides the activity band outside the city.
 - **Known data traps** (see also `NOTES-data-findings.md` in the workspace root): Strategic

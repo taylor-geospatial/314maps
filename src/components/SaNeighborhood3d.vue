@@ -1,10 +1,23 @@
 <template>
   <div
     class="sa-nb3d"
-    :class="{ 'is-live': isLiveMode, 'is-loading': loading }"
+    :class="{ 'is-live': isLiveMode, 'is-loading': loading, 'is-out': outOfCity }"
     @pointerenter="$emit('interact')"
   >
-    <div class="sa-nb3d-frame">
+    <!-- Outside the city limits there is no model to draw: the Overture/parcel
+         layers behind the diorama are a City of St. Louis extract. Collapsing the
+         whole section to one note keeps the badge from floating over a dead frame
+         (it is absolutely positioned, so an empty stage let it overlap the copy
+         beneath it). -->
+    <p v-if="outOfCity" class="sa-nb3d-oos" role="note">
+      <span class="sa-nb3d-oos-mark" aria-hidden="true" />
+      <span class="sa-nb3d-oos-body">
+        <span class="sa-nb3d-oos-head">3D view covers the City of St. Louis</span>
+        <span class="sa-nb3d-oos-detail">{{ outOfCoverageDetail }}</span>
+      </span>
+    </p>
+
+    <div v-else class="sa-nb3d-frame">
       <div ref="stage" class="sa-nb3d-stage" />
       <div
         v-if="statusChip"
@@ -65,7 +78,7 @@
       </div>
     </div>
 
-    <p v-else class="sa-nb3d-caption">
+    <p v-else-if="!outOfCity" class="sa-nb3d-caption">
       Every block is a real building footprint from Overture Maps. Search an address to build yours.
     </p>
   </div>
@@ -164,6 +177,12 @@ export default defineComponent({
       type: String,
       default: ''
     },
+    // Where the pin actually is when it falls outside the city limits, e.g.
+    // "Oakland, St. Louis County". Only read by the out-of-coverage note.
+    outsideLabel: {
+      type: String,
+      default: ''
+    },
     // Set by the briefing when the address is inside, or within ~250 m of, a city
     // floodplain polygon. Gates the flood tab the same way it gates the flood meter.
     floodRelevant: {
@@ -195,9 +214,18 @@ export default defineComponent({
     },
     statusChip() {
       if (this.loading) return 'Building your block…';
-      if (this.outOfCity) return '3D model covers the City of St. Louis';
+      // Out-of-coverage no longer earns a floating chip: it renders as the
+      // compact `.sa-nb3d-oos` note instead, which cannot overlap anything.
       if (this.loadError && this.center) return 'Live 3D unavailable · showing St. Louis preview';
       return '';
+    },
+    // "this address is in Oakland, St. Louis County" where the municipality is
+    // known, falling back to the county alone when it is not.
+    outOfCoverageDetail() {
+      const where = String(this.outsideLabel || '').trim();
+      return where
+        ? `This address is in ${where}.`
+        : 'This address is outside the city limits.';
     },
     legendItems() {
       return LEGENDS[this.activeLens] || LEGENDS.neighborhood;
@@ -859,6 +887,50 @@ export default defineComponent({
   color: $sa-muted;
   font-size: 12.5px;
   line-height: 1.45;
+}
+
+// The whole 3D section when the pin is outside the city: one compact card, no
+// stage, no floating chip, no dead space.
+.sa-nb3d-oos {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid $sa-line;
+  border-left: 3px solid $sa-clay;
+  border-radius: 4px;
+  background: $sa-canvas;
+}
+
+.sa-nb3d-oos-mark {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: $sa-clay;
+  box-shadow: 0 0 0 2px $sa-clay-tint;
+  flex-shrink: 0;
+}
+
+.sa-nb3d-oos-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sa-nb3d-oos-head {
+  color: $sa-ink;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.sa-nb3d-oos-detail {
+  color: $sa-muted;
+  font-size: 12.5px;
+  line-height: 1.4;
 }
 
 @media (max-width: 575.98px) {

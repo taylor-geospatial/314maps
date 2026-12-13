@@ -18,7 +18,11 @@ const ACRONYMS = new Set([
   'HVAC', 'EMS', 'DWI', 'ID', 'CBD', 'PUD', 'HOA', 'NA', 'NE', 'NW', 'SE',
   'SW', 'N', 'S', 'E', 'W', 'II', 'III', 'IV', 'LLC', 'LP', 'INC', 'ROW',
   'DNR', 'MODOT', 'IDOT', 'IH', 'SH', 'USPS', 'DMV', 'ZIP', 'GIS', 'LED',
-  'PDF', 'CDP', 'KIPP', 'YMCA'
+  'PDF', 'CDP', 'KIPP', 'YMCA',
+  // County agency and Metro bus-stop abbreviations. Without these, "KIRKWOOD PD"
+  // title-cases to "Kirkwood Pd" and the bound suffix on a transit stop name
+  // ("12TH STREET @ ALLEN NB") becomes "Nb".
+  'PD', 'FD', 'PSAP', 'ESN', 'NB', 'SB', 'EB', 'WB'
 ]);
 
 const LOWERCASE_WORDS = new Set([
@@ -227,9 +231,11 @@ export function vacancyPlain(input) {
   const scope = `within ${radiusM} m`;
   if (count === 0) {
     return {
+      // The radius belongs in the value, not only in the "i" panel: "None nearby"
+      // left the reader guessing how near "nearby" was.
       level: 0,
-      word: 'None nearby',
-      short: 'No vacancy flags',
+      word: `None within ${radiusM} m`,
+      short: '',
       count: 0,
       meaning: `No parcel ${scope} is flagged on the city’s vacancy composite, and none is owned by the Land Reutilization Authority.`,
       color: RISK_COLORS[0]
@@ -261,7 +267,7 @@ export function vacancyPlain(input) {
   return {
     level,
     word,
-    short: `${count} flagged ${count === 1 ? 'parcel' : 'parcels'}`,
+    short: `${count} flagged ${count === 1 ? 'parcel' : 'parcels'} within ${radiusM} m`,
     count,
     meaning: `${parts.join(', ')}. Vacancy flags come from the city’s Tolemi-built composite of ownership, condemnation and building-status records.`,
     color: RISK_COLORS[level]
@@ -384,7 +390,7 @@ export function leadPlain(input) {
   if (!Number.isFinite(total) || total <= 0) {
     return {
       level: null,
-      word: 'No service points',
+      word: `No service points within ${radiusM} m`,
       short: '',
       pct: null,
       total: 0,
@@ -416,7 +422,7 @@ export function leadPlain(input) {
   return {
     level,
     word: LEAD_LEVEL_WORDS[level],
-    short: `${pct}% unknown or lead`,
+    short: `${pct}% unknown or lead within ${radiusM} m`,
     pct,
     total,
     lead,
@@ -890,8 +896,69 @@ function zoningPhrase(z) {
 /**
  * Deterministic 1-2 sentence plain-English neighborhood summary from briefing + 3D model stats.
  */
+/**
+ * Summary sentence for an address outside the City of St. Louis.
+ *
+ * Without this, a county briefing opened with an empty takeaway slot: every
+ * clause the city version builds (neighbourhood, HOLC grade, vacancy, city
+ * zoning) comes from a city-only layer, so they all dropped out and left a band
+ * of white space above the card. The county has its own facts -- municipality,
+ * council district, who answers a 911 call, the FEMA county flood reading -- so
+ * the honest fix is to say them rather than to collapse the slot.
+ */
+function buildCountyTakeaway(briefing) {
+  const civic = briefing.countyCivic || {};
+  const muni = briefing.municipality ? humanCase(briefing.municipality) : '';
+  const sentences = [];
+
+  const where = [];
+  if (muni) {
+    where.push(`In ${muni}, St. Louis County`);
+  }
+  else {
+    where.push('In unincorporated St. Louis County');
+  }
+  if (civic.councilDistrict?.name) {
+    where.push(`county council ${civic.councilDistrict.name.toLowerCase()}`);
+  }
+  sentences.push(`${where.join(', ')}.`);
+
+  const services = [];
+  if (civic.policeDepartment?.name) {
+    services.push(civic.policeDepartment.name);
+  }
+  if (civic.fireDistrict?.name) {
+    services.push(`${humanCase(civic.fireDistrict.name)} fire district`);
+  }
+  if (services.length > 0) {
+    sentences.push(`Served by ${services.join(' and ')}.`);
+  }
+
+  const flood = briefing.floodZone
+    ? floodPlain(briefing.floodZone.zone, briefing.floodZone.subtype, briefing.floodZone.highRisk ? 'T' : '')
+    : null;
+  if (flood && flood.level >= 2) {
+    sentences.push(`${flood.word} flood risk on the FEMA county map: ${flood.short.toLowerCase()}.`);
+  }
+  else if (briefing.floodNearby?.within && !briefing.floodNearby.inside && Number.isFinite(briefing.floodNearby.distM)) {
+    sentences.push(`Outside the mapped flood zone, but one begins about ${briefing.floodNearby.distM} m away.`);
+  }
+
+  // The city's own meters stop at the city line, and saying so is the point.
+  sentences.push(
+    'Lead-service, vacancy, redlining and market readings come from City of St. Louis layers and do not reach this address.'
+  );
+  return sentences.join(' ');
+}
+
 export function buildTakeaway(briefing, nb3dReady = null) {
   if (!briefing || typeof briefing !== 'object') return '';
+
+  // Outside the city line nearly every clause below is unanswerable, so the
+  // county gets its own summary rather than an empty one.
+  if (briefing.coverage && briefing.coverage !== 'city' && briefing.countyCivic) {
+    return buildCountyTakeaway(briefing);
+  }
 
   const floodInfo = briefing.floodZone
     ? floodPlain(briefing.floodZone.zone, briefing.floodZone.subtype, briefing.floodZone.highRisk ? 'T' : '')
@@ -998,3 +1065,109 @@ export function buildTakeaway(briefing, nb3dReady = null) {
 }
 
 export const takeaway = buildTakeaway;
+
+/**
+ * The flood reading for a briefing, as the page, the PDF and the PPTX all must
+ * render it.
+ *
+ * The Flood row only exists when a mapped zone is inside, or within 250 m of,
+ * the point -- so a missing zone here does NOT mean "unmapped", it means "just
+ * outside one", which is a finding worth stating. Rendering it as "Not mapped"
+ * next to a floodplain 179 m away is exactly the filler the row was made
+ * conditional to avoid.
+ *
+ * This lives here, beside floodPlain, rather than in the briefing component,
+ * because the component is only one of three renderers: when it owned the rule,
+ * the page read "Outside the mapped zone - nearest 179 m away" while the
+ * exported PDF of the same address still read "Not mapped".
+ */
+export function floodReadingFor(briefing) {
+  const f = briefing?.floodZone;
+  if (f) {
+    return floodPlain(f.zone, f.subtype, f.highRisk ? 'T' : '');
+  }
+  const base = floodPlain('');
+  const near = briefing?.floodNearby;
+  if (near?.within && !near.inside && Number.isFinite(near.distM)) {
+    const label = `nearest ${near.distM} m away`;
+    return {
+      ...base,
+      level: 0,
+      word: 'Outside the mapped zone',
+      short: label,
+      code: label,
+      meaning: `This spot is not inside a mapped flood zone, but one begins about ${near.distM} m away. FEMA notes that over 20% of flood claims come from outside high-risk zones, and a boundary this close is worth checking against the current FIRM panel.`
+    };
+  }
+  return base;
+}
+
+// ------------------------------------------------- Place-page and ward links
+
+/**
+ * Slug for a City of St. Louis neighbourhood's static place page
+ * (`/places/<slug>/`, 88 of them, emitted by scripts/generate-seo.mjs).
+ *
+ * The slug is NOT computed by the generator -- it is read verbatim out of
+ * `scripts/stl_neighborhoods_summary.json`, so this function reproduces that
+ * snapshot's convention rather than defining it. The snapshot is 139 KB and has
+ * no business in the browser bundle, so `saPlainLanguage.spec.js` asserts this
+ * derivation against all 88 of its records instead: if the snapshot ever adopts
+ * a different convention, that test fails rather than the site quietly linking
+ * to a 404.
+ *
+ * The apostrophe rule is the one that bites: "O'Fallon" is `ofallon`, not
+ * `o-fallon`, so apostrophes are dropped before the separator pass, not
+ * replaced by it.
+ */
+export function placeSlug(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * The City of St. Louis's own page for a ward.
+ *
+ * The ward number must be zero-padded to two digits: `/government/wards/7/`
+ * 404s while `/government/wards/07/` resolves, so an unpadded template breaks
+ * on nine of the fourteen wards.
+ */
+export function wardPageUrl(wardNumber) {
+  const n = Number(String(wardNumber ?? '').replace(/[^0-9]/g, ''));
+  if (!Number.isFinite(n) || n < 1 || n > 28) {
+    return '';
+  }
+  return `https://www.stlouis-mo.gov/government/wards/${String(n).padStart(2, '0')}/index.cfm`;
+}
+
+/**
+ * Overture's `basic_category` values are snake_case machine labels
+ * ("personal_or_beauty_service"). This is the reader-facing form.
+ */
+export function placeCategoryPlain(raw) {
+  const key = String(raw || '').trim().toLowerCase();
+  if (!key) {
+    return '';
+  }
+  const special = {
+    bar: 'bars',
+    restaurant: 'restaurants',
+    cafe: 'cafés',
+    personal_or_beauty_service: 'personal care',
+    social_or_community_service: 'community services',
+    professional_services: 'professional services',
+    automotive_service: 'auto services',
+    building_or_construction_service: 'construction trades',
+    home_service: 'home services',
+    historic_site: 'historic sites',
+    accommodation: 'places to stay',
+    shopping: 'shops',
+    health_and_medical: 'health & medical',
+    laundry_service: 'laundry services',
+    manufacturer: 'manufacturers'
+  };
+  return special[key] || key.replace(/_/g, ' ');
+}

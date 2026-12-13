@@ -122,7 +122,11 @@
 
     <p v-if="error" class="sa-snap-error" role="status">{{ error }}</p>
 
-    <div class="sa-snap-takeaway-wrap">
+    <!-- Collapsed entirely when there is neither a takeaway nor a load in
+         flight: the reserved min-height is there to stop the card jumping while
+         the sentence loads, not to leave a band of white space on a card that
+         will never have one. -->
+    <div v-if="takeawayText || loading" class="sa-snap-takeaway-wrap">
       <p v-if="takeawayText" class="sa-snap-takeaway">{{ takeawayText }}</p>
       <div v-else-if="loading" class="sa-snap-takeaway-skel" aria-busy="true">
         <span class="sa-skel sa-skel-line-1" />
@@ -130,7 +134,10 @@
       </div>
     </div>
 
-    <div class="sa-snap-main">
+    <!-- With no model to show, the two-column split would leave a tall empty
+         well beside the meters. The section goes single-column instead: the
+         note sits above, full width, and the meters get the whole card. -->
+    <div class="sa-snap-main" :class="{ 'is-flat': isOutsideCity }">
       <div class="sa-snap-visual">
         <SaNeighborhood3d
           ref="nb3d"
@@ -141,6 +148,7 @@
           :radiusM="400"
           :bytesByKey="bytesByKey"
           :briefingCoverage="briefing?.coverage || ''"
+          :outsideLabel="outsideCityLabel"
           :floodRelevant="showFloodRow"
           @lens-change="onLensChange"
           @ready="onModelReady"
@@ -156,67 +164,25 @@
         </div>
 
         <template v-else>
+          <!-- One list, built by buildRiskMeterRows, so the page, the PDF and the
+               PPTX can no longer drift apart. Order, the conditional Flood row and
+               the outside-the-city "city data only" handling all live there. -->
           <div class="sa-meters-group">
             <SaRiskMeter
-              label="Lead pipes"
-              :level="leadInfo.level"
-              :word="leadInfo.word"
-              :code="leadInfo.short"
-              :meaning="leadInfo.meaning"
-              :extraNote="leadNote"
-              :linkData="entryMap.get('lead-service-lines')?.link || null"
-              :linkTitle="entryMap.get('lead-service-lines')?.title || 'Lead service line inventory'"
+              v-for="row in meterRows"
+              :key="row.key"
+              :label="row.label"
+              :level="row.info.level"
+              :word="row.info.word"
+              :code="row.info.code || row.info.short"
+              :meaning="row.info.meaning"
+              :extraNote="row.extraNote"
+              :cityOnly="row.cityOnly"
+              :cityOnlyNote="row.cityOnlyNote"
+              :linkData="entryMap.get(row.datasetId)?.link || null"
+              :linkTitle="entryMap.get(row.datasetId)?.title || row.linkTitle"
               :mapState="mapState"
-            />
-            <SaRiskMeter
-              label="Vacancy & blight"
-              :level="vacancyInfo.level"
-              :word="vacancyInfo.word"
-              :code="vacancyInfo.short"
-              :meaning="vacancyInfo.meaning"
-              :extraNote="landBankNote"
-              :linkData="entryMap.get('vacancy-composite')?.link || null"
-              :linkTitle="entryMap.get('vacancy-composite')?.title || 'Parcel vacancy composite'"
-              :mapState="mapState"
-            />
-            <SaRiskMeter
-              label="Redlining legacy"
-              :level="holcInfo.level"
-              :word="holcInfo.word"
-              :code="holcInfo.short"
-              :meaning="holcInfo.meaning"
-              :extraNote="holcAreaNote"
-              :linkData="entryMap.get('holc-redlining')?.link || null"
-              :linkTitle="entryMap.get('holc-redlining')?.title || '1930s HOLC redlining grades'"
-              :mapState="mapState"
-            />
-            <SaRiskMeter
-              v-if="marketInfo"
-              label="Market strength"
-              :level="marketInfo.level"
-              :word="marketInfo.word"
-              :code="marketInfo.short"
-              :meaning="marketInfo.meaning"
-              :extraNote="marketNote"
-              :linkData="entryMap.get('market-value-analysis')?.link || null"
-              :linkTitle="entryMap.get('market-value-analysis')?.title || '2024 Market Value Analysis'"
-              :mapState="mapState"
-            />
-            <!-- Flood only earns a row where there is a floodplain to be in: the city
-                 layer is 329 polygons on the rivers, so elsewhere "Not mapped" was
-                 filler, not a finding. Same signal gates the 3D flood lens tab. -->
-            <SaRiskMeter
-              v-if="showFloodRow"
-              label="Flood"
-              :level="floodInfo.level"
-              :word="floodInfo.word"
-              :code="floodInfo.code"
-              :meaning="floodInfo.meaning"
-              :extraNote="floodProximityNote || floodInfo.insurance"
-              :linkData="entryMap.get('floodplain')?.link || null"
-              :linkTitle="entryMap.get('floodplain')?.title || 'City floodplain'"
-              :mapState="mapState"
-              :clickableLens="true"
+              :clickableLens="row.key === 'flood' && !row.cityOnly"
               @select-lens="activateFloodLens"
             />
           </div>
@@ -310,20 +276,25 @@ import BIconCheck2 from '~icons/bi/check2';
 import BIconChevronDown from '~icons/bi/chevron-down';
 import BIconDownload from '~icons/bi/download';
 import BIconLink45deg from '~icons/bi/link-45deg';
+import homeConfig from '../../config/home.config.js';
 import { buildBytesByKey } from '../utils/saNeighborhood3d';
 import {
   buildTakeaway,
   callTypePlain,
   floodPlain,
+  floodReadingFor,
   holcPlain,
   humanCase,
   leadPlain,
   marketPlain,
+  placeCategoryPlain,
+  placeSlug,
   schoolPlain,
   vacancyPlain,
+  wardPageUrl,
   zoningPlain
 } from '../utils/saPlainLanguage';
-import { DEFAULT_REPORT_TEMPLATE, REPORT_TEMPLATES } from '../utils/saReportMeta';
+import { buildRiskMeterRows, DEFAULT_REPORT_TEMPLATE, REPORT_TEMPLATES } from '../utils/saReportMeta';
 import SaCategoryBars from './SaCategoryBars.vue';
 import SaCivicList from './SaCivicList.vue';
 import SaNeighborhood3d from './SaNeighborhood3d.vue';
@@ -337,6 +308,30 @@ import StacLink from './StacLink.vue';
 // line on the income scale, not a true population-weighted city median.
 const ST_LOUIS_MEDIAN_INCOME = 50703;
 const INCOME_SCALE_MAX = 150000;
+
+// Distances read in metres up to a quarter mile and in miles beyond it: "1,676 m
+// away" is not how anyone describes a park on the other side of town.
+function formatDistance(metres) {
+  const m = Number(metres);
+  if (!Number.isFinite(m) || m < 0) {
+    return '';
+  }
+  if (m < 1000) {
+    return `${Math.round(m / 10) * 10} m`;
+  }
+  return `${(m / 1609.344).toFixed(1)} mi`;
+}
+
+function formatPrice(amount) {
+  const n = Number(amount);
+  if (!Number.isFinite(n) || n <= 0) {
+    return 'n/a';
+  }
+  if (n >= 1e6) {
+    return `$${(n / 1e6).toFixed(1)}M`;
+  }
+  return `$${Math.round(n / 1000)}k`;
+}
 
 export default defineComponent({
   name: 'SaLocationBriefing',
@@ -421,6 +416,12 @@ export default defineComponent({
     bytesByKey() {
       return buildBytesByKey(this.entries);
     },
+    // Static place pages live beside the app, so they follow whatever path
+    // prefix the build was configured with rather than a hardcoded /314maps/.
+    placesBaseUrl() {
+      const base = String(homeConfig.siteUrl || '').replace(/\/+$/, '');
+      return base ? `${base}/places/` : 'places/';
+    },
     zoningEntry() {
       // Outside the city limits the only mirrored zoning is St. Louis County's
       // unincorporated-area layer; inside, it is the city's single citywide layer.
@@ -501,8 +502,8 @@ export default defineComponent({
       return this.loading && (!this.briefing || (this.briefing.stage || 0) < 1);
     },
     floodInfo() {
-      const f = this.briefing?.floodZone;
-      return f ? floodPlain(f.zone, f.subtype, f.highRisk ? 'T' : '') : floodPlain('');
+      // Shared with both export renderers -- see floodReadingFor().
+      return floodReadingFor(this.briefing);
     },
     // True only where the city floodplain layer actually has something to say about
     // this address: inside a polygon, or within FLOOD_NEAR_RADIUS_M of one.
@@ -558,7 +559,9 @@ export default defineComponent({
       if (!l || !l.count) {
         return '';
       }
-      const parts = [`${l.count} LRA land-bank ${l.count === 1 ? 'parcel' : 'parcels'} nearby`];
+      const parts = [
+        `${l.count} LRA land-bank ${l.count === 1 ? 'parcel' : 'parcels'} within ${l.radiusM} m`
+      ];
       if (l.nearestAddress) {
         parts.push(`nearest ${humanCase(l.nearestAddress)}`);
       }
@@ -573,6 +576,49 @@ export default defineComponent({
     holcAreaNote() {
       const label = this.holcInfo.areaLabel;
       return label ? `HOLC area ${label}` : '';
+    },
+    // Per-row trimmings the shared builder has no business knowing about: the
+    // expanded note, which catalog entry the "open map" link points at, and the
+    // fallback link title. Keyed by the builder's row key.
+    meterRows() {
+      const chrome = {
+        lead: {
+          extraNote: this.leadNote,
+          datasetId: 'lead-service-lines',
+          linkTitle: 'Lead service line inventory'
+        },
+        vacancy: {
+          extraNote: this.landBankNote,
+          datasetId: 'vacancy-composite',
+          linkTitle: 'Parcel vacancy composite'
+        },
+        holc: {
+          extraNote: this.holcAreaNote,
+          datasetId: 'holc-redlining',
+          linkTitle: '1930s HOLC redlining grades'
+        },
+        market: {
+          extraNote: this.marketNote,
+          datasetId: 'market-value-analysis',
+          linkTitle: '2024 Market Value Analysis'
+        },
+        flood: {
+          extraNote: this.floodProximityNote || this.floodInfo.insurance || '',
+          // Outside the city the flood reading comes from the FEMA NFHL county
+          // delivery, so the row must link to that collection, not the city layer.
+          datasetId: this.isOutsideCity ? 'stlouis-county-flood-hazard' : 'floodplain',
+          linkTitle: this.isOutsideCity ? 'FEMA NFHL flood hazard (St. Louis County)' : 'City floodplain'
+        }
+      };
+      return buildRiskMeterRows({
+        flood: this.floodInfo,
+        vacancy: this.vacancyInfo,
+        holc: this.holcInfo,
+        lead: this.leadInfo,
+        market: this.marketInfo,
+        floodRelevant: this.showFloodRow,
+        coverage: this.briefing?.coverage || 'city'
+      }).map(row => ({ ...row, ...(chrome[row.key] || { extraNote: '', datasetId: '', linkTitle: row.label }) }));
     },
     parsedZoning() {
       const z = this.briefing?.zoning;
@@ -615,6 +661,37 @@ export default defineComponent({
           humanCase(b.municipality)
         );
       }
+      // The 88 city neighbourhoods each have a static place page on this site.
+      // County municipalities do NOT -- generate-seo.mjs only ever reads the
+      // city neighbourhood snapshot, so /places/oakland/ is a 404 and this row
+      // is city-only on purpose.
+      const nbName = b.coverage === 'city' ? b.neighborhoods?.[0]?.name : '';
+      const nbSlug = nbName ? placeSlug(nbName) : '';
+      if (nbSlug) {
+        add(
+          'nb-profile',
+          null,
+          'Neighborhood profile',
+          humanCase(nbName),
+          'population, housing and risk summary',
+          { href: `${this.placesBaseUrl}${nbSlug}/` }
+        );
+      }
+      // No mirrored dataset names an alderperson -- wards.MEMBERS is a
+      // redistricting "members per district" count (1.0 on every row), not a
+      // person. The official ward page is where the name actually lives, so the
+      // row links there instead of guessing.
+      const wardUrl = b.coverage === 'city' && b.ward ? wardPageUrl(b.ward.number) : '';
+      if (wardUrl) {
+        add(
+          'ward',
+          null,
+          'Ward',
+          `Ward ${b.ward.number}`,
+          b.ward.population ? `${b.ward.population.toLocaleString()} residents · alderperson on stlouis-mo.gov` : 'alderperson on stlouis-mo.gov',
+          { href: wardUrl }
+        );
+      }
       if (b.historicDistrict?.name) {
         add(
           'historic',
@@ -648,7 +725,21 @@ export default defineComponent({
           turnout
         );
       }
-      if (b.nearestSchool?.name) {
+      // The schools layer is a City of St. Louis extract. Outside the city its
+      // "nearest" school is simply the closest one across the city line -- the
+      // Kirkwood briefing offered a city high school 4.69 mi away as if it were
+      // the local school. Say what the layer covers instead of answering wrongly.
+      if (this.isOutsideCity) {
+        add(
+          'school',
+          'schools',
+          'Nearest school',
+          'City of St. Louis schools only',
+          'no county school layer is mirrored',
+          { muted: true }
+        );
+      }
+      else if (b.nearestSchool?.name) {
         add(
           'school',
           'schools',
@@ -658,14 +749,194 @@ export default defineComponent({
         );
       }
       if (b.recentCrime && b.recentCrime.total > 0) {
+        const detail = [`last ${b.recentCrime.windowMonths} months`];
+        if (b.recentCrime.items?.[0]) {
+          detail.push(`most common: ${callTypePlain(b.recentCrime.items[0].label)}`);
+        }
         add(
           'crime',
           'crime',
-          `Crime incidents (${b.recentCrime.radiusM} m)`,
-          `${b.recentCrime.total.toLocaleString()} in ${b.recentCrime.windowMonths} months`,
-          b.recentCrime.items?.[0] ? `most common: ${callTypePlain(b.recentCrime.items[0].label)}` : ''
+          'Crime incidents',
+          `${b.recentCrime.total.toLocaleString()} within ${b.recentCrime.radiusM} m`,
+          detail.join(' · ')
         );
       }
+      // ---- St. Louis County rows (outside the city limits) -----------------
+      const cc = b.countyCivic;
+      if (cc) {
+        if (cc.councilDistrict) {
+          // The county file carries no council-member name (all seven rows hold
+          // only the district label and a packed colour), so the row names the
+          // district and stops there rather than inventing a representative.
+          add('county-council', 'council-districts', 'County council', cc.councilDistrict.name);
+        }
+        if (cc.policeDepartment) {
+          add(
+            'county-police',
+            'police-departments',
+            'Police',
+            cc.policeDepartment.name,
+            cc.policeDepartment.phone
+          );
+        }
+        if (cc.fireDistrict) {
+          const detail = [cc.fireDistrict.provider, cc.fireDistrict.type]
+            .filter(Boolean)
+            .map(t => humanCase(t))
+            .join(' · ');
+          add('county-fire', 'fire-districts', 'Fire district', humanCase(cc.fireDistrict.name), detail);
+        }
+        if (cc.esn) {
+          const dispatch = [cc.esn.police, cc.esn.fire, cc.esn.ems]
+            .filter(Boolean)
+            .map(t => humanCase(t));
+          add(
+            'county-esn',
+            'esn-boundaries',
+            '911 service area',
+            `ESN ${cc.esn.number}`,
+            [...new Set(dispatch)].join(' · ')
+          );
+        }
+        if (cc.zoning) {
+          // County zoning covers unincorporated areas only: 2,605 polygons, with
+          // the 90-odd incorporated municipalities' own codes not mirrored. A
+          // miss is a finding, not a gap.
+          if (cc.zoning.unincorporated && cc.zoning.code) {
+            add('county-zoning', 'stlouis-county-zoning', 'County zoning', cc.zoning.code, 'unincorporated St. Louis County');
+          }
+          else {
+            add(
+              'county-zoning',
+              'stlouis-county-zoning',
+              'Zoning',
+              `Zoned by ${humanCase(b.municipality || 'the municipality')}`,
+              'municipal codes are not mirrored; county zoning covers unincorporated areas only',
+              { muted: true }
+            );
+          }
+        }
+        if (cc.nearestPark) {
+          const acres = cc.nearestPark.acres ? ` · ${cc.nearestPark.acres} acres` : '';
+          add(
+            'county-park',
+            'county-parks',
+            'Nearest county park',
+            `${humanCase(cc.nearestPark.name)} — ${formatDistance(cc.nearestPark.distM)}`,
+            `${humanCase(cc.nearestPark.municipality || '')}${acres}`.replace(/^ · /, '')
+          );
+        }
+        if (cc.taxCode) {
+          add('county-tax', 'tax-code-boundaries', 'Tax code', cc.taxCode.code);
+        }
+      }
+
+      if (b.nationalHealth) {
+        const h = b.nationalHealth;
+        const parts = [];
+        if (Number.isFinite(h.diabetesPct)) parts.push(`${h.diabetesPct}% adult diabetes`);
+        if (Number.isFinite(h.uninsuredPct)) parts.push(`${h.uninsuredPct}% uninsured`);
+        if (parts.length > 0) {
+          add('national-health', 'cdc-places-national', 'Tract health', parts[0], parts.slice(1).join(' · '));
+        }
+      }
+      if (b.nationalTract?.geoid) {
+        const t = b.nationalTract;
+        const tractNum = String(t.name || t.geoid).match(/Tract\s+([\d.]+)/)?.[1]
+          || String(t.geoid).slice(-6);
+        const detail = Number.isFinite(t.population)
+          ? `${t.population.toLocaleString()} residents`
+          : '';
+        // NOTE: `tract-wellbeing` carries only race-disaggregated incomes; the
+        // overall median household income lives in the sibling `tract-income`
+        // collection, which the 314maps catalog does not register. Until it
+        // does, a county address gets uninsured rate, not income.
+        // Deliberately NOT the uninsured rate: the CDC row above already carries
+        // one, from a different survey, and two slightly different "uninsured"
+        // percentages side by side read as an error rather than as two sources.
+        const extra = Number.isFinite(t.disabilityPct) ? `${t.disabilityPct}% with a disability` : '';
+        add(
+          'national-tract',
+          'census-acs-national',
+          `Census tract ${tractNum}`,
+          detail || `Tract ${tractNum}`,
+          extra
+        );
+      }
+
+      // ---- City of St. Louis "what is around here" rows ---------------------
+      if (b.transit?.nearest) {
+        const t = b.transit;
+        const routes = t.nearest.routes ? `route${/[,]/.test(t.nearest.routes) ? 's' : ''} ${t.nearest.routes}` : '';
+        const detail = [
+          routes,
+          t.nearest.weekdayTrips ? `${t.nearest.weekdayTrips} weekday trips` : '',
+          t.within > 1 ? `${t.within} stops within ${formatDistance(t.radiusM)}` : ''
+        ].filter(Boolean).join(' · ');
+        add(
+          'transit',
+          'transit-stops',
+          'Nearest transit stop',
+          `${humanCase(t.nearest.name)} — ${formatDistance(t.nearest.distM)}`,
+          detail
+        );
+      }
+      if (b.recentSales && b.recentSales.count > 0) {
+        const s = b.recentSales;
+        // Labelled by the years the file actually holds, not "last 24 months":
+        // property-sales stops at 2025-12-31, so a rolling window would name a
+        // period half of which has no data in it.
+        add(
+          'sales',
+          'property-sales',
+          'Recent sales nearby',
+          `${s.count} within ${formatDistance(s.radiusM)}`,
+          `${s.fromYear}–${s.toYear} · median ${formatPrice(s.medianPrice)}`
+        );
+      }
+      if (b.places && b.places.count > 0) {
+        const p = b.places;
+        add(
+          'places',
+          'overture-places',
+          'Businesses nearby',
+          `${p.count} within ${formatDistance(p.radiusM)}`,
+          p.top.map(t => `${placeCategoryPlain(t.label)} ${t.n}`).join(' · ')
+        );
+      }
+      if (b.permits && b.permits.count > 0) {
+        const p = b.permits;
+        add(
+          'permits',
+          'electrical-permits',
+          'Building permits',
+          `${p.count} within ${formatDistance(p.radiusM)}`,
+          `${p.fromYear}–${p.toYear} · most recent ${p.recentKind} ${p.recentYear}`
+        );
+      }
+      if (b.nearestPark) {
+        const acres = b.nearestPark.acres ? ` · ${b.nearestPark.acres} acres` : '';
+        add(
+          'park',
+          'parks',
+          'Nearest park',
+          `${humanCase(b.nearestPark.name)} — ${formatDistance(b.nearestPark.distM)}`,
+          `${humanCase(b.nearestPark.kind || '')}${acres}`.replace(/^ · /, '')
+        );
+      }
+      if (b.nearestFireStation) {
+        // Engine-house names run long ("St. Louis Fire Department Engine House
+        // No. 11"), so the distance goes in the detail line rather than being
+        // the first thing the value column truncates away.
+        add(
+          'fire-station',
+          'overture-places',
+          'Nearest fire station',
+          humanCase(b.nearestFireStation.name),
+          `${formatDistance(b.nearestFireStation.distM)} · from Overture Maps places`
+        );
+      }
+
       if (b.equityTract?.geoid) {
         const tractNum = String(b.equityTract.name || b.equityTract.geoid).slice(-6);
         const inc = Number(b.equityTract.medianIncome);
@@ -687,6 +958,23 @@ export default defineComponent({
         );
       }
       return rows;
+    },
+    // True once the city-boundary point query has come back negative. This is the
+    // authoritative "outside the city" signal -- isInStLouisCity() is only a bbox,
+    // and the city's real outline is nothing like its bounding box.
+    isOutsideCity() {
+      const coverage = this.briefing?.coverage;
+      return coverage === 'municipal' || coverage === 'region' || coverage === 'suburban';
+    },
+    // "Oakland, St. Louis County" where the municipality resolved; the county
+    // alone where it did not.
+    outsideCityLabel() {
+      const b = this.briefing;
+      if (!b || b.coverage === 'city') {
+        return '';
+      }
+      const muni = b.municipality ? humanCase(b.municipality) : '';
+      return muni ? `${muni}, St. Louis County` : 'St. Louis County';
     },
     isSuburbanCoverage() {
       // Outside the city limits only county-wide layers answer, so the activity
@@ -1310,6 +1598,13 @@ export default defineComponent({
   @include media-breakpoint-down(lg) {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
+  }
+
+  // Out-of-coverage: the visual column holds one compact note, so a column of
+  // its own would just be white space next to the meters.
+  &.is-flat {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
   }
 }
 

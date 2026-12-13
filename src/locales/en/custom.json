@@ -141,7 +141,7 @@
           "civic": "Community & civic",
           "activity": "Activity within a 5-minute walk (¼ mile)"
         },
-        "cityOnly": "City zoning, permits, and local service layers vary by jurisdiction; citywide, county, and federal layers still apply in {city}.",
+        "cityOnly": "CSB 311 requests and SLMPD crime incidents are City of St. Louis records and stop at the city line, so there is nothing to count in {city}. The county and federal layers above still apply.",
         "sources": "Sources & how this was computed",
         "safety": "Public safety resources",
         "window7d": "last 7 days",
