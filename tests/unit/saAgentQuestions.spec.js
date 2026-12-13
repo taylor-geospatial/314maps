@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import homeConfig from '../../config/home.config';
 import SaAgentQuestions from '../../src/components/SaAgentQuestions.vue';
+import { COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../../src/utils/saConstants';
 import {
   DATASET_SUBCATALOGS,
   FEATURED_AGENT_QUESTIONS,
@@ -219,10 +220,13 @@ describe('SaAgentQuestions.vue (compact horizontal gallery + question drawer)', 
     wrapper.unmount();
   });
 
-  it('copies the self-contained agent prompt to clipboard from secondary Copy prompt button', async () => {
+  it('copies the self-contained agent prompt to clipboard from secondary Copy AI prompt button', async () => {
     const wrapper = mount(SaAgentQuestions);
     const firstBtn = wrapper.find('.sa-ask-card .sa-ask-copy-btn');
-    expect(firstBtn.text()).toContain('Copy prompt');
+    // One label across the card rail, the drawer, the answer page and the
+    // static question pages -- and it names the tool, not the implementation.
+    expect(firstBtn.text()).toContain(COPY_PROMPT_LABEL);
+    expect(firstBtn.attributes('title')).toBe(COPY_PROMPT_HINT);
 
     await firstBtn.trigger('click');
     await flushPromises();

@@ -186,13 +186,21 @@
             type="button"
             class="sa-q-btn-secondary"
             :class="{ 'is-copied': copiedKey === 'prompt' }"
+            :title="copyPromptHint"
+            aria-describedby="sa-q-prompt-hint"
             @click="copyText(questionMeta.agentPrompt, 'prompt')"
           >
             <BIconCheck2 v-if="copiedKey === 'prompt'" aria-hidden="true" />
             <BIconClipboard v-else aria-hidden="true" />
-            <span aria-live="polite">{{ copiedKey === 'prompt' ? 'Copied' : 'Copy agent prompt' }}</span>
+            <span aria-live="polite">
+              {{ copiedKey === 'prompt' ? copyPromptCopied : copyPromptLabel }}
+            </span>
           </button>
         </div>
+
+        <p v-if="questionMeta?.agentPrompt" id="sa-q-prompt-hint" class="sa-q-prompt-hint">
+          {{ copyPromptHint }}
+        </p>
       </nav>
 
       <!-- Loading state -->
@@ -224,11 +232,12 @@
             type="button"
             class="sa-q-btn-secondary"
             :class="{ 'is-copied': copiedKey === 'prompt' }"
+            :title="copyPromptHint"
             @click="copyText(questionMeta.agentPrompt, 'prompt')"
           >
             <BIconCheck2 v-if="copiedKey === 'prompt'" aria-hidden="true" />
             <BIconClipboard v-else aria-hidden="true" />
-            <span>{{ copiedKey === 'prompt' ? 'Copied' : 'Copy agent prompt' }}</span>
+            <span>{{ copiedKey === 'prompt' ? copyPromptCopied : copyPromptLabel }}</span>
           </button>
         </div>
       </section>
@@ -519,6 +528,7 @@ import {
   questionShareUrl
 } from '../data/saAgentQuestions';
 import { getAnswerTeaser } from '../data/saAnswerTeasers';
+import { COPY_PROMPT_COPIED, COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../utils/saConstants';
 import {
   DEFAULT_QUESTION_BASEMAP_URL,
   buildMapLibreLayerSpecs,
@@ -561,6 +571,9 @@ export default defineComponent({
       loadError: '',
       notFound: false,
       copiedKey: null,
+      copyPromptLabel: COPY_PROMPT_LABEL,
+      copyPromptCopied: COPY_PROMPT_COPIED,
+      copyPromptHint: COPY_PROMPT_HINT,
       layerVisibility: {},
       selectedFeature: null,
       mapError: ''
@@ -1060,6 +1073,16 @@ export default defineComponent({
   margin-bottom: 1.35rem;
   padding-bottom: 0.85rem;
   border-bottom: 1px solid $sa-line;
+}
+
+// "Copy AI prompt" is meaningless without saying where the prompt goes.
+// Its own row under the action buttons, so it never squeezes them.
+.sa-q-prompt-hint {
+  flex: 1 1 100%;
+  margin: 0;
+  color: $sa-muted;
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
 
 .sa-q-topbar-left {

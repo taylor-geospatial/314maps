@@ -93,11 +93,14 @@
               type="button"
               class="sa-ask-copy-btn"
               :class="{ 'is-copied': copiedId === item.id }"
+              :title="copyPromptHint"
               @click="copyPrompt(item)"
             >
               <BIconCheck2 v-if="copiedId === item.id" aria-hidden="true" />
               <BIconClipboard v-else aria-hidden="true" />
-              <span aria-live="polite">{{ copiedId === item.id ? 'Copied' : 'Copy prompt' }}</span>
+              <span aria-live="polite">
+                {{ copiedId === item.id ? copyPromptCopied : copyPromptLabel }}
+              </span>
             </button>
           </div>
         </article>
@@ -276,12 +279,20 @@
                   type="button"
                   class="sa-ask-copy-btn"
                   :class="{ 'is-copied': copiedId === item.id }"
+                  :title="copyPromptHint"
+                  :aria-describedby="`sa-ask-prompt-hint-${item.id}`"
                   @click="copyPrompt(item)"
                 >
                   <BIconCheck2 v-if="copiedId === item.id" aria-hidden="true" />
                   <BIconClipboard v-else aria-hidden="true" />
-                  <span aria-live="polite">{{ copiedId === item.id ? 'Copied' : 'Copy prompt' }}</span>
+                  <span aria-live="polite">
+                    {{ copiedId === item.id ? copyPromptCopied : copyPromptLabel }}
+                  </span>
                 </button>
+
+                <p :id="`sa-ask-prompt-hint-${item.id}`" class="sa-ask-prompt-hint">
+                  {{ copyPromptHint }}
+                </p>
 
                 <details class="sa-ask-prompt-details">
                   <summary>Preview prompt</summary>
@@ -320,6 +331,7 @@ import {
   questionPageHref
 } from '../data/saAgentQuestions';
 import { getAnswerTeaser } from '../data/saAnswerTeasers';
+import { COPY_PROMPT_COPIED, COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../utils/saConstants';
 
 const COPIED_MS = 2000;
 const SCROLL_STEP_PX = 312;
@@ -352,7 +364,10 @@ export default defineComponent({
       drawerOpen: false,
       drawerTheme: 'all',
       drawerQuery: '',
-      copiedId: null
+      copiedId: null,
+      copyPromptLabel: COPY_PROMPT_LABEL,
+      copyPromptCopied: COPY_PROMPT_COPIED,
+      copyPromptHint: COPY_PROMPT_HINT
     };
   },
   computed: {
@@ -1279,8 +1294,20 @@ export default defineComponent({
   border-top: 1px solid rgba($sa-ink, 0.06);
 }
 
+// Says what the copied prompt is actually for. Without it "Copy AI prompt"
+// reads as a developer affordance rather than "take this to ChatGPT".
+.sa-ask-prompt-hint {
+  flex: 1 1 100%;
+  order: 3;
+  margin: 0;
+  color: $sa-muted;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
 .sa-ask-prompt-details {
   flex: 1 1 14rem;
+  order: 2;
   min-width: 0;
 
   summary {

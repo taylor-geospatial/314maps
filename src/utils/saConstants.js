@@ -1,6 +1,15 @@
 // Zero-dependency constants & St. Louis bounds shared across entry shell,
 // share URL parsing, geocoder, and 3D neighborhood engine (keeps proj4 out of entry bundle).
 
+// The question cards, the answer page and the static question pages
+// (scripts/generate-seo.mjs) all render the same copy-the-prompt button, and all
+// three used to spell it differently ("Copy prompt" / "Copy agent prompt") with
+// no hint of where the prompt is meant to go. One source for both strings.
+export const COPY_PROMPT_LABEL = 'Copy AI prompt';
+export const COPY_PROMPT_COPIED = 'Copied';
+export const COPY_PROMPT_HINT =
+  'Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.';
+
 export const SHARE_QUERY_KEYS = new Set(['at', 'place', 'label', 'lens']);
 export const DEFAULT_LENS = 'neighborhood';
 export const VALID_LENSES = new Set(['neighborhood', 'flood', 'activity']);

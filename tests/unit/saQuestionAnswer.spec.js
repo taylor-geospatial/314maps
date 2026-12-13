@@ -7,6 +7,7 @@ import homeConfig from '../../config/home.config';
 import { FEATURED_AGENT_QUESTIONS, QUESTION_THEMES, TOTAL_AGENT_QUESTIONS, questionShareUrl } from '../../src/data/saAgentQuestions';
 import { REMAINING_AGENT_QUESTIONS } from '../../src/data/saAgentQuestionsAll';
 import { getAnswerHeadline, getAnswerTeaser, SA_ANSWER_TEASERS } from '../../src/data/saAnswerTeasers';
+import { COPY_PROMPT_LABEL } from '../../src/utils/saConstants';
 import SaQuestionAnswer from '../../src/views/SaQuestionAnswer.vue';
 import {
   hydrateQuestionMap,
@@ -534,7 +535,7 @@ describe('SaQuestionAnswer.vue', () => {
     expect(wrapper.find('.sa-q-error').exists()).toBe(true);
     expect(wrapper.find('.sa-q-error-title').text()).toBe(firstQ.hook);
     expect(wrapper.find('.sa-q-error-actions').text()).toContain('Retry');
-    expect(wrapper.find('.sa-q-error-actions').text()).toContain('Copy agent prompt');
+    expect(wrapper.find('.sa-q-error-actions').text()).toContain(COPY_PROMPT_LABEL);
 
     wrapper.unmount();
   });
