@@ -46,6 +46,49 @@ export const REPORT_TEMPLATES = [
 export function getReportTemplate(id) {
   return REPORT_TEMPLATES.find(t => t.id === id) || REPORT_TEMPLATES[0];
 }
+
+// Risk-meter tier colors (good -> moderate -> elevated -> high), mirroring
+// $sa-risk-good / $sa-warning / $sa-elevated-text / $sa-danger in
+// src/theme/variables.scss (keep both in sync, same convention the BRAND
+// object below follows for every other color). Shared by the live page's
+// SaRiskMeter.vue CSS *and* saReportPdf.js / saReportPptx.js's drawRiskMeter
+// so the tier -> color mapping can no longer fork the way a per-renderer
+// ternary (`level >= 2 ? BRAND.clayDark : ...`) used to -- and so a good
+// reading ("Mostly resolved", "None within 150 m") draws as a positive
+// result instead of the same muted grey as "Not mapped". Each ratio below is
+// measured against white (#FFFFFF, "paper") and the stage canvas (#F2F4F5),
+// the same way variables.scss annotates its own pairs.
+export const METER_WORD_HEX = [
+  '#157040', // 0 good     — 6.13:1 paper / 5.56:1 canvas (mirrors $sa-success / $sa-risk-good)
+  '#8A5A0F', // 1 moderate — 5.92:1 paper / 5.36:1 canvas (mirrors $sa-warning / $sa-ochre)
+  '#A64A1E', // 2 elevated — 5.80:1 paper / 5.26:1 canvas (mirrors $sa-elevated-text)
+  '#A62F26'  // 3 high     — 6.87:1 paper / 6.23:1 canvas (mirrors $sa-danger)
+];
+export const METER_WORD_HEX_NONE = '#48545A'; // no reading at all — mirrors $sa-muted
+
+/** Word-text color for a risk-meter tier (0-3), or the no-data color for null/NaN. */
+export function meterWordHex(level) {
+  return Number.isFinite(level) ? METER_WORD_HEX[Math.max(0, Math.min(3, level))] : METER_WORD_HEX_NONE;
+}
+
+// Pill-fill colors for the same four tiers, mirroring $sa-risk-good /
+// $sa-risk-1 / $sa-risk-2 / $sa-risk-3. Level 0 is a vivid green, not the
+// pale "minimal" stone a severity ramp would use (saVoxelRenderer.js's flood
+// drape keeps that pale ramp unchanged -- it is a different surface with a
+// different job) and not the even paler RISK_COLORS[0] map-chip tint in
+// saPlainLanguage.js, which only ever fed this same bug.
+export const METER_FILL_HEX = ['#157040', '#E3BD63', '#C96A3C', '#8F2E22'];
+export const METER_FILL_HEX_NONE = '#EDE7DC'; // mirrors RISK_COLORS.unknown
+
+// Good tier only: tint the three unfilled pills faint green instead of flat
+// grey, mirroring $sa-risk-good-tint in variables.scss and the
+// `.sa-meter-track.is-good` CSS rule in SaRiskMeter.vue. Decorative, not text.
+export const METER_FILL_GOOD_TINT_HEX = '#DCF0E3';
+
+/** Pill-fill color for a risk-meter tier (0-3), or the no-data fill for null/NaN. */
+export function meterFillHex(level) {
+  return Number.isFinite(level) ? METER_FILL_HEX[Math.max(0, Math.min(3, level))] : METER_FILL_HEX_NONE;
+}
 // `briefing.coverage` values that mean "the pin is outside the City of St. Louis".
 // 'region' is the pre-resolution default and also what a point outside every
 // mirrored municipal boundary keeps, so it counts as outside too.

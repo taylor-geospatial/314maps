@@ -15,6 +15,7 @@
       <span
         v-if="!cityOnly"
         class="sa-meter-track"
+        :class="{ 'is-good': isGoodTier }"
         role="meter"
         :aria-label="label"
         aria-valuemin="0"
@@ -146,6 +147,14 @@ export default defineComponent({
         return 'is-lvl-none';
       }
       return `is-lvl-${this.numericLevel}`;
+    },
+    // Level 0 is the "good" tier (lead mostly resolved, no vacancy nearby, a
+    // strong market, minimal flood risk) -- distinct from no reading at all
+    // (`level` is null/not finite, "Not mapped" / "Not checked" / "No service
+    // points"), which must stay visually muted. Guarding on Number.isFinite
+    // keeps the two from colliding: numericLevel alone clamps null to 0 too.
+    isGoodTier() {
+      return Number.isFinite(this.level) && this.numericLevel === 0;
     }
   },
   methods: {
@@ -224,8 +233,11 @@ export default defineComponent({
   border-radius: 2px;
   background-color: $sa-sand;
 
+  // Good (level 0): a vivid green pill, not the pale "minimal" stone a
+  // severity ramp would use -- see the $sa-risk-good annotation in
+  // variables.scss for why this is a different token than $sa-risk-0.
   &.is-fill-0 {
-    background-color: $sa-risk-0;
+    background-color: $sa-risk-good;
   }
 
   &.is-fill-1 {
@@ -241,6 +253,15 @@ export default defineComponent({
   }
 }
 
+// Good tier: tint the remaining (unfilled) pills faint green instead of flat
+// $sa-sand grey, so the whole track reads as "one good reading" rather than
+// "one pill lit, three pills missing" -- the latter is what made a good result
+// look like no-data in the first place. No-data rows (`level` not finite)
+// never get `.is-good`, so they keep the plain grey track unchanged.
+.sa-meter-track.is-good .sa-meter-seg.is-empty {
+  background-color: $sa-risk-good-tint;
+}
+
 .sa-meter-word {
   min-width: 0;
   font-size: 0.84rem;
@@ -251,18 +272,33 @@ export default defineComponent({
   overflow-wrap: break-word;
   line-height: 1.25;
 
-  &.is-lvl-none,
-  &.is-lvl-0 {
+  // No reading at all stays muted grey -- this must never share a color with
+  // a real tier, good or bad.
+  &.is-lvl-none {
     color: $sa-muted;
   }
 
+  // Good: vivid green, not grey. This was the bug -- a positive reading used
+  // to print in the same $sa-muted grey as "Not mapped".
+  &.is-lvl-0 {
+    color: $sa-risk-good;
+  }
+
+  // Moderate: gold/ochre.
   &.is-lvl-1 {
     color: $sa-warning;
   }
 
-  &.is-lvl-2,
+  // Elevated: orange/clay, distinct from high -- previously levels 2 and 3
+  // shared $sa-clay-dark (blue), so "High" and "Graded D" read as the same
+  // severity despite different-colored pills.
+  &.is-lvl-2 {
+    color: $sa-elevated-text;
+  }
+
+  // High/severe: St. Louis brick red, matching the top of the pill ramp.
   &.is-lvl-3 {
-    color: $sa-clay-dark;
+    color: $sa-danger;
   }
 }
 

@@ -8,6 +8,8 @@ import {
   SEX_OFFENDER_REGISTRY_URL,
   formatCurrency,
   IMAGERY_CATALOG_LINKS,
+  METER_FILL_GOOD_TINT_HEX,
+  meterWordHex,
   pdfSafeText
 } from './saReportExport';
 
@@ -158,14 +160,23 @@ function drawRiskMeter(doc, { label, info, x, y, w, labelW, meaningLines = 1, ci
   const labelLine = doc.splitTextToSize(safe(label), labelCol - 4)[0] || '';
   doc.text(labelLine, x, y);
 
+  // Good tier (level 0): tint the unfilled pills faint green instead of flat
+  // grey, matching the page's `.sa-meter-track.is-good` CSS rule, so a good
+  // reading reads as "one positive result" rather than "one pill lit, three
+  // missing" in the export too.
+  const emptyColor = level === 0 ? METER_FILL_GOOD_TINT_HEX : BRAND.sand;
   const segX = x + labelCol;
   for (let i = 0; i < 4; i++) {
-    setFill(doc, i < filled ? fillColor : BRAND.sand);
+    setFill(doc, i < filled ? fillColor : emptyColor);
     doc.roundedRect(segX + i * (METER_SEG_W + METER_SEG_GAP), y - 7, METER_SEG_W, 7.5, 1.5, 1.5, 'F');
   }
 
   const wordX = segX + METER_BAR_W + 9;
-  const wordCol = level >= 2 ? BRAND.clayDark : level === 1 ? '#8F5C00' : BRAND.muted;
+  // Shared tier -> color map (meterWordHex in saReportMeta.js) so a good
+  // reading (level 0) draws in green here exactly as it does on the page and
+  // in the PPTX, instead of this renderer forking its own muted/ochre/blue
+  // ternary that drew "good" the same grey as "no data".
+  const wordCol = meterWordHex(level);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.8);
   setText(doc, wordCol);
