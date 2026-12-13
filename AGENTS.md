@@ -256,6 +256,18 @@ City of St. Louis (and, for jurisdiction, St. Louis County) collections. Notes w
   lenses they switched. `locationIdentity` deliberately ignores `lens` for exactly that reason.
   `tests/unit/saBriefingHistory.spec.js` asserts each transition against the real
   `syncRouteLocation` method, so a future refactor that reaches for `replace` again fails there.
+- **The "flat grey rectangle" on answer-map screenshots is a headless artifact — do not
+  chase it.** Playwright screenshots of `/questions/<id>` show a flat unpainted rectangle over
+  the MapLibre canvas on exactly the answers that have a legend. It is not a paint bug: the
+  rectangle is always the same size as `.sa-q-legend` and always at the legend's position
+  *mirrored across the stage's horizontal axis* (anchor the legend with `top` instead of
+  `bottom` and the ghost moves to the bottom; remove the legend from the DOM and it vanishes).
+  That Y-flip is the signature of headless Chromium's software compositor copying the overlay
+  region out of the WebGL texture, not of anything in the page. The 2026-12 UX review counted
+  it on "2 of 4" maps — the two whose answers publish a legend. A GPU-backed browser does not
+  show it. `map.resize()` and the `ResizeObserver` added in the same pass are worth keeping for
+  their own reason (a canvas sized against a stale stage box), but they do not and cannot fix
+  this, because there is nothing to fix.
 
 ### Rules
 
