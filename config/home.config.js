@@ -89,6 +89,15 @@ export default {
     }
   ],
 
+  // Topic chips beside the place chips. Every starter chip used to be a place,
+  // which undersold the box: it also searches datasets by subject, and nothing
+  // on the page said so. These fill the search box instead of opening a
+  // briefing, so the chip row doubles as a demonstration of the other half.
+  starterTopics: [
+    { label: 'vacancy', query: 'vacancy' },
+    { label: 'lead pipes', query: 'lead' }
+  ],
+
   // Plain-English titles and concise resident-facing blurbs for flagship St. Louis datasets.
   // Underlying agency titles remain searchable via keywords/original titles.
   datasetCopy: {
