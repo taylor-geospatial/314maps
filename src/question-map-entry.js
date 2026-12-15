@@ -17,6 +17,7 @@ import {
 
 const COPIED_MS = 2000;
 const wiredDocs = new WeakSet();
+const wiredSummaryDocs = new WeakSet();
 
 function layerSwatchColor(layer) {
   if (Array.isArray(layer?.legend) && layer.legend.length > 0 && layer.legend[0]?.color) {
@@ -138,6 +139,35 @@ export function wireCopyButtons(doc = typeof document !== 'undefined' ? document
         btn.classList.remove('is-copied');
       }, COPIED_MS)
     );
+  });
+}
+
+// The generated answer summary ships as paragraphs with only the lead one
+// visible (`.summary-body.is-collapsed`, see scripts/generate-seo.mjs) so the
+// interactive map below it is on screen without scrolling. This is the only
+// thing that expands it; the class is the single source of state, and
+// aria-expanded on the button mirrors it.
+export function wireSummaryToggle(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || wiredSummaryDocs.has(doc)) {
+    return;
+  }
+  wiredSummaryDocs.add(doc);
+
+  doc.addEventListener('click', event => {
+    const toggle = event.target?.closest?.('.summary-toggle[aria-controls]');
+    if (!toggle) {
+      return;
+    }
+    const body = doc.getElementById(toggle.getAttribute('aria-controls'));
+    if (!body) {
+      return;
+    }
+    const willOpen = body.classList.contains('is-collapsed');
+    body.classList.toggle('is-collapsed', !willOpen);
+    toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    toggle.textContent = willOpen
+      ? toggle.getAttribute('data-less-label') || 'Show less'
+      : toggle.getAttribute('data-more-label') || 'Show more';
   });
 }
 
@@ -418,6 +448,7 @@ export function initQuestionMapPage(doc = typeof document !== 'undefined' ? docu
     return null;
   }
   wireCopyButtons(doc);
+  wireSummaryToggle(doc);
   const rootEl = doc.querySelector('#sa-q-map-root[data-question-id]');
   if (!rootEl) {
     return null;

@@ -249,28 +249,42 @@
             {{ questionMeta.question }}
           </p>
           <h1 class="sa-q-headline">{{ answer.headline || questionMeta?.hook || activeId }}</h1>
-          <p v-if="answer.summary" class="sa-q-summary">{{ answer.summary }}</p>
+
+          <!-- The generated summary is one 1.1k-3.6k character string. Shown as
+               a single paragraph it buried the map below a 900px-tall laptop
+               viewport, so it is shaped into paragraphs (saAnswerText.js) with
+               only the lead one open until "Show more". -->
+          <div v-if="summaryParagraphs.length > 0" class="sa-q-summary-block">
+            <div
+              id="sa-q-summary"
+              class="sa-q-summary-body"
+              :class="{ 'is-collapsed': summaryIsCollapsible && !summaryOpen }"
+            >
+              <p
+                v-for="(para, idx) in summaryParagraphs"
+                :key="`summary-${idx}`"
+                class="sa-q-summary"
+              >
+                {{ para }}
+              </p>
+            </div>
+            <button
+              v-if="summaryIsCollapsible"
+              type="button"
+              class="sa-q-summary-toggle"
+              :aria-expanded="summaryOpen ? 'true' : 'false'"
+              aria-controls="sa-q-summary"
+              @click="summaryOpen = !summaryOpen"
+            >
+              <span>{{ summaryOpen ? 'Show less' : 'Show more' }}</span>
+              <BIconChevronDown class="sa-q-summary-caret" aria-hidden="true" />
+            </button>
+          </div>
+
           <p v-if="answer.generatedAt" class="sa-q-dateline">
             Data snapshot: {{ answer.generatedAt }}
           </p>
         </header>
-
-        <!-- KPI Strip -->
-        <section
-          v-if="Array.isArray(answer.kpis) && answer.kpis.length > 0"
-          class="sa-q-kpis"
-          aria-label="Key findings"
-        >
-          <div
-            v-for="(kpi, idx) in answer.kpis"
-            :key="`${kpi.label}-${idx}`"
-            class="sa-q-kpi-card"
-          >
-            <span class="sa-q-kpi-label">{{ kpi.label }}</span>
-            <strong class="sa-q-kpi-value">{{ kpi.value }}</strong>
-            <span v-if="kpi.detail" class="sa-q-kpi-detail">{{ kpi.detail }}</span>
-          </div>
-        </section>
 
         <!-- Hero Interactive MapLibre GL Map -->
         <section v-if="answer.map" class="sa-q-map-section" aria-labelledby="sa-q-map-title">
@@ -398,6 +412,27 @@
           </div>
         </section>
 
+        <!-- KPI Strip. Below the map, not above it: five cards of label +
+             value + detail wrap to two rows and measured 334px tall, which on
+             its own put the map under the fold of a 900px viewport even with
+             the summary collapsed. The map is the page's hero; the numbers
+             read as its caption. -->
+        <section
+          v-if="Array.isArray(answer.kpis) && answer.kpis.length > 0"
+          class="sa-q-kpis"
+          aria-label="Key findings"
+        >
+          <div
+            v-for="(kpi, idx) in answer.kpis"
+            :key="`${kpi.label}-${idx}`"
+            class="sa-q-kpi-card"
+          >
+            <span class="sa-q-kpi-label">{{ kpi.label }}</span>
+            <strong class="sa-q-kpi-value">{{ kpi.value }}</strong>
+            <span v-if="kpi.detail" class="sa-q-kpi-detail">{{ kpi.detail }}</span>
+          </div>
+        </section>
+
         <!-- Ranked Data Table -->
         <section
           v-if="answer.table && Array.isArray(answer.table.columns) && answer.table.columns.length > 0"
@@ -444,9 +479,11 @@
         <section class="sa-q-repro" aria-labelledby="sa-q-repro-heading">
           <h2 id="sa-q-repro-heading">Methodology &amp; Reproducibility</h2>
 
-          <p v-if="answer.caveats" class="sa-q-caveats">
-            <strong>Data notes &amp; caveats:</strong> {{ answer.caveats }}
-          </p>
+          <div v-if="caveatParagraphs.length > 0" class="sa-q-caveats">
+            <p v-for="(para, idx) in caveatParagraphs" :key="`caveat-${idx}`">
+              <strong v-if="idx === 0">Data notes &amp; caveats:</strong> {{ para }}
+            </p>
+          </div>
 
           <div v-if="sourceDatasets.length > 0" class="sa-q-sources">
             <span class="sa-q-sources-label">Source datasets on 314maps</span>
@@ -522,6 +559,7 @@ import { defineComponent, markRaw } from 'vue';
 import BIconArrowLeft from '~icons/bi/arrow-left';
 import BIconArrowRight from '~icons/bi/arrow-right';
 import BIconCheck2 from '~icons/bi/check2';
+import BIconChevronDown from '~icons/bi/chevron-down';
 import BIconClipboard from '~icons/bi/clipboard';
 import BIconLink45deg from '~icons/bi/link-45deg';
 import BIconSearch from '~icons/bi/search';
@@ -543,6 +581,7 @@ import {
   questionShareUrl
 } from '../data/saAgentQuestions';
 import { getAnswerTeaser } from '../data/saAnswerTeasers';
+import { splitAnswerParagraphs } from '../utils/saAnswerText';
 import { COPY_PROMPT_COPIED, COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../utils/saConstants';
 import {
   DEFAULT_QUESTION_BASEMAP_URL,
@@ -560,6 +599,7 @@ export default defineComponent({
     BIconArrowLeft,
     BIconArrowRight,
     BIconCheck2,
+    BIconChevronDown,
     BIconClipboard,
     BIconLink45deg,
     BIconSearch,
@@ -587,6 +627,7 @@ export default defineComponent({
       notFound: false,
       copiedKey: null,
       legendOpen: false,
+      summaryOpen: false,
       copyPromptLabel: COPY_PROMPT_LABEL,
       copyPromptCopied: COPY_PROMPT_COPIED,
       copyPromptHint: COPY_PROMPT_HINT,
@@ -616,6 +657,17 @@ export default defineComponent({
     },
     mapLayers() {
       return Array.isArray(this.answer?.map?.layers) ? this.answer.map.layers : [];
+    },
+    summaryParagraphs() {
+      return splitAnswerParagraphs(this.answer?.summary);
+    },
+    // A single-paragraph summary is already short enough to read whole; the
+    // toggle would then collapse nothing.
+    summaryIsCollapsible() {
+      return this.summaryParagraphs.length > 1;
+    },
+    caveatParagraphs() {
+      return splitAnswerParagraphs(this.answer?.caveats);
     },
     activeLegendGroups() {
       const out = [];
@@ -715,6 +767,7 @@ export default defineComponent({
       this.destroyMap();
       this.selectedFeature = null;
       this.mapError = '';
+      this.summaryOpen = false;
       if (nextId) {
         this.loadQuestion(nextId);
       }
@@ -1380,6 +1433,71 @@ export default defineComponent({
   font-size: 1.02rem;
   line-height: 1.58;
   max-width: 74ch;
+}
+
+.sa-q-summary-block {
+  margin-bottom: 0.65rem;
+}
+
+.sa-q-summary-body {
+  .sa-q-summary + .sa-q-summary {
+    margin-top: 0.85rem;
+  }
+
+  // Collapsed: the lead paragraph only, and clamped, because one generated
+  // lead sentence can itself run 900 characters -- without the clamp the
+  // "collapsed" state still filled the viewport on those questions.
+  &.is-collapsed {
+    .sa-q-summary {
+      display: none;
+    }
+
+    .sa-q-summary:first-child {
+      display: -webkit-box;
+      overflow: hidden;
+      margin-bottom: 0;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4;
+      line-clamp: 4;
+    }
+  }
+}
+
+#stac-browser .sa-q-summary-toggle,
+.sa-q-summary-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: $sa-teal-dark;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.sa-q-summary-caret {
+  transition: transform $sa-dur-quick $sa-ease-ui;
+}
+
+.sa-q-summary-toggle[aria-expanded='true'] .sa-q-summary-caret {
+  transform: rotate(180deg);
+}
+
+.sa-q-caveats p {
+  margin: 0 0 0.6rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .sa-q-dateline {
