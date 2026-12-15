@@ -22,8 +22,10 @@ import {
   QUESTION_THEMES
 } from '../src/data/saAgentQuestions.js';
 import { REMAINING_AGENT_QUESTIONS } from '../src/data/saAgentQuestionsAll.js';
+// Same paragraph shaping the SPA view applies to the same `summary` string.
+import { splitAnswerParagraphs } from '../src/utils/saAnswerText.js';
 // Same button, same words as the SPA renders (SaAgentQuestions, SaQuestionAnswer).
-import { COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../src/utils/saConstants.js';
+import { CAVEATS_LABEL, COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../src/utils/saConstants.js';
 
 const ALL_AGENT_QUESTIONS = [...FEATURED_AGENT_QUESTIONS, ...REMAINING_AGENT_QUESTIONS]
   .sort((a, b) => a.order - b.order);
@@ -1443,6 +1445,27 @@ function buildQuestionAnswerHtml(q, answer, related, updatedDate, mapAssets = { 
     }
   };
 
+  // One unbroken 1.1k-3.6k character string in the answer payload. Rendered as
+  // a single <p> it pushed the interactive map clean off a 900px-tall laptop
+  // viewport, so it ships as paragraphs with only the (clamped) lead paragraph
+  // open until the reader presses "Show more". Every paragraph is in the HTML
+  // either way -- the collapse is CSS, so crawlers and the <noscript> rule
+  // below still get the whole summary.
+  const summaryParagraphs = splitAnswerParagraphs(summary);
+  const summaryHtml = summaryParagraphs.length > 0
+    ? `<div class="summary-block">
+      <div id="answer-summary" class="summary-body${summaryParagraphs.length > 1 ? ' is-collapsed' : ''}">
+        ${summaryParagraphs.map(para => `<p class="lead">${escapeHtml(para)}</p>`).join('\n        ')}
+      </div>
+      ${summaryParagraphs.length > 1
+        ? `<button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>`
+        : ''}
+    </div>`
+    : '';
+
+  // Rendered below the map, not above it: five cards of label + value + detail
+  // wrap to two rows and measured 334px tall, which on its own pushed the map
+  // under the fold of a 900px viewport even with the summary collapsed.
   const kpis = Array.isArray(answer.kpis) ? answer.kpis : [];
   const kpisHtml = kpis.length > 0
     ? `<section class="kpi-grid" aria-label="Key findings">
@@ -1530,6 +1553,28 @@ function buildQuestionAnswerHtml(q, answer, related, updatedDate, mapAssets = { 
   const extraCss = `
 button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
 .resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
 .kpi-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
   gap: 0.85rem; margin-bottom: 1.25rem;
@@ -1594,7 +1639,23 @@ button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; curs
   const scriptTags = (mapAssets.scripts || []).length > 0
     ? mapAssets.scripts.map(src => `<script type="module" src="${escapeHtml(src)}"></script>`).join('\n')
     : `<script>
+// Fallback for a build with no hashed module assets: the same two behaviours
+// question-map-entry.js wires (copy buttons, the summary "Show more" toggle),
+// minus the map.
 document.addEventListener('click', function (e) {
+  var toggle = e.target.closest('.summary-toggle');
+  if (toggle) {
+    var body = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (body) {
+      var willOpen = body.classList.contains('is-collapsed');
+      body.classList.toggle('is-collapsed', !willOpen);
+      toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      toggle.textContent = willOpen
+        ? (toggle.getAttribute('data-less-label') || 'Show less')
+        : (toggle.getAttribute('data-more-label') || 'Show more');
+    }
+    return;
+  }
   var btn = e.target.closest('.copy-btn');
   if (!btn || !navigator.clipboard) return;
   var text = btn.getAttribute('data-copy-text') || btn.getAttribute('data-prompt') || '';
@@ -1637,6 +1698,17 @@ document.addEventListener('click', function (e) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>${SHARED_CSS}${extraCss}</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
 ${stylesheetTags ? `${stylesheetTags}\n` : ''}${preloadTags ? `${preloadTags}\n` : ''}  <script type="application/ld+json">
 ${safeJsonLd(jsonLd)}
   </script>
@@ -1654,7 +1726,7 @@ ${renderHeader()}
     </div>
     <p class="resident-q">${escapeHtml(q.question)}</p>
     <h1>${escapeHtml(headline)}</h1>
-    <p class="lead">${escapeHtml(summary)}</p>
+    ${summaryHtml}
     <div class="actions">
       <a class="btn-secondary" href="${BASE_PATH}">&larr; Back to 314maps</a>
       <a class="btn-secondary" href="${BASE_PATH}questions/">All ${ALL_AGENT_QUESTIONS.length} questions</a>
@@ -1664,13 +1736,16 @@ ${renderHeader()}
     <p class="prompt-hint" id="prompt-hint">${escapeHtml(COPY_PROMPT_HINT)}</p>
   </section>
 
-  ${kpisHtml}
   ${mapSectionHtml}
+  ${kpisHtml}
   ${tableHtml}
 
   <section class="card" aria-labelledby="repro-heading">
     <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
-    ${answer.caveats ? `<p style="margin:0 0 0.9rem;color:var(--ink-soft);font-size:0.9rem;"><strong>Caveats:</strong> ${escapeHtml(answer.caveats)}</p>` : ''}
+    ${splitAnswerParagraphs(answer.caveats)
+      // Same label the SPA view prints for the same field.
+      .map((para, idx) => `<p class="caveat">${idx === 0 ? `<strong>${escapeHtml(CAVEATS_LABEL)}</strong> ` : ''}${escapeHtml(para)}</p>`)
+      .join('\n    ')}
     <div class="meta-k">Source datasets on 314maps</div>
     <div class="ds-row">${dsPills}</div>
     ${sqlHtml}

@@ -12,7 +12,8 @@ import SaQuestionAnswer from '../../src/views/SaQuestionAnswer.vue';
 import {
   hydrateQuestionMap,
   initQuestionMapPage,
-  wireCopyButtons
+  wireCopyButtons,
+  wireSummaryToggle
 } from '../../src/question-map-entry';
 import {
   ST_LOUIS_DEFAULT_BBOX,
@@ -115,6 +116,16 @@ const MOCK_ANSWER = {
     ]
   }
 };
+
+// Shaped like the real payloads: one unbroken string of several long,
+// statistic-heavy sentences (the published summaries run 1.1k-3.6k characters
+// with no newline anywhere).
+const LONG_SUMMARY = [
+  'Joining the NWS damage path and assessor parcels with the LRA inventory and 1930s HOLC grades shows how much of the storm corridor was already city-owned, vacant land before the tornado hit, and the answer is a quarter of it.',
+  'Of the 1,640 parcels within 50 m of the corridor, 210 were already held by the LRA land bank, and 38% of the corridor sits inside a 1930s HOLC "D"-graded neighborhood in St. Louis.',
+  'Electrical permits pulled since the storm cluster outside the land-bank parcels, so the blocks with the most city-owned land are also the blocks with the least measurable rebuilding activity so far.',
+  'The U.S. Census Bureau tract estimates for the same corridor are too noisy to split by tenure, e.g. owner versus renter, so the parcel file is the only usable basis for this comparison.'
+].join(' ');
 
 describe('saQuestionMapStyle.js', () => {
   afterEach(() => {
@@ -576,6 +587,82 @@ describe('SaQuestionAnswer.vue', () => {
     wrapper.unmount();
   });
 
+  it('breaks a long summary into paragraphs, collapses all but the lead one, and expands from the Show more button', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ...MOCK_ANSWER, summary: LONG_SUMMARY })
+    }));
+
+    const wrapper = mount(SaQuestionAnswer, {
+      props: { id: 'tornado-2025-lra-footprint-permit-recovery' },
+      global: {
+        mocks: {
+          $route: { params: { id: 'tornado-2025-lra-footprint-permit-recovery' } }
+        }
+      }
+    });
+
+    await flushPromises();
+
+    const paragraphs = wrapper.findAll('.sa-q-summary-body .sa-q-summary');
+    expect(paragraphs.length).toBeGreaterThan(1);
+    // Reflow only: the paragraphs still say exactly what the payload said.
+    expect(paragraphs.map(p => p.text()).join(' ')).toBe(LONG_SUMMARY);
+
+    const body = wrapper.find('.sa-q-summary-body');
+    expect(body.attributes('id')).toBe('sa-q-summary');
+    expect(body.classes()).toContain('is-collapsed');
+
+    const toggle = wrapper.find('.sa-q-summary-toggle');
+    expect(toggle.element.tagName).toBe('BUTTON');
+    expect(toggle.attributes('type')).toBe('button');
+    expect(toggle.attributes('aria-controls')).toBe('sa-q-summary');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(toggle.text()).toContain('Show more');
+
+    await toggle.trigger('click');
+    expect(wrapper.find('.sa-q-summary-body').classes()).not.toContain('is-collapsed');
+    expect(wrapper.find('.sa-q-summary-toggle').attributes('aria-expanded')).toBe('true');
+    expect(wrapper.find('.sa-q-summary-toggle').text()).toContain('Show less');
+
+    await toggle.trigger('click');
+    expect(wrapper.find('.sa-q-summary-body').classes()).toContain('is-collapsed');
+    expect(wrapper.find('.sa-q-summary-toggle').attributes('aria-expanded')).toBe('false');
+
+    wrapper.unmount();
+  });
+
+  it('offers no toggle for a summary short enough to read whole, and keeps the map above the key numbers', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => MOCK_ANSWER
+    }));
+
+    const wrapper = mount(SaQuestionAnswer, {
+      props: { id: 'tornado-2025-lra-footprint-permit-recovery' },
+      global: {
+        mocks: {
+          $route: { params: { id: 'tornado-2025-lra-footprint-permit-recovery' } }
+        }
+      }
+    });
+
+    await flushPromises();
+
+    expect(wrapper.findAll('.sa-q-summary')).toHaveLength(1);
+    expect(wrapper.find('.sa-q-summary-toggle').exists()).toBe(false);
+    expect(wrapper.find('.sa-q-summary-body').classes()).not.toContain('is-collapsed');
+
+    // The KPI strip is 334px of cards; above the map it buried the map below a
+    // 900px viewport, so the map section must come first in document order.
+    const sections = wrapper.findAll('.sa-q-article > section');
+    const order = sections.map(s => s.classes().find(c => c.startsWith('sa-q-')));
+    expect(order.indexOf('sa-q-map-section')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('sa-q-map-section')).toBeLessThan(order.indexOf('sa-q-kpis'));
+
+    wrapper.unmount();
+  });
+
   it('renders a graceful 404 fallback with prompt copy and retry when answer JSON is missing', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: false,
@@ -863,6 +950,34 @@ describe('question-map-entry.js standalone hydrator', () => {
     await flushPromises();
     expect(writeTextMock).toHaveBeenCalledWith('SELECT 1;');
     expect(sqlBtn.textContent).toBe('Copied');
+  });
+
+  it('expands the static page summary from the Show more button and collapses it again', () => {
+    // The markup scripts/generate-seo.mjs emits for every answer page.
+    document.body.innerHTML = `
+      <div class="summary-block">
+        <div id="answer-summary" class="summary-body is-collapsed">
+          <p class="lead">Lead paragraph.</p>
+          <p class="lead">Second paragraph.</p>
+        </div>
+        <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+      </div>
+    `;
+
+    wireSummaryToggle(document);
+
+    const body = document.getElementById('answer-summary');
+    const toggle = document.querySelector('.summary-toggle');
+
+    toggle.click();
+    expect(body.classList.contains('is-collapsed')).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.textContent).toBe('Show less');
+
+    toggle.click();
+    expect(body.classList.contains('is-collapsed')).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toBe('Show more');
   });
 
   it('shows a graceful error notice when answer fetch fails in hydrateQuestionMap', async () => {
