@@ -35,6 +35,20 @@ function collapseWhitespace(text) {
   return String(text ?? '').replace(/\s+/g, ' ').trim();
 }
 
+// The word immediately before `start`, letters and digits only ('' if the text
+// begins there or the gap is punctuation).
+function precedingWord(text, start) {
+  let end = start;
+  while (end > 0 && /\s/.test(text[end - 1])) {
+    end -= 1;
+  }
+  let from = end;
+  while (from > 0 && /[A-Za-z0-9]/.test(text[from - 1])) {
+    from -= 1;
+  }
+  return text.slice(from, end);
+}
+
 // True when the period at `index` closes an abbreviation rather than a
 // sentence: "St. Louis", "vs. the county", "U.S. Census", "e.g. tornado".
 function isAbbreviationStop(text, index) {
@@ -46,9 +60,21 @@ function isAbbreviationStop(text, index) {
   if (word.length === 0) {
     return false;
   }
-  // A single letter is an initial ("U.S.", "A. Smith") -- never a stop.
   if (word.length === 1) {
-    return true;
+    // A lone letter is usually an initial, but in these answers it is just as
+    // often a real sentence ending on a HOLC grade or an MVA cluster letter
+    // ("...just 5.3% in D. The likely explanation..."). What separates them is
+    // what comes BEFORE the letter:
+    //   "U.S. Census", "e.g. tenure"   -- a dotted chain, never a stop
+    //   "620 N. Leffingwell", "Homer G. Phillips" -- a number or a name, an
+    //                                   initial inside an address or a person
+    //   "in D. The", "and I. That"     -- an ordinary lowercase word, so the
+    //                                   letter is the last word of a sentence
+    if (text[start - 1] === '.') {
+      return true;
+    }
+    const before = precedingWord(text, start);
+    return before === '' || /^[A-Z0-9]/.test(before);
   }
   return ABBREVIATIONS.has(word.toLowerCase());
 }

@@ -10,6 +10,11 @@ export const COPY_PROMPT_COPIED = 'Copied';
 export const COPY_PROMPT_HINT =
   'Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.';
 
+// The answer page and the static question pages label the same `caveats`
+// field, and spelled it differently ("Data notes & caveats:" / "Caveats:").
+// One source for both.
+export const CAVEATS_LABEL = 'Data notes & caveats:';
+
 export const SHARE_QUERY_KEYS = new Set(['at', 'place', 'label', 'lens']);
 // The /questions list's own filter state. Like SHARE_QUERY_KEYS these are UI
 // params and must never be forwarded to a STAC request (see StacBrowser's

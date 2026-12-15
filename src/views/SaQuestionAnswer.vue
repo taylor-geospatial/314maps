@@ -481,7 +481,7 @@
 
           <div v-if="caveatParagraphs.length > 0" class="sa-q-caveats">
             <p v-for="(para, idx) in caveatParagraphs" :key="`caveat-${idx}`">
-              <strong v-if="idx === 0">Data notes &amp; caveats:</strong> {{ para }}
+              <strong v-if="idx === 0">{{ caveatsLabel }}</strong> {{ para }}
             </p>
           </div>
 
@@ -582,7 +582,7 @@ import {
 } from '../data/saAgentQuestions';
 import { getAnswerTeaser } from '../data/saAnswerTeasers';
 import { splitAnswerParagraphs } from '../utils/saAnswerText';
-import { COPY_PROMPT_COPIED, COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../utils/saConstants';
+import { CAVEATS_LABEL, COPY_PROMPT_COPIED, COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../utils/saConstants';
 import {
   DEFAULT_QUESTION_BASEMAP_URL,
   buildMapLibreLayerSpecs,
@@ -628,6 +628,7 @@ export default defineComponent({
       copiedKey: null,
       legendOpen: false,
       summaryOpen: false,
+      caveatsLabel: CAVEATS_LABEL,
       copyPromptLabel: COPY_PROMPT_LABEL,
       copyPromptCopied: COPY_PROMPT_COPIED,
       copyPromptHint: COPY_PROMPT_HINT,

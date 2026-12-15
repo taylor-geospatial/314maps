@@ -25,7 +25,7 @@ import { REMAINING_AGENT_QUESTIONS } from '../src/data/saAgentQuestionsAll.js';
 // Same paragraph shaping the SPA view applies to the same `summary` string.
 import { splitAnswerParagraphs } from '../src/utils/saAnswerText.js';
 // Same button, same words as the SPA renders (SaAgentQuestions, SaQuestionAnswer).
-import { COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../src/utils/saConstants.js';
+import { CAVEATS_LABEL, COPY_PROMPT_HINT, COPY_PROMPT_LABEL } from '../src/utils/saConstants.js';
 
 const ALL_AGENT_QUESTIONS = [...FEATURED_AGENT_QUESTIONS, ...REMAINING_AGENT_QUESTIONS]
   .sort((a, b) => a.order - b.order);
@@ -1699,8 +1699,13 @@ document.addEventListener('click', function (e) {
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>${SHARED_CSS}${extraCss}</style>
   <noscript><style>
-/* Nothing can expand the summary without JS, so show all of it and drop the button. */
-.summary-body.is-collapsed .lead { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
 .summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
 .summary-toggle { display: none; }
   </style></noscript>
@@ -1738,7 +1743,8 @@ ${renderHeader()}
   <section class="card" aria-labelledby="repro-heading">
     <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
     ${splitAnswerParagraphs(answer.caveats)
-      .map((para, idx) => `<p class="caveat">${idx === 0 ? '<strong>Caveats:</strong> ' : ''}${escapeHtml(para)}</p>`)
+      // Same label the SPA view prints for the same field.
+      .map((para, idx) => `<p class="caveat">${idx === 0 ? `<strong>${escapeHtml(CAVEATS_LABEL)}</strong> ` : ''}${escapeHtml(para)}</p>`)
       .join('\n    ')}
     <div class="meta-k">Source datasets on 314maps</div>
     <div class="ds-row">${dsPills}</div>
