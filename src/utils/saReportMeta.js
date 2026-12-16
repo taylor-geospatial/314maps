@@ -1,7 +1,7 @@
 // Lightweight report template metadata (separated from saReportEnrich.js so
 // SaLocationBriefing does not eagerly bundle the full report enrichment engine).
 
-import { schoolPlain } from './saPlainLanguage';
+import { METER_UNAVAILABLE_WORD, meterPendingInfo, schoolPlain } from './saPlainLanguage';
 
 export const DEFAULT_REPORT_TEMPLATE = 'overview';
 
@@ -111,11 +111,20 @@ export function buildRiskMeterRows({
   lead,
   market,
   floodRelevant,
-  coverage = 'city'
+  coverage = 'city',
+  // True while the briefing's stage-2 wave is still in flight. The plain-
+  // language functions return METER_UNAVAILABLE_WORD for a null input whether
+  // the query failed OR simply hasn't settled yet; only the caller knows
+  // which, so while loading that reading is swapped for the pending one.
+  // Export renderers never pass this -- they only run after settle.
+  loading = false
 } = {}) {
   const outsideCity = CITY_ONLY_COVERAGES.has(String(coverage || 'city'));
   const rows = [];
-  const push = (key, label, info, cityOnlyNote) => {
+  const push = (key, label, rawInfo, cityOnlyNote) => {
+    const info = loading && rawInfo && rawInfo.word === METER_UNAVAILABLE_WORD
+      ? meterPendingInfo()
+      : rawInfo;
     if (!info) {
       return;
     }
@@ -163,7 +172,7 @@ const SCHOOL_BAND_TOOLTIP = 'Nearest school whose grade span overlaps this band 
  * cannot drift apart the way the single hand-written "Nearest school" row
  * used to risk.
  */
-export function buildSchoolRows(schoolsByLevel) {
+export function buildSchoolRows(schoolsByLevel, { loading = false } = {}) {
   // `schoolsByLevel` is null either because the area-schools fetch for this
   // point never came back, or because the collection isn't in this index at
   // all -- both read as "couldn't load/find this", never as debug output
@@ -180,7 +189,11 @@ export function buildSchoolRows(schoolsByLevel) {
       return {
         key,
         label,
-        value: unavailable ? "Couldn't load this just now" : 'No school found nearby in the NCES directory',
+        // While the stage-2 wave is still in flight, a missing result is
+        // "still looking", not a failure -- same split as buildRiskMeterRows.
+        value: unavailable
+          ? (loading ? 'Checking…' : METER_UNAVAILABLE_WORD)
+          : 'No school found nearby in the NCES directory',
         detail: '',
         muted: true,
         tooltip: SCHOOL_BAND_TOOLTIP

@@ -10,6 +10,29 @@ export const RISK_COLORS = {
   unknown: '#ede7dc'
 };
 
+// The one meter word that means "the fetch for this reading failed" -- shared
+// by leadPlain/vacancyPlain/marketPlain below and by buildRiskMeterRows
+// (saReportMeta.js), which swaps it for the pending reading while the
+// briefing's stage-2 queries are still in flight. While loading, a meter must
+// never claim a failure that has not happened yet.
+export const METER_UNAVAILABLE_WORD = "Couldn't load this just now";
+
+/**
+ * The in-flight reading for a meter whose stage-2 query has not settled yet.
+ * Distinct from METER_UNAVAILABLE_WORD on purpose: "Couldn't load" used to
+ * cover both states, which read as a failure from the first paint of the card.
+ */
+export function meterPendingInfo() {
+  return {
+    level: null,
+    word: 'Checking…',
+    short: '',
+    pending: true,
+    meaning: 'Still reading the data for this spot — it usually settles within a few seconds.',
+    color: RISK_COLORS.unknown
+  };
+}
+
 const ACRONYMS = new Set([
   'SLMPD', 'SLFD', 'SLPS', 'SLDC', 'LRA', 'CSB', 'NSO', 'SLATE', 'BPS', 'PDA',
   'ITSA', 'MSD', 'SLACO', 'TGE', 'UMSL', 'SLU', 'WUSTL', 'STL', 'MO', 'US',
@@ -312,7 +335,7 @@ export function vacancyPlain(input) {
   if (!input) {
     return {
       level: null,
-      word: "Couldn't load this just now",
+      word: METER_UNAVAILABLE_WORD,
       short: '',
       count: null,
       meaning: 'The parcel-level vacancy composite did not finish loading for this spot. Refresh the page to try again.',
@@ -488,7 +511,7 @@ export function leadPlain(input) {
   if (!input) {
     return {
       level: null,
-      word: "Couldn't load this just now",
+      word: METER_UNAVAILABLE_WORD,
       short: '',
       pct: null,
       total: null,
@@ -595,7 +618,7 @@ export function marketPlain(input) {
   if (input === null) {
     return {
       level: null,
-      word: "Couldn't load this just now",
+      word: METER_UNAVAILABLE_WORD,
       short: '',
       cluster: '',
       meaning: 'The Market Value Analysis check for this spot did not finish loading. Refresh the page to try again.',

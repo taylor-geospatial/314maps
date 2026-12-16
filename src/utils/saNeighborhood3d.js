@@ -11,6 +11,7 @@ import { asyncBufferFromUrl, parquetMetadataAsync, parquetReadObjects } from 'hy
 import { compressors } from 'hyparquet-compressors';
 import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
+import { RANGE_REQUEST_INIT, openPmtilesSource } from './saRangeFetch';
 import { getCachedCatalogGroups } from './saCatalogIndex';
 import { callTypePlain, formatDistance, humanCase } from './saPlainLanguage';
 import { isInStLouisCity, projectPoint } from './saProjections';
@@ -517,7 +518,11 @@ function withBboxAlias(rows, bboxColumn) {
 export function openParquet(url, byteLength, { initialFetchSize = null } = {}) {
   if (!pqCache.has(url)) {
     const req = (async () => {
-      const opts = Number.isFinite(byteLength) && byteLength > 0 ? { url, byteLength } : { url };
+      const opts = {
+        url,
+        requestInit: RANGE_REQUEST_INIT,
+        ...(Number.isFinite(byteLength) && byteLength > 0 ? { byteLength } : {})
+      };
       const raw = await asyncBufferFromUrl(opts);
       const file = createBoundedAsyncBuffer(raw);
       const fetchSize = initialFetchSizeFor(url, file.byteLength, initialFetchSize);
@@ -688,7 +693,7 @@ function lat2tile(lat, z) {
 
 export function openPMTiles(url) {
   if (!pmCache.has(url)) {
-    pmCache.set(url, new PMTiles(url));
+    pmCache.set(url, new PMTiles(openPmtilesSource(url)));
   }
   return pmCache.get(url);
 }
@@ -1958,7 +1963,14 @@ export function fetchNeighborhoodLayers(lon, lat, {
       queryParquetBBox(pqUrl('buildings'), bytes.buildings, win.g, [
         'id', 'subtype', 'class', 'height', 'num_floors', 'geometry'
       ], { signal }),
-      4000,
+      // Generous on purpose. The inherited 4 s budget tripped on real slow-but-
+      // succeeding loads: the briefing fires dozens of concurrent range reads
+      // at data.source.coop (which Cloudflare serves uncached), so on a slow
+      // connection every individual read crawls and 10-20 s buildings loads
+      // are real. The component's status chip owns the waiting-room copy
+      // (switching to a "still building" note after a few seconds), so this
+      // timeout exists only to end the spinner on a truly hung host.
+      60000,
       'buildings'
     )
   );

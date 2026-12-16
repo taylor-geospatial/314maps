@@ -383,6 +383,41 @@ describe('saReportExport & saReportEnrich helpers', () => {
     expect(buildRiskMeterRows()).toEqual([]);
   });
 
+  it('reads "Checking…" while the stage-2 wave is in flight, never "Couldn\'t load"', async () => {
+    const { METER_UNAVAILABLE_WORD, leadPlain, vacancyPlain } = await import('../../src/utils/saPlainLanguage');
+    // A null input to the plain functions is ambiguous: mid-flight OR failed.
+    // Only the briefing knows which (its `loading` flag), so while loading the
+    // builder must swap the failure reading for the pending one -- the failure
+    // copy used to show from the card's first paint on a slow connection.
+    const args = {
+      lead: leadPlain(null),
+      vacancy: vacancyPlain(null),
+      holc: { level: null, word: 'Ungraded', meaning: 'm' },
+      market: { level: 2, word: 'w', meaning: 'm' },
+      flood: null,
+      floodRelevant: false
+    };
+
+    const pendingRows = buildRiskMeterRows({ ...args, loading: true });
+    const lead = pendingRows.find(r => r.key === 'lead');
+    const vacancy = pendingRows.find(r => r.key === 'vacancy');
+    expect(lead.info.word).toBe('Checking…');
+    expect(lead.info.pending).toBe(true);
+    expect(vacancy.info.word).toBe('Checking…');
+    // Settled readings and other no-data words pass through untouched.
+    expect(pendingRows.find(r => r.key === 'holc').info.word).toBe('Ungraded');
+    expect(pendingRows.find(r => r.key === 'market').info.word).toBe('w');
+
+    // Post-settle (loading false) the same null input is a real failure.
+    const settledRows = buildRiskMeterRows({ ...args, loading: false });
+    expect(settledRows.find(r => r.key === 'lead').info.word).toBe(METER_UNAVAILABLE_WORD);
+    expect(settledRows.find(r => r.key === 'lead').info.pending).toBeUndefined();
+
+    // School rows make the same split.
+    expect(buildSchoolRows(null, { loading: true })[0].value).toBe('Checking…');
+    expect(buildSchoolRows(null)[0].value).toBe(METER_UNAVAILABLE_WORD);
+  });
+
   it('builds the three nearest-school-by-band rows shared by the page and both exporters', () => {
     const rows = buildSchoolRows({
       elementary: { name: 'LIFT FOR LIFE ACADEMY', type: 'public', level: 'combined', miles: 0.37 },

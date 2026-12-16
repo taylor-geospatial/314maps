@@ -765,6 +765,9 @@ export function warmGazetteer(collectionUrl) {
 
     const file = await asyncBufferFromUrl({
       url: parquetUrl,
+      // Skip Chrome's per-URL cache lock: the probe chain fires concurrent
+      // range reads at this one URL -- see saRangeFetch.js.
+      requestInit: { cache: 'no-store' },
       ...(Number.isFinite(byteLength) && byteLength > 0 ? { byteLength } : {})
     });
     const metadata = await parquetMetadataAsync(file, {

@@ -198,6 +198,7 @@
               :locationBadge="badgeFor(item)"
               :locationAnswer="answerFor(item)"
               :linkState="item.spatial ? mapLinkState : null"
+              :deferMedia="briefingLoading"
             />
           </li>
         </ul>

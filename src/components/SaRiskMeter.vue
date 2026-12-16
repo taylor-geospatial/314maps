@@ -15,7 +15,8 @@
       <span
         v-if="!cityOnly"
         class="sa-meter-track"
-        :class="{ 'is-good': isGoodTier }"
+        :class="{ 'is-good': isGoodTier, 'is-pending': pending }"
+        :aria-busy="pending ? 'true' : null"
         role="meter"
         :aria-label="label"
         aria-valuemin="0"
@@ -124,6 +125,13 @@ export default defineComponent({
     cityOnlyNote: {
       type: String,
       default: 'City of St. Louis data only'
+    },
+    // The reading for this row is still in flight (briefing stage-2 wave not
+    // settled). Pulses the empty track instead of letting the no-data word
+    // read as a verdict -- see meterPendingInfo() in saPlainLanguage.js.
+    pending: {
+      type: Boolean,
+      default: false
     }
   },
   emits: ['selectLens'],
@@ -261,6 +269,29 @@ export default defineComponent({
 // never get `.is-good`, so they keep the plain grey track unchanged.
 .sa-meter-track.is-good .sa-meter-seg.is-empty {
   background-color: $sa-risk-good-tint;
+}
+
+// Pending: the stage-2 read for this row is still in flight. The track pulses
+// gently so "Checking…" reads as activity, not as a muted verdict.
+.sa-meter-track.is-pending .sa-meter-seg {
+  animation: sa-meter-pending 1.2s ease-in-out infinite;
+}
+
+@keyframes sa-meter-pending {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-meter-track.is-pending .sa-meter-seg {
+    animation: none;
+  }
 }
 
 .sa-meter-word {

@@ -10,7 +10,7 @@
         'is-link': Boolean(row.entry) || Boolean(row.href),
         'is-wide': Boolean(row.incomeScale),
         'is-muted': Boolean(row.muted),
-        'is-external': Boolean(row.href)
+        'is-external': Boolean(row.href) && !isInAppHref(row.href)
       }"
     >
       <dt class="sa-civic-k">{{ row.label }}</dt>
@@ -51,6 +51,9 @@ export default defineComponent({
     }
   },
   methods: {
+    isInAppHref(href) {
+      return String(href || '').startsWith('#');
+    },
     rowTag(row) {
       // A row can point at a catalog dataset (StacLink, in-app), at an outside
       // page such as a city ward profile (a plain anchor), or at nothing.
@@ -61,6 +64,12 @@ export default defineComponent({
     },
     rowBindings(row) {
       if (row?.href) {
+        // A hash href stays inside this single-page app (the router picks the
+        // change up in place), so it must not open a new tab the way an
+        // outside page such as a city ward profile does.
+        if (this.isInAppHref(row.href)) {
+          return { href: row.href };
+        }
         return { href: row.href, target: '_blank', rel: 'noopener noreferrer' };
       }
       if (row?.entry) {

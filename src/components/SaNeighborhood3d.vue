@@ -196,6 +196,7 @@ export default defineComponent({
     return {
       localLens: this.lens || 'neighborhood',
       loading: false,
+      slowLoad: false,
       outOfCity: false,
       loadError: false,
       hasLiveScene: false,
@@ -214,6 +215,10 @@ export default defineComponent({
       return Boolean(this.hasLiveScene && this.center && !this.outOfCity);
     },
     statusChip() {
+      // After a few seconds of loading, say WHY it is still spinning: on a
+      // slow connection the data host's range reads really do take 10-20 s,
+      // and a silent spinner (or worse, an early "unavailable") read as broken.
+      if (this.loading && this.slowLoad) return 'Still building — data is loading slowly…';
       if (this.loading) return 'Building your block…';
       // Out-of-coverage no longer earns a floating chip: it renders as the
       // compact `.sa-nb3d-oos` note instead, which cannot overlap anything.
@@ -276,6 +281,18 @@ export default defineComponent({
     }
   },
   watch: {
+    // The slow-load note keys off nothing but time-in-flight, so a watcher on
+    // `loading` covers every path that starts or ends a load (first paint,
+    // abort, out-of-bounds, success, failure) without each one owning a timer.
+    loading(on) {
+      clearTimeout(this._slowTimer);
+      this.slowLoad = false;
+      if (on) {
+        this._slowTimer = setTimeout(() => {
+          this.slowLoad = true;
+        }, 6000);
+      }
+    },
     // Moving the pin from a riverside address to an inland one withdraws the flood
     // tab; if it was the open one, fall back rather than leaving a selected tab
     // that no longer exists in the tablist.
@@ -335,6 +352,7 @@ export default defineComponent({
   },
   beforeUnmount() {
     this._mounted = false;
+    clearTimeout(this._slowTimer);
     this._abort?.abort?.();
     this._abort = null;
     this._renderer?.destroy?.();
