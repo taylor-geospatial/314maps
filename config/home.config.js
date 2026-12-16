@@ -227,6 +227,15 @@ export default {
   siteUrl: SITE_URL,
   llmsUrl: `${SITE_URL}/llms.txt`,
   catalogBaseUrl: CATALOG_BASE_URL,
+  // CDN-cached mirrors of each collection's thumbnail.png, served by the
+  // Portolan tile service (tiles.portolan-sdi.org PR #58): the publisher
+  // host serves thumbnails uncacheable (cache-control: private, no-cache),
+  // so ~50 of them revalidate on every page view there, while these are
+  // edge-cached a day. Path: {base}/{catalog}/{subcatalog}/{id}/thumbnail.png;
+  // a collection the CDN has not mirrored 404s, and SaDatasetRow falls back
+  // to the publisher URL. Discovery: https://tiles.portolan-sdi.org/thumbnails/index
+  thumbnailCdnBase: 'https://tiles.portolan-sdi.org/thumbnails',
+  thumbnailCdnCatalog: 'x-314maps',
   // Not yet published upstream; saGeocoder.js falls back gracefully when this 404s.
   gazetteerCollectionUrl: 'https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/stlouis-gazetteer/collection.json',
   qgisPluginUrl: 'https://plugins.qgis.org/plugins/portolan_registry_qgis/',

@@ -62,6 +62,45 @@ export function childKind(link, getStac) {
   return /(^|\/)catalog\.json$/i.test(href.split(/[?#]/)[0]) ? 'catalog' : 'collection';
 }
 
+// A clean kebab id, safe to splice into the CDN path with no escaping. The
+// CDN sanitizes its own keys too; this guard just keeps us from building a
+// URL for an id the CDN would have renamed (and so 404 twice for nothing).
+const CDN_SEGMENT_RE = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * The CDN-cached mirror of a collection's thumbnail on the Portolan tile
+ * service, or null when the CDN URL cannot be derived. The publisher host
+ * serves thumbnail.png uncacheable (cache-control: private, no-cache), so
+ * every page view used to pay ~50 revalidation round-trips; the CDN serves
+ * the same bytes with public, max-age=86400. Callers keep the publisher
+ * URL as a fallback -- the CDN mirrors only collections the Portolan sync
+ * has crawled, so a 404 here means "fall back", not "no thumbnail".
+ */
+export function cdnThumbnailUrl(groupId, collectionId) {
+  const base = String(homeConfig.thumbnailCdnBase || '').replace(/\/+$/, '');
+  const catalog = String(homeConfig.thumbnailCdnCatalog || '').trim();
+  const group = String(groupId || '').trim();
+  const id = String(collectionId || '').trim();
+  if (!base || !catalog || !CDN_SEGMENT_RE.test(group) || !CDN_SEGMENT_RE.test(id)) {
+    return null;
+  }
+  return `${base}/${catalog}/${group}/${id}/thumbnail.png`;
+}
+
+// The {thumbnail, thumbnailFallback} pair for an entry: the CDN mirror when
+// the publisher declares a thumbnail (publisher URL kept as the on-error
+// fallback), the publisher URL alone when the CDN URL cannot be derived,
+// and null/null when the publisher declares none.
+function thumbnailPair(cdnUrl, publisherUrl) {
+  if (!publisherUrl) {
+    return { thumbnail: null, thumbnailFallback: null };
+  }
+  if (!cdnUrl) {
+    return { thumbnail: publisherUrl, thumbnailFallback: null };
+  }
+  return { thumbnail: cdnUrl, thumbnailFallback: publisherUrl };
+}
+
 export function thumbnailOf(stac) {
   if (!stac || typeof stac.getThumbnails !== 'function') {
     return null;
@@ -298,7 +337,11 @@ function makeEntry(link, url, stac, group, order) {
     title: stac?.title || link.title || id,
     description,
     blurb: cleanBlurb(description),
-    thumbnail: thumbnailOf(stac),
+    // CDN first, publisher's URL as the on-error fallback -- but only when
+    // the publisher declares a thumbnail at all: the CDN mirrors declared
+    // thumbnails only, so without one the row must keep its placeholder
+    // icon rather than render a guaranteed-404 image.
+    ...thumbnailPair(cdnThumbnailUrl(group.id, id), thumbnailOf(stac)),
     spatial: stac ? isSpatial(stac) : null,
     raster: stac ? isRaster(stac) : false,
     keywords: keywordsOf(stac),
@@ -434,7 +477,9 @@ export function hydrateFromIndex(indexJson, catalogBaseUrl = 'https://data.sourc
       title: col.title || col.id,
       description: description || lead,
       blurb: cleanBlurb(lead || description),
-      thumbnail: resolveRel(col.thumbnail),
+      // See makeEntry: CDN first, publisher fallback, placeholder when the
+      // publisher declares no thumbnail at all.
+      ...thumbnailPair(cdnThumbnailUrl(subId, col.id), resolveRel(col.thumbnail)),
       spatial,
       raster,
       crs,

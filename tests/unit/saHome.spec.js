@@ -332,7 +332,10 @@ describe('index hydration and type filters', () => {
       id: 'cameron-commissioner-precincts',
       url: `${BASE}/boundaries/cameron-commissioner-precincts/collection.json`,
       dataUrl: `${BASE}/boundaries/cameron-commissioner-precincts/cameron-commissioner-precincts.parquet`,
-      thumbnail: `${BASE}/boundaries/cameron-commissioner-precincts/thumbnail.png`,
+      // Declared thumbnails point at the CDN mirror (edge-cached a day),
+      // with the publisher's own URL kept as the on-error fallback.
+      thumbnail: 'https://tiles.portolan-sdi.org/thumbnails/x-314maps/boundaries/cameron-commissioner-precincts/thumbnail.png',
+      thumbnailFallback: `${BASE}/boundaries/cameron-commissioner-precincts/thumbnail.png`,
       spatial: true,
       crs: 'EPSG:4326',
       rowCount: 4
@@ -341,7 +344,10 @@ describe('index hydration and type filters', () => {
       id: 'hud-fair-market-rents',
       spatial: false,
       crs: null,
-      thumbnail: null
+      // No publisher thumbnail -> no CDN guess either: the placeholder
+      // icon, never a guaranteed-404 image.
+      thumbnail: null,
+      thumbnailFallback: null
     });
   });
 

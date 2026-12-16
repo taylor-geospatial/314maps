@@ -10,7 +10,9 @@ export default {
   catalogImage: null,
   // Single-catalog civic browser, not a general STAC viewer.
   allowExternalAccess: false,
-  allowedDomains: ["data.source.coop", "parquetry.geomermaids.com"],
+  // tiles.portolan-sdi.org: the CDN-cached collection-thumbnail mirror
+  // (home.config.js thumbnailCdnBase).
+  allowedDomains: ["data.source.coop", "parquetry.geomermaids.com", "tiles.portolan-sdi.org"],
   // High-contrast light theme only; upstream dark-mode map controls are out of scope.
   enforcedColorMode: "light",
   detectLocaleFromBrowser: true,
