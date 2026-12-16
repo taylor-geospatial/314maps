@@ -30,6 +30,7 @@
         :crossorigin="crossOriginMedia"
         loading="lazy"
         fetchpriority="low"
+        @error="onThumbnailError"
       >
       <span v-else class="sa-row-placeholder-icon" aria-hidden="true">
         <BIconTable v-if="entry.loaded && !entry.spatial" />
@@ -122,6 +123,20 @@ export default defineComponent({
     deferMedia: {
       type: Boolean,
       default: false
+    }
+  },
+  methods: {
+    // The CDN mirrors only collections the Portolan sync has crawled, so a
+    // CDN thumbnail can 404 where the publisher's own URL works -- swap in
+    // the fallback once, and never loop if that fails too.
+    onThumbnailError(event) {
+      const fallback = this.entry?.thumbnailFallback;
+      const img = event?.target;
+      if (!img || !fallback || img.dataset.fellBack === '1') {
+        return;
+      }
+      img.dataset.fellBack = '1';
+      img.src = fallback;
     }
   },
   computed: {
