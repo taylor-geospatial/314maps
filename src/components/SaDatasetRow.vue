@@ -16,12 +16,20 @@
       <!-- Every thumbnail on the site used to be alt="". The row's link name
            is the title, so the image needs to say what it IS -- a rendered map
            of that dataset -- rather than repeating the title or going silent. -->
+      <!-- deferMedia: while an address briefing is mid-load, its parquet and
+           PMTiles range reads share one uncached connection to the data host
+           with these thumbnails (each of which is also revalidated every
+           visit -- the host sends cache-control: no-cache). Holding the srcs
+           back until the briefing settles keeps ~49 image fetches from
+           queueing ahead of the readings the person is actually waiting on;
+           fetchpriority=low covers the no-briefing case. -->
       <img
-        v-if="entry.thumbnail"
+        v-if="entry.thumbnail && !deferMedia"
         :src="entry.thumbnail"
         :alt="thumbnailAlt"
         :crossorigin="crossOriginMedia"
         loading="lazy"
+        fetchpriority="low"
       >
       <span v-else class="sa-row-placeholder-icon" aria-hidden="true">
         <BIconTable v-if="entry.loaded && !entry.spatial" />
@@ -109,6 +117,11 @@ export default defineComponent({
     linkState: {
       type: Object,
       default: null
+    },
+    // True while an address briefing is loading: see the <img> comment.
+    deferMedia: {
+      type: Boolean,
+      default: false
     }
   },
   computed: {

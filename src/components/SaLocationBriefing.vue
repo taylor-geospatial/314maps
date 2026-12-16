@@ -205,6 +205,7 @@
               :code="row.info.code || row.info.short"
               :meaning="row.info.meaning"
               :extraNote="row.extraNote"
+              :pending="Boolean(row.info.pending)"
               :cityOnly="row.cityOnly"
               :cityOnlyNote="row.cityOnlyNote"
               :linkData="entryMap.get(row.datasetId)?.link || null"
@@ -320,7 +321,6 @@ import BIconCheck2 from '~icons/bi/check2';
 import BIconChevronDown from '~icons/bi/chevron-down';
 import BIconDownload from '~icons/bi/download';
 import BIconLink45deg from '~icons/bi/link-45deg';
-import homeConfig from '../../config/home.config.js';
 import { buildBytesByKey } from '../utils/saNeighborhood3d';
 import {
   approximateLocationNote,
@@ -335,7 +335,6 @@ import {
   marketPlain,
   medianIncomePlain,
   placeCategoryPlain,
-  placeSlug,
   takeawayLateNotes,
   vacancyPlain,
   wardPageUrl,
@@ -449,12 +448,6 @@ export default defineComponent({
     },
     bytesByKey() {
       return buildBytesByKey(this.entries);
-    },
-    // Static place pages live beside the app, so they follow whatever path
-    // prefix the build was configured with rather than a hardcoded /314maps/.
-    placesBaseUrl() {
-      const base = String(homeConfig.siteUrl || '').replace(/\/+$/, '');
-      return base ? `${base}/places/` : 'places/';
     },
     zoningEntry() {
       // Outside the city limits the only mirrored zoning is St. Louis County's
@@ -685,7 +678,8 @@ export default defineComponent({
         lead: this.leadInfo,
         market: this.marketInfo,
         floodRelevant: this.showFloodRow,
-        coverage: this.briefing?.coverage || 'city'
+        coverage: this.briefing?.coverage || 'city',
+        loading: this.loading
       }).map(row => ({ ...row, ...(chrome[row.key] || { extraNote: '', datasetId: '', linkTitle: row.label }) }));
     },
     parsedZoning() {
@@ -729,20 +723,21 @@ export default defineComponent({
           humanCase(b.municipality)
         );
       }
-      // The 88 city neighbourhoods each have a static place page on this site.
-      // County municipalities do NOT -- generate-seo.mjs only ever reads the
-      // city neighbourhood snapshot, so /places/oakland/ is a 404 and this row
-      // is city-only on purpose.
+      // Links straight into the in-app explore view (a bare ?place= hash URL,
+      // geocoded on load by syncLocationFromRoute) rather than the static SEO
+      // /places/<slug>/ page: the static page is for crawlers, and sending a
+      // reader there mid-briefing swapped this UI for raw DuckDB snippets.
+      // Still city-only on purpose -- only the 88 city neighbourhoods have a
+      // profile to open; county municipalities do not.
       const nbName = b.coverage === 'city' ? b.neighborhoods?.[0]?.name : '';
-      const nbSlug = nbName ? placeSlug(nbName) : '';
-      if (nbSlug) {
+      if (nbName) {
         add(
           'nb-profile',
           null,
           'Neighborhood profile',
           humanCase(nbName),
-          'population, housing and risk summary',
-          { href: `${this.placesBaseUrl}${nbSlug}/` }
+          'open the neighborhood briefing',
+          { href: `#/?place=${encodeURIComponent(humanCase(nbName)).replace(/%20/g, '+')}` }
         );
       }
       // No mirrored dataset names an alderperson -- wards.MEMBERS is a
@@ -804,7 +799,7 @@ export default defineComponent({
       // only render once the lookup has actually returned something --
       // there is no longer a jurisdiction this layer doesn't cover, so a
       // missing row means the fetch hasn't resolved yet, not a coverage gap.
-      for (const row of buildSchoolRows(b.schoolsByLevel)) {
+      for (const row of buildSchoolRows(b.schoolsByLevel, { loading: this.loading })) {
         if (row.muted) continue;
         add(row.key, 'area-schools', row.label, row.value, row.detail, { tooltip: row.tooltip });
       }

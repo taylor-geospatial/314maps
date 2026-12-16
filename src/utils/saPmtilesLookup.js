@@ -4,6 +4,7 @@
 import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
+import { openPmtilesSource } from './saRangeFetch';
 
 const archiveCache = new Map();
 
@@ -174,7 +175,7 @@ export async function queryPmtilesNear(url, lon, lat, { radiusM = 250, maxZoom =
 function getArchive(url) {
   let cached = archiveCache.get(url);
   if (!cached) {
-    const pm = new PMTiles(url);
+    const pm = new PMTiles(openPmtilesSource(url));
     cached = {
       pm,
       headerPromise: pm.getHeader().catch(err => {

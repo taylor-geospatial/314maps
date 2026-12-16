@@ -1,5 +1,6 @@
 import { STACReference } from 'stac-js';
 import { PMTiles, SharedPromiseCache } from 'pmtiles';
+import { openPmtilesSource } from '../../utils/saRangeFetch.js';
 import { pmtilesProtocol } from './MapMixin.js';
 import {
   resolveRenders, makeRenderTileLoader, renderFromClassification,
@@ -843,7 +844,7 @@ export default class StacMapLayer {
         } else if (isXyzVectorAsset(asset)) {
           this._addXyzVectorSource(url, sourceId, asset);
         } else if (isPmtilesAsset(asset)) {
-          const pm = new PMTiles(url, sharedCache);
+          const pm = new PMTiles(openPmtilesSource(url), sharedCache);
           pmtilesProtocol.add(pm);
           // eslint-disable-next-line no-await-in-loop -- see above
           const header = await pm.getHeader();

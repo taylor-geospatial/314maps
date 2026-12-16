@@ -7,8 +7,22 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // MapMixin's module-level `new Protocol()` + `addProtocol` happy.
 const pmtilesTestHooks = vi.hoisted(() => ({ header: null, metadata: null }))
 vi.mock('pmtiles', () => {
-  class PMTiles {
+  // Mirrors the real FetchSource closely enough for openPmtilesSource
+  // (saRangeFetch.js), which probes for `chromeWindowsNoCache` and sets it.
+  class FetchSource {
     constructor(url) {
+      this.url = url
+      this.chromeWindowsNoCache = false
+    }
+    getKey() {
+      return this.url
+    }
+  }
+  class PMTiles {
+    constructor(urlOrSource) {
+      // Production now always passes a FetchSource; a plain string is kept
+      // working so older fixtures don't care.
+      const url = typeof urlOrSource === 'string' ? urlOrSource : urlOrSource.url
       this.url = url
       this.source = { getKey: () => url }
     }
@@ -26,7 +40,7 @@ vi.mock('pmtiles', () => {
     }
     add() {}
   }
-  return { PMTiles, SharedPromiseCache, Protocol }
+  return { FetchSource, PMTiles, SharedPromiseCache, Protocol }
 })
 
 import StacMapLayer, { isGlobalBbox } from '../../src/components/maps/StacMapLayer.js'
