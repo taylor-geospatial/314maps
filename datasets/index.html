@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>All 100 St. Louis Open Datasets | 314maps</title>
+  <meta name="description" content="Complete static directory of all 100 St. Louis open datasets on 314maps.">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/datasets/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms-full.txt" title="Complete 314maps LLM catalog">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/datasets/">
+  <meta property="og:title" content="All 100 St. Louis Open Datasets | 314maps">
+  <meta property="og:description" content="Complete static directory of all 100 St. Louis open datasets on 314maps.">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+</style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "DataCatalog",
+  "name": "314maps — St. Louis Dataset Directory",
+  "url": "https://research.taylorgeospatial.org/314maps/datasets/",
+  "description": "Complete static directory of all 100 St. Louis open datasets on 314maps.",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "spatialCoverage": {
+    "@type": "Place",
+    "name": "St. Louis, Missouri, USA"
+  },
+  "dataset": [
+    {
+      "@type": "Dataset",
+      "name": "Parcels",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/parcels.html",
+      "description": "Current and historic parcel data"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Parcels (Historical, 1997-2020)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/parcels-history.html",
+      "description": "Current and historic parcel data"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Strategic Land Use Plan",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/land-use.html",
+      "description": "Strategic land use (SLUP),parcel, and zoning data"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Zoning",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/zoning.html",
+      "description": "Strategic land use (SLUP),parcel, and zoning data"
+    },
+    {
+      "@type": "Dataset",
+      "name": "City Blocks",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/city-blocks.html",
+      "description": "Information about city blocks."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Property Sales",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/property-sales.html",
+      "description": "Dataset describes real estate sale prices for recent property sales in the city."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Property Taxes",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/property-taxes.html",
+      "description": "Property tax records by parcel"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Tax-abated Parcels",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/tax-abated-parcels.html",
+      "description": "Parcels within the City of Saint Louis that have obtained and activated an abatement on real estate taxes."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Addresses",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-addresses.html",
+      "description": "Address points from the Overture addresses theme (currently in Alpha)."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Buildings",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-buildings.html",
+      "description": "Building footprints and building parts from the Overture Maps buildings theme, which describes human-made structures with roofs or interior spaces that are permanently or semi-per…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Zoning in Unincorporated Areas",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-zoning.html",
+      "description": "Zoning district boundaries in unincorporated St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "St. Louis Gazetteer & Address Index",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/stlouis-gazetteer.html",
+      "description": "A searchable names index for the St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "LRA Property",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/lra-property.html",
+      "description": "Land Reutilization Authority data and search."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Parcel Vacancy Composite",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/vacancy-composite.html",
+      "description": "Parcel-level vacancy indicators for St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "2024 Market Value Analysis",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/market-value-analysis.html",
+      "description": "The Market Value Analysis (MVA) is an in-depth study and mapping of a community's housing market."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Demolition Permits",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/demolition-permits.html",
+      "description": "Demolition permits"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Vacant Buildings",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/vacant-buildings.html",
+      "description": "Contains a list of all vacant buildings as maintained by the Building Division inspectors, includes list of violations and invoices"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Occupancy Permits",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/occupancy-permits.html",
+      "description": "Commercial, industrial, and occupancy building permits in the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Electrical Permits",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/electrical-permits.html",
+      "description": "Data on commercial, industrial, and residential electrical permits in the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Mechanical Permits",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/mechanical-permits.html",
+      "description": "Mechanical permit information by property type, year, neighborhood, ward, and project type."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Plumbing Permits",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/plumbing-permits.html",
+      "description": "Plumbing permit information by property type, year, neighborhood, ward, and project type."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Building Permits",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/building-permits.html",
+      "description": "Data on commercial, industrial, and residential building permits in the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Mortgage Lending (HMDA LAR) — St. Louis City",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/mortgage-lending.html",
+      "description": "Home Mortgage Disclosure Act (HMDA) Loan Application Register (LAR) records for St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Building Inspections - Existing Structures",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/building-inspections.html",
+      "description": "Includes building inspections that have had complaints lodged against them."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Housing Conservation Inspections",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/housing-conservation-inspections.html",
+      "description": "List of housing conservation inspections performed by Building Division inspectors"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Crime (NIBRS)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/crime.html",
+      "description": "Downloadable NIBRS crime data published by the St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Police District Boundaries",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/police-districts.html",
+      "description": "GIS data for police district boundaries"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Siren Locations",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/siren-locations.html",
+      "description": "Public emergency siren locations."
+    },
+    {
+      "@type": "Dataset",
+      "name": "May 2025 Tornado Damage",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/tornado-damage-2025.html",
+      "description": "NWS/NOAA damage assessment data for the May 2025 St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Tornado Assistance Registrations (FEMA DR-4877)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/tornado-assistance.html",
+      "description": "FEMA Individual and Households Program (IHP) registrations for Major Disaster Declaration DR-4877 (\"Severe Storms, Straight-line Winds, Tornadoes, and Flooding\"), declared for the…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Emergency Service Number (ESN) Boundaries",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/esn-boundaries.html",
+      "description": "Emergency Service Number boundaries within St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Fire Districts",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/fire-districts.html",
+      "description": "Fire protection service areas within St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "County Police Patrol Areas",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/patrol-areas.html",
+      "description": "Patrol areas of the St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Police Departments",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/police-departments.html",
+      "description": "Police department jurisdictions across St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "CSB Service Requests (311)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/csb-311-requests.html",
+      "description": "The Citizens' Service Bureau (CSB) is the customer service department for the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Metro Transit Stops",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/transit-stops.html",
+      "description": "Every stop in Metro Transit's static General Transit Feed Specification (GTFS) feed, as a point, with the service that calls there counted from the feed's own schedule tables."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Metro Transit Routes",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/transit-routes.html",
+      "description": "Metro Transit's bus and MetroLink routes as LineStrings — one per route and direction of travel, drawn from the longest alignment in the feed's shapes.txt that the direction's tri…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "City Streets",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/streets.html",
+      "description": "City street GIS data"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Street Permits",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/street-permits.html",
+      "description": "Permits issued by the Street Department to allow for blocking of the right of way, excavation in the right of way, overdimensional vehicles, and food trucks"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Street Sweeping Schedule",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/street-sweeping.html",
+      "description": "Street sweeping area schedules from the Streets Division."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Parking Meters",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/parking-meters.html",
+      "description": "Parking meters from the Streets Division parking services map."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Bike Infrastructure",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/bike-infrastructure.html",
+      "description": "Bicycle infrastructure from the city's Biking Infrastructure Map service: existing bike facilities by type, the Brickline Greenway and Hodiamont Trail, park paths, multi-use paths…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Lead Service Line Inventory",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/lead-service-lines.html",
+      "description": "Lead Service Line Inventory Feature Layer Service"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Infrastructure",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-infrastructure.html",
+      "description": "Infrastructure features from the Overture base theme: real-world infrastructure entities such as bridges, airports, runways, aerialways, communication towers, power lines, and tra…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Transportation",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-transportation.html",
+      "description": "The Overture transportation theme is a model of how the world's roads, rails, and waterways connect: traversable segments (roads, railways, ferries) and connectors (intersections)…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Street Centerlines",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-streets.html",
+      "description": "Street centerlines with address ranges within St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "ACS Demographics — Block Groups",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/acs-block-groups.html",
+      "description": "Curated demographic, economic, housing and transportation indicators for all 314 census block groups in the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "ACS Demographics — Tracts",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/acs-tracts.html",
+      "description": "Indicators the U.S."
+    },
+    {
+      "@type": "Dataset",
+      "name": "CDC PLACES Health Measures",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/cdc-places.html",
+      "description": "Forty model-based health measures for all 104 census tracts in the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "HOLC Redlining Grades (1930s)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/holc-redlining.html",
+      "description": "The 1930s Home Owners' Loan Corporation (HOLC) \"residential security\" grades for St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "LODES Commute Flows",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/lodes-commutes.html",
+      "description": "Home→work commute flows touching the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "LODES Jobs",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/lodes-jobs.html",
+      "description": "Jobs by workplace and employed residents by home location for every census block group in the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Animal Bites",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/animal-bites.html",
+      "description": "Animal bite reports made to the City of Saint Louis Department of Health and its Animal Care and Control section."
+    },
+    {
+      "@type": "Dataset",
+      "name": "American Community Survey (National)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/census-acs-national.html",
+      "description": "American Community Survey 2020-2024 5-year estimates for all 85,184 census tracts in the United States, Puerto Rico and the island areas (US Census Bureau), covering the tables th…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "CDC PLACES (National)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/cdc-places-national.html",
+      "description": "CDC's PLACES: Local Data for Better Health, 2025 release, census tract level: 83,522 rows, one per tract, with 40 model-based chronic-disease, prevention, risk-behavior, disabilit…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Median Household Income — Census Tracts (National)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/census-tract-income.html",
+      "description": "American Community Survey 2020-2024 5-year estimates of median household income, per capita income, poverty, SNAP receipt, unemployment, the household income distribution, and inc…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Floodplain",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/floodplain.html",
+      "description": "Floodplain areas for the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Flood Controls",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/flood-controls.html",
+      "description": "Floods Controls"
+    },
+    {
+      "@type": "Dataset",
+      "name": "MSD Combined Sewer Overflow Areas",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/msd-cso-areas.html",
+      "description": "There are five areas in Missouri that have an operational combined sewer system."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Tree Canopy Height 2020 (1 m)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/canopy-height-2020.html",
+      "description": "Canopy height over the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "City Trees (Planting Sites)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/city-trees.html",
+      "description": "All mapped planting sites within the city for tree plantings managed by the Forestry Division."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Forest Park Trees",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/forest-park-trees.html",
+      "description": "Forest Park Trees data"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Land",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-land.html",
+      "description": "Land features from the Overture base theme: representations of physical land surfaces, sourced from OpenStreetMap — global land derived from the inverse of OSM coastlines, plus tr…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Land Cover",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-land-cover.html",
+      "description": "Land cover features from the Overture base theme: the primary natural or artificial surface material covering a land area — vegetation like forests and crops, built environments,…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Land Use",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-land-use.html",
+      "description": "Land use features from the Overture base theme: the predominant human use of an area of land — commercial activity, recreation, farming, housing, education, or military use."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Water",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-water.html",
+      "description": "Water features from the Overture base theme: ocean and inland water bodies, sourced from OpenStreetMap by translating its natural and waterway tags."
+    },
+    {
+      "@type": "Dataset",
+      "name": "FEMA Flood Hazard Areas",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-flood-hazard.html",
+      "description": "FEMA flood hazard areas in St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "FEMA National Flood Hazard Layer (Missouri)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/fema-nfhl-mo.html",
+      "description": "FEMA's flood zones (National Flood Hazard Layer layer S_FLD_HAZ_AR) for Missouri: 220,053 zones in 3,529,407 pieces, from the 97 county-wide deliveries FEMA publishes for the stat…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "FEMA National Risk Index (Counties)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/fema-nri.html",
+      "description": "FEMA's National Risk Index, version 1.20 (December 2025), at county level: 3,232 rows keyed by STCOFIPS, one per US county or county equivalent, including the independent city of…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "USA Structures (Missouri)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/usa-structures-mo.html",
+      "description": "ORNL/FEMA USA Structures building footprints for Missouri: 3,684,221 footprints in 348 row groups, one state-wide GeoParquet file out of the 56-state, 146,381,550-footprint nation…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "FEMA Disaster Declarations",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/fema-disaster-declarations.html",
+      "description": "FEMA's OpenFEMA Disaster Declarations Summaries (v2): 70,702 rows, 5,299 distinct disaster numbers, declaration dates 1953-05-02 to 2026-12-02, one row per designated area of a de…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Business Licenses",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/business-licenses.html",
+      "description": "Business licenses as of October 2025, from SLDC."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Community Improvement Districts (CIDs)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/community-improvement-districts.html",
+      "description": "Community improvement districts (CIDs) within the City of Saint Louis."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Special Business Districts (SBDs)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/special-business-districts.html",
+      "description": "Special business districts (SBDs) within the City of Saint Louis."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Tax Increment Financing (TIF) Districts",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/tif-districts.html",
+      "description": "Tax Increment Financing is a development tool designed to help finance certain eligible improvements to property in designated redevelopment areas (TIF Districts) by utilizing the…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Qualified Opportunity Zones",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/opportunity-zones.html",
+      "description": "Qualified Opportunity Zones (QOZs) within the City of Saint Louis."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Tax Sales",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/tax-sales.html",
+      "description": "Tax sale parcels from SLDC."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Port Authority District",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/port-authority-district.html",
+      "description": "This feature represents the District boundary for the St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Places",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-places.html",
+      "description": "Point representations of real-world entities from the Overture places theme: schools, businesses, hospitals, religious organizations, landmarks, and much more."
+    },
+    {
+      "@type": "Dataset",
+      "name": "City Boundary",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/city-boundary.html",
+      "description": "St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Neighborhood Boundaries",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/neighborhoods.html",
+      "description": "ESRI shapefiles for city neighborhoods"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Ward Boundaries (2020)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/wards.html",
+      "description": "Boundaries of City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Ward Boundaries (2010)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/wards-2010.html",
+      "description": "Boundaries of City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "ZIP Codes",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/zip-codes.html",
+      "description": "ZIP code areas from the city's boundaries map service."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Election Wards & Precincts",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/election-precincts.html",
+      "description": "Wards & current election precincts for the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "November 2024 Election Results by Precinct",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/election-results-nov-2024.html",
+      "description": "This is the detailed vote extract (dve) from the November 5, 2024, General Municipal Election for the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Polling Centers",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/polling-places.html",
+      "description": "Polling Centers"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Overture Divisions",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/overture-divisions.html",
+      "description": "Point, line, and polygon representations of human settlements from the Overture divisions theme: recognized areas for governance, culture, or organization, from countries and regi…"
+    },
+    {
+      "@type": "Dataset",
+      "name": "County Boundary",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/county-boundary.html",
+      "description": "The outer boundary of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Municipal Boundaries",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/municipal-boundaries.html",
+      "description": "Municipal boundaries within St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "County Council Districts (2022 Plan)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/council-districts.html",
+      "description": "The seven St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Tax Code Boundaries",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/tax-code-boundaries.html",
+      "description": "Tax code areas in St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "ZIP Codes",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-zip-codes.html",
+      "description": "ZIP code areas covering St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "City Public Schools",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/schools.html",
+      "description": "City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Area Schools — Public and Private, with Grade Levels (NCES)",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/area-schools.html",
+      "description": "Every NCES-recognized public and private K-12 school in the City of St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "City Parks",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/parks.html",
+      "description": "A database containing information on city parks, park amenities, and amenity attributes"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Historic Districts",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/historic-districts.html",
+      "description": "Data on St."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Historic Landmarks",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/historic-landmarks.html",
+      "description": "Historic sites and landmarks from the city's Historic Landmarks map service."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Neighborhood Organizations",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/neighborhood-organizations.html",
+      "description": "Neighborhood Organizations as exported 6-20-20"
+    },
+    {
+      "@type": "Dataset",
+      "name": "County Park Boundaries",
+      "url": "https://research.taylorgeospatial.org/314maps/datasets/county-parks.html",
+      "description": "Boundaries of the parks operated by St."
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <h1>St. Louis Open Data Directory</h1>
+    <p class="lead">Browse all 100 public maps and datasets (16,033,964 records) mirrored from the City of St. Louis, St. Louis County, and federal portals. Each page includes a direct Parquet download, DuckDB SQL query, and a link to the interactive map on <a href="/314maps/" style="color:var(--clay-dark);font-weight:600;">314maps</a>.</p>
+    <div class="actions" style="margin-top:0.75rem;">
+      <a class="btn-primary" href="/314maps/">Open Interactive Map &amp; Address Lookup &rarr;</a>
+      <a class="btn-secondary" href="/314maps/llms.txt">llms.txt</a>
+      <a class="btn-secondary" href="/314maps/llms-full.txt">llms-full.txt</a>
+    </div>
+    <div class="actions" style="margin-top:1rem;">
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#property-and-land">Property &amp; Land (12)</a>
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#vacancy-and-blight">Vacancy &amp; Blight (5)</a>
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#housing-and-permits">Housing &amp; Permits (8)</a>
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#safety-and-emergency">Safety &amp; Emergency (9)</a>
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#services-and-infrastructure">Services &amp; Infrastructure (12)</a>
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#people-and-equity">People &amp; Equity (10)</a>
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#environment-and-risk">Environment &amp; Risk (15)</a>
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#economy-and-business">Economy &amp; Business (8)</a>
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#civic-and-boundaries">Civic &amp; Boundaries (14)</a>
+      <a class="btn-secondary" style="padding:0.42rem 0.8rem;font-size:0.84rem;" href="#community-and-culture">Community &amp; Culture (7)</a>
+    </div>
+  </div>
+
+  <section class="card" id="property-and-land" aria-labelledby="h-property-and-land">
+    <h2 id="h-property-and-land" style="margin-top:0;">Property &amp; Land (12)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">Parcels and their history, zoning, land use, city blocks, property sales and tax records, tax abatements, and the Overture address and building-footprint extracts that sit on top of them — for the City of St. Louis and for unincorporated St. Louis County.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/parcels.html">
+        <span class="item-title">Parcels</span>
+        <span class="item-meta">134,298 records &middot; Interactive map</span>
+        <span class="item-desc">Current and historic parcel data</span>
+      </a></li>
+      <li><a href="/314maps/datasets/parcels-history.html">
+        <span class="item-title">Parcels (Historical, 1997-2020)</span>
+        <span class="item-meta">3,106,506 records &middot; Interactive map</span>
+        <span class="item-desc">Current and historic parcel data</span>
+      </a></li>
+      <li><a href="/314maps/datasets/land-use.html">
+        <span class="item-title">Strategic Land Use Plan</span>
+        <span class="item-meta">11,567 records &middot; Interactive map</span>
+        <span class="item-desc">Strategic land use (SLUP),parcel, and zoning data</span>
+      </a></li>
+      <li><a href="/314maps/datasets/zoning.html">
+        <span class="item-title">Zoning</span>
+        <span class="item-meta">126,911 records &middot; Interactive map</span>
+        <span class="item-desc">Strategic land use (SLUP),parcel, and zoning data</span>
+      </a></li>
+      <li><a href="/314maps/datasets/city-blocks.html">
+        <span class="item-title">City Blocks</span>
+        <span class="item-meta">5,857 records &middot; Interactive map</span>
+        <span class="item-desc">Information about city blocks.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/property-sales.html">
+        <span class="item-title">Property Sales</span>
+        <span class="item-meta">191,829 records &middot; Interactive map</span>
+        <span class="item-desc">Dataset describes real estate sale prices for recent property sales in the city.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/property-taxes.html">
+        <span class="item-title">Property Taxes</span>
+        <span class="item-meta">135,640 records &middot; Interactive map</span>
+        <span class="item-desc">Property tax records by parcel</span>
+      </a></li>
+      <li><a href="/314maps/datasets/tax-abated-parcels.html">
+        <span class="item-title">Tax-abated Parcels</span>
+        <span class="item-meta">1,440 records &middot; Interactive map</span>
+        <span class="item-desc">Parcels within the City of Saint Louis that have obtained and activated an abatement on real estate taxes.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-addresses.html">
+        <span class="item-title">Overture Addresses</span>
+        <span class="item-meta">99,070 records &middot; Interactive map</span>
+        <span class="item-desc">Address points from the Overture addresses theme (currently in Alpha).</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-buildings.html">
+        <span class="item-title">Overture Buildings</span>
+        <span class="item-meta">194,388 records &middot; Interactive map</span>
+        <span class="item-desc">Building footprints and building parts from the Overture Maps buildings theme, which describes human-made structures with roofs or interior spaces th…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/stlouis-county-zoning.html">
+        <span class="item-title">Zoning in Unincorporated Areas</span>
+        <span class="item-meta">2,605 records &middot; Interactive map</span>
+        <span class="item-desc">Zoning district boundaries in unincorporated St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/stlouis-gazetteer.html">
+        <span class="item-title">St. Louis Gazetteer &amp; Address Index</span>
+        <span class="item-meta">786,159 records &middot; Data table</span>
+        <span class="item-desc">A searchable names index for the St.</span>
+      </a></li>
+    </ul>
+  </section>
+  <section class="card" id="vacancy-and-blight" aria-labelledby="h-vacancy-and-blight">
+    <h2 id="h-vacancy-and-blight" style="margin-top:0;">Vacancy &amp; Blight (5)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">Land Reutilization Authority holdings, the city&#39;s parcel-level vacancy composite, the Building Division&#39;s vacant-building register, demolition permits, and the Market Value Analysis — the layers used together to map abandonment, blight, and reinvestment potential across St. Louis.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/lra-property.html">
+        <span class="item-title">LRA Property</span>
+        <span class="item-meta">9,467 records &middot; Interactive map</span>
+        <span class="item-desc">Land Reutilization Authority data and search.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/vacancy-composite.html">
+        <span class="item-title">Parcel Vacancy Composite</span>
+        <span class="item-meta">20,694 records &middot; Interactive map</span>
+        <span class="item-desc">Parcel-level vacancy indicators for St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/market-value-analysis.html">
+        <span class="item-title">2024 Market Value Analysis</span>
+        <span class="item-meta">314 records &middot; Interactive map</span>
+        <span class="item-desc">The Market Value Analysis (MVA) is an in-depth study and mapping of a community&#39;s housing market.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/demolition-permits.html">
+        <span class="item-title">Demolition Permits</span>
+        <span class="item-meta">24 records &middot; Interactive map</span>
+        <span class="item-desc">Demolition permits</span>
+      </a></li>
+      <li><a href="/314maps/datasets/vacant-buildings.html">
+        <span class="item-title">Vacant Buildings</span>
+        <span class="item-meta">9,162 records &middot; Interactive map</span>
+        <span class="item-desc">Contains a list of all vacant buildings as maintained by the Building Division inspectors, includes list of violations and invoices</span>
+      </a></li>
+    </ul>
+  </section>
+  <section class="card" id="housing-and-permits" aria-labelledby="h-housing-and-permits">
+    <h2 id="h-housing-and-permits" style="margin-top:0;">Housing &amp; Permits (8)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">Occupancy, electrical, mechanical, plumbing and building permit records from the City of St. Louis Building Division, with the inspections that follow them — the permit and enforcement trail behind construction, renovation, and reoccupation.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/occupancy-permits.html">
+        <span class="item-title">Occupancy Permits</span>
+        <span class="item-meta">76,959 records &middot; Interactive map</span>
+        <span class="item-desc">Commercial, industrial, and occupancy building permits in the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/electrical-permits.html">
+        <span class="item-title">Electrical Permits</span>
+        <span class="item-meta">296,930 records &middot; Interactive map</span>
+        <span class="item-desc">Data on commercial, industrial, and residential electrical permits in the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/mechanical-permits.html">
+        <span class="item-title">Mechanical Permits</span>
+        <span class="item-meta">68,717 records &middot; Interactive map</span>
+        <span class="item-desc">Mechanical permit information by property type, year, neighborhood, ward, and project type.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/plumbing-permits.html">
+        <span class="item-title">Plumbing Permits</span>
+        <span class="item-meta">209,983 records &middot; Interactive map</span>
+        <span class="item-desc">Plumbing permit information by property type, year, neighborhood, ward, and project type.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/building-permits.html">
+        <span class="item-title">Building Permits</span>
+        <span class="item-meta">91 records &middot; Interactive map</span>
+        <span class="item-desc">Data on commercial, industrial, and residential building permits in the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/mortgage-lending.html">
+        <span class="item-title">Mortgage Lending (HMDA LAR) — St. Louis City</span>
+        <span class="item-meta">41,481 records &middot; Interactive map</span>
+        <span class="item-desc">Home Mortgage Disclosure Act (HMDA) Loan Application Register (LAR) records for St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/building-inspections.html">
+        <span class="item-title">Building Inspections - Existing Structures</span>
+        <span class="item-meta">1,277 records &middot; Interactive map</span>
+        <span class="item-desc">Includes building inspections that have had complaints lodged against them.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/housing-conservation-inspections.html">
+        <span class="item-title">Housing Conservation Inspections</span>
+        <span class="item-meta">1,413 records &middot; Interactive map</span>
+        <span class="item-desc">List of housing conservation inspections performed by Building Division inspectors</span>
+      </a></li>
+    </ul>
+  </section>
+  <section class="card" id="safety-and-emergency" aria-labelledby="h-safety-and-emergency">
+    <h2 id="h-safety-and-emergency" style="margin-top:0;">Safety &amp; Emergency (9)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">SLMPD NIBRS crime incidents, police districts, outdoor warning siren locations, and 2025 tornado damage for the city, alongside St. Louis County 911 emergency service number zones, fire districts, county police patrol areas, and municipal police departments.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/crime.html">
+        <span class="item-title">Crime (NIBRS)</span>
+        <span class="item-meta">389,454 records &middot; Interactive map</span>
+        <span class="item-desc">Downloadable NIBRS crime data published by the St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/police-districts.html">
+        <span class="item-title">Police District Boundaries</span>
+        <span class="item-meta">6 records &middot; Interactive map</span>
+        <span class="item-desc">GIS data for police district boundaries</span>
+      </a></li>
+      <li><a href="/314maps/datasets/siren-locations.html">
+        <span class="item-title">Siren Locations</span>
+        <span class="item-meta">58 records &middot; Interactive map</span>
+        <span class="item-desc">Public emergency siren locations.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/tornado-damage-2025.html">
+        <span class="item-title">May 2025 Tornado Damage</span>
+        <span class="item-meta">287 records &middot; Interactive map</span>
+        <span class="item-desc">NWS/NOAA damage assessment data for the May 2025 St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/tornado-assistance.html">
+        <span class="item-title">Tornado Assistance Registrations (FEMA DR-4877)</span>
+        <span class="item-meta">16,199 records &middot; Interactive map</span>
+        <span class="item-desc">FEMA Individual and Households Program (IHP) registrations for Major Disaster Declaration DR-4877 (&quot;Severe Storms, Straight-line Winds, Tornadoes, an…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/esn-boundaries.html">
+        <span class="item-title">Emergency Service Number (ESN) Boundaries</span>
+        <span class="item-meta">151 records &middot; Interactive map</span>
+        <span class="item-desc">Emergency Service Number boundaries within St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/fire-districts.html">
+        <span class="item-title">Fire Districts</span>
+        <span class="item-meta">60 records &middot; Interactive map</span>
+        <span class="item-desc">Fire protection service areas within St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/patrol-areas.html">
+        <span class="item-title">County Police Patrol Areas</span>
+        <span class="item-meta">8 records &middot; Interactive map</span>
+        <span class="item-desc">Patrol areas of the St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/police-departments.html">
+        <span class="item-title">Police Departments</span>
+        <span class="item-meta">103 records &middot; Interactive map</span>
+        <span class="item-desc">Police department jurisdictions across St.</span>
+      </a></li>
+    </ul>
+  </section>
+  <section class="card" id="services-and-infrastructure" aria-labelledby="h-services-and-infrastructure">
+    <h2 id="h-services-and-infrastructure" style="margin-top:0;">Services &amp; Infrastructure (12)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">Citizens&#39; Service Bureau 311 service requests, street centerlines and street permits, street sweeping routes, parking meters, bike infrastructure, lead service line risk, and the Overture transportation and infrastructure extracts — city and county.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/csb-311-requests.html">
+        <span class="item-title">CSB Service Requests (311)</span>
+        <span class="item-meta">1,518,085 records &middot; Interactive map</span>
+        <span class="item-desc">The Citizens&#39; Service Bureau (CSB) is the customer service department for the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/transit-stops.html">
+        <span class="item-title">Metro Transit Stops</span>
+        <span class="item-meta">5,215 records &middot; Interactive map</span>
+        <span class="item-desc">Every stop in Metro Transit&#39;s static General Transit Feed Specification (GTFS) feed, as a point, with the service that calls there counted from the f…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/transit-routes.html">
+        <span class="item-title">Metro Transit Routes</span>
+        <span class="item-meta">122 records &middot; Interactive map</span>
+        <span class="item-desc">Metro Transit&#39;s bus and MetroLink routes as LineStrings — one per route and direction of travel, drawn from the longest alignment in the feed&#39;s shape…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/streets.html">
+        <span class="item-title">City Streets</span>
+        <span class="item-meta">19,858 records &middot; Interactive map</span>
+        <span class="item-desc">City street GIS data</span>
+      </a></li>
+      <li><a href="/314maps/datasets/street-permits.html">
+        <span class="item-title">Street Permits</span>
+        <span class="item-meta">72,473 records &middot; Interactive map</span>
+        <span class="item-desc">Permits issued by the Street Department to allow for blocking of the right of way, excavation in the right of way, overdimensional vehicles, and food…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/street-sweeping.html">
+        <span class="item-title">Street Sweeping Schedule</span>
+        <span class="item-meta">84 records &middot; Interactive map</span>
+        <span class="item-desc">Street sweeping area schedules from the Streets Division.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/parking-meters.html">
+        <span class="item-title">Parking Meters</span>
+        <span class="item-meta">981 records &middot; Interactive map</span>
+        <span class="item-desc">Parking meters from the Streets Division parking services map.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/bike-infrastructure.html">
+        <span class="item-title">Bike Infrastructure</span>
+        <span class="item-meta">2,387 records &middot; Interactive map</span>
+        <span class="item-desc">Bicycle infrastructure from the city&#39;s Biking Infrastructure Map service: existing bike facilities by type, the Brickline Greenway and Hodiamont Trai…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/lead-service-lines.html">
+        <span class="item-title">Lead Service Line Inventory</span>
+        <span class="item-meta">112,950 records &middot; Interactive map</span>
+        <span class="item-desc">Lead Service Line Inventory Feature Layer Service</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-infrastructure.html">
+        <span class="item-title">Overture Infrastructure</span>
+        <span class="item-meta">83,227 records &middot; Interactive map</span>
+        <span class="item-desc">Infrastructure features from the Overture base theme: real-world infrastructure entities such as bridges, airports, runways, aerialways, communicatio…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-transportation.html">
+        <span class="item-title">Overture Transportation</span>
+        <span class="item-meta">188,872 records &middot; Interactive map</span>
+        <span class="item-desc">The Overture transportation theme is a model of how the world&#39;s roads, rails, and waterways connect: traversable segments (roads, railways, ferries)…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/stlouis-county-streets.html">
+        <span class="item-title">Street Centerlines</span>
+        <span class="item-meta">81,361 records &middot; Interactive map</span>
+        <span class="item-desc">Street centerlines with address ranges within St.</span>
+      </a></li>
+    </ul>
+  </section>
+  <section class="card" id="people-and-equity" aria-labelledby="h-people-and-equity">
+    <h2 id="h-people-and-equity" style="margin-top:0;">People &amp; Equity (10)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">American Community Survey estimates at tract and block-group level with margins of error, LODES jobs and commute flows, CDC PLACES health measures, 1930s HOLC redlining grades, and animal bite reports — the demographic, economic, and public-health context for everything else in the catalog.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/acs-block-groups.html">
+        <span class="item-title">ACS Demographics — Block Groups</span>
+        <span class="item-meta">314 records &middot; Interactive map</span>
+        <span class="item-desc">Curated demographic, economic, housing and transportation indicators for all 314 census block groups in the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/acs-tracts.html">
+        <span class="item-title">ACS Demographics — Tracts</span>
+        <span class="item-meta">104 records &middot; Interactive map</span>
+        <span class="item-desc">Indicators the U.S.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/cdc-places.html">
+        <span class="item-title">CDC PLACES Health Measures</span>
+        <span class="item-meta">104 records &middot; Interactive map</span>
+        <span class="item-desc">Forty model-based health measures for all 104 census tracts in the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/holc-redlining.html">
+        <span class="item-title">HOLC Redlining Grades (1930s)</span>
+        <span class="item-meta">127 records &middot; Interactive map</span>
+        <span class="item-desc">The 1930s Home Owners&#39; Loan Corporation (HOLC) &quot;residential security&quot; grades for St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/lodes-commutes.html">
+        <span class="item-title">LODES Commute Flows</span>
+        <span class="item-meta">149,566 records &middot; Data table</span>
+        <span class="item-desc">Home→work commute flows touching the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/lodes-jobs.html">
+        <span class="item-title">LODES Jobs</span>
+        <span class="item-meta">314 records &middot; Interactive map</span>
+        <span class="item-desc">Jobs by workplace and employed residents by home location for every census block group in the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/animal-bites.html">
+        <span class="item-title">Animal Bites</span>
+        <span class="item-meta">6,359 records &middot; Interactive map</span>
+        <span class="item-desc">Animal bite reports made to the City of Saint Louis Department of Health and its Animal Care and Control section.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/census-acs-national.html">
+        <span class="item-title">American Community Survey (National)</span>
+        <span class="item-meta">85,184 records &middot; Interactive map</span>
+        <span class="item-desc">American Community Survey 2020-2024 5-year estimates for all 85,184 census tracts in the United States, Puerto Rico and the island areas (US Census B…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/cdc-places-national.html">
+        <span class="item-title">CDC PLACES (National)</span>
+        <span class="item-meta">83,522 records &middot; Data table</span>
+        <span class="item-desc">CDC&#39;s PLACES: Local Data for Better Health, 2025 release, census tract level: 83,522 rows, one per tract, with 40 model-based chronic-disease, preven…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/census-tract-income.html">
+        <span class="item-title">Median Household Income — Census Tracts (National)</span>
+        <span class="item-meta">85,184 records &middot; Interactive map</span>
+        <span class="item-desc">American Community Survey 2020-2024 5-year estimates of median household income, per capita income, poverty, SNAP receipt, unemployment, the househol…</span>
+      </a></li>
+    </ul>
+  </section>
+  <section class="card" id="environment-and-risk" aria-labelledby="h-environment-and-risk">
+    <h2 id="h-environment-and-risk" style="margin-top:0;">Environment &amp; Risk (15)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">Floodplains, flood control structures and MSD combined sewer overflow areas, the citywide street tree and Forest Park tree inventories, the Overture land, land cover, land use, and water extracts, and FEMA flood hazard areas for St. Louis County.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/floodplain.html">
+        <span class="item-title">Floodplain</span>
+        <span class="item-meta">329 records &middot; Interactive map</span>
+        <span class="item-desc">Floodplain areas for the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/flood-controls.html">
+        <span class="item-title">Flood Controls</span>
+        <span class="item-meta">71 records &middot; Interactive map</span>
+        <span class="item-desc">Floods Controls</span>
+      </a></li>
+      <li><a href="/314maps/datasets/msd-cso-areas.html">
+        <span class="item-title">MSD Combined Sewer Overflow Areas</span>
+        <span class="item-meta">1 records &middot; Interactive map</span>
+        <span class="item-desc">There are five areas in Missouri that have an operational combined sewer system.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/canopy-height-2020.html">
+        <span class="item-title">Tree Canopy Height 2020 (1 m)</span>
+        <span class="item-meta">221.7 MB &middot; Satellite &amp; elevation imagery</span>
+        <span class="item-desc">Canopy height over the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/city-trees.html">
+        <span class="item-title">City Trees (Planting Sites)</span>
+        <span class="item-meta">135,241 records &middot; Interactive map</span>
+        <span class="item-desc">All mapped planting sites within the city for tree plantings managed by the Forestry Division.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/forest-park-trees.html">
+        <span class="item-title">Forest Park Trees</span>
+        <span class="item-meta">15,183 records &middot; Interactive map</span>
+        <span class="item-desc">Forest Park Trees data</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-land.html">
+        <span class="item-title">Overture Land</span>
+        <span class="item-meta">69,028 records &middot; Interactive map</span>
+        <span class="item-desc">Land features from the Overture base theme: representations of physical land surfaces, sourced from OpenStreetMap — global land derived from the inve…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-land-cover.html">
+        <span class="item-title">Overture Land Cover</span>
+        <span class="item-meta">921 records &middot; Interactive map</span>
+        <span class="item-desc">Land cover features from the Overture base theme: the primary natural or artificial surface material covering a land area — vegetation like forests a…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-land-use.html">
+        <span class="item-title">Overture Land Use</span>
+        <span class="item-meta">23,168 records &middot; Interactive map</span>
+        <span class="item-desc">Land use features from the Overture base theme: the predominant human use of an area of land — commercial activity, recreation, farming, housing, edu…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-water.html">
+        <span class="item-title">Overture Water</span>
+        <span class="item-meta">1,194 records &middot; Interactive map</span>
+        <span class="item-desc">Water features from the Overture base theme: ocean and inland water bodies, sourced from OpenStreetMap by translating its natural and waterway tags.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/stlouis-county-flood-hazard.html">
+        <span class="item-title">FEMA Flood Hazard Areas</span>
+        <span class="item-meta">4,120 records &middot; Interactive map</span>
+        <span class="item-desc">FEMA flood hazard areas in St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/fema-nfhl-mo.html">
+        <span class="item-title">FEMA National Flood Hazard Layer (Missouri)</span>
+        <span class="item-meta">3,529,407 records &middot; Interactive map</span>
+        <span class="item-desc">FEMA&#39;s flood zones (National Flood Hazard Layer layer S_FLD_HAZ_AR) for Missouri: 220,053 zones in 3,529,407 pieces, from the 97 county-wide deliveri…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/fema-nri.html">
+        <span class="item-title">FEMA National Risk Index (Counties)</span>
+        <span class="item-meta">3,232 records &middot; Interactive map</span>
+        <span class="item-desc">FEMA&#39;s National Risk Index, version 1.20 (December 2025), at county level: 3,232 rows keyed by STCOFIPS, one per US county or county equivalent, incl…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/usa-structures-mo.html">
+        <span class="item-title">USA Structures (Missouri)</span>
+        <span class="item-meta">3,684,221 records &middot; Interactive map</span>
+        <span class="item-desc">ORNL/FEMA USA Structures building footprints for Missouri: 3,684,221 footprints in 348 row groups, one state-wide GeoParquet file out of the 56-state…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/fema-disaster-declarations.html">
+        <span class="item-title">FEMA Disaster Declarations</span>
+        <span class="item-meta">70,702 records &middot; Data table</span>
+        <span class="item-desc">FEMA&#39;s OpenFEMA Disaster Declarations Summaries (v2): 70,702 rows, 5,299 distinct disaster numbers, declaration dates 1953-05-02 to 2026-12-02, one r…</span>
+      </a></li>
+    </ul>
+  </section>
+  <section class="card" id="economy-and-business" aria-labelledby="h-economy-and-business">
+    <h2 id="h-economy-and-business" style="margin-top:0;">Economy &amp; Business (8)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">Business licenses, the development-incentive geographies that shape where investment lands — community improvement districts, special business districts, TIF districts, qualified opportunity zones, tax sales, the Port Authority district — and the Overture places extract of businesses and points of interest.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/business-licenses.html">
+        <span class="item-title">Business Licenses</span>
+        <span class="item-meta">6,239 records &middot; Interactive map</span>
+        <span class="item-desc">Business licenses as of October 2025, from SLDC.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/community-improvement-districts.html">
+        <span class="item-title">Community Improvement Districts (CIDs)</span>
+        <span class="item-meta">98 records &middot; Interactive map</span>
+        <span class="item-desc">Community improvement districts (CIDs) within the City of Saint Louis.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/special-business-districts.html">
+        <span class="item-title">Special Business Districts (SBDs)</span>
+        <span class="item-meta">22 records &middot; Interactive map</span>
+        <span class="item-desc">Special business districts (SBDs) within the City of Saint Louis.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/tif-districts.html">
+        <span class="item-title">Tax Increment Financing (TIF) Districts</span>
+        <span class="item-meta">199 records &middot; Interactive map</span>
+        <span class="item-desc">Tax Increment Financing is a development tool designed to help finance certain eligible improvements to property in designated redevelopment areas (T…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/opportunity-zones.html">
+        <span class="item-title">Qualified Opportunity Zones</span>
+        <span class="item-meta">16 records &middot; Interactive map</span>
+        <span class="item-desc">Qualified Opportunity Zones (QOZs) within the City of Saint Louis.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/tax-sales.html">
+        <span class="item-title">Tax Sales</span>
+        <span class="item-meta">2,200 records &middot; Interactive map</span>
+        <span class="item-desc">Tax sale parcels from SLDC.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/port-authority-district.html">
+        <span class="item-title">Port Authority District</span>
+        <span class="item-meta">1 records &middot; Interactive map</span>
+        <span class="item-desc">This feature represents the District boundary for the St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-places.html">
+        <span class="item-title">Overture Places</span>
+        <span class="item-meta">26,147 records &middot; Interactive map</span>
+        <span class="item-desc">Point representations of real-world entities from the Overture places theme: schools, businesses, hospitals, religious organizations, landmarks, and…</span>
+      </a></li>
+    </ul>
+  </section>
+  <section class="card" id="civic-and-boundaries" aria-labelledby="h-civic-and-boundaries">
+    <h2 id="h-civic-and-boundaries" style="margin-top:0;">Civic &amp; Boundaries (14)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">The administrative geography of the region: city and county boundaries, neighborhoods, wards past and present, ZIP codes, election precincts, polling places and November 2024 results, county council districts, tax code boundaries, and the 88 municipalities of St. Louis County.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/city-boundary.html">
+        <span class="item-title">City Boundary</span>
+        <span class="item-meta">1 records &middot; Interactive map</span>
+        <span class="item-desc">St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/neighborhoods.html">
+        <span class="item-title">Neighborhood Boundaries</span>
+        <span class="item-meta">88 records &middot; Interactive map</span>
+        <span class="item-desc">ESRI shapefiles for city neighborhoods</span>
+      </a></li>
+      <li><a href="/314maps/datasets/wards.html">
+        <span class="item-title">Ward Boundaries (2020)</span>
+        <span class="item-meta">14 records &middot; Interactive map</span>
+        <span class="item-desc">Boundaries of City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/wards-2010.html">
+        <span class="item-title">Ward Boundaries (2010)</span>
+        <span class="item-meta">28 records &middot; Interactive map</span>
+        <span class="item-desc">Boundaries of City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/zip-codes.html">
+        <span class="item-title">ZIP Codes</span>
+        <span class="item-meta">30 records &middot; Interactive map</span>
+        <span class="item-desc">ZIP code areas from the city&#39;s boundaries map service.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/election-precincts.html">
+        <span class="item-title">Election Wards &amp; Precincts</span>
+        <span class="item-meta">209 records &middot; Interactive map</span>
+        <span class="item-desc">Wards &amp; current election precincts for the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/election-results-nov-2024.html">
+        <span class="item-title">November 2024 Election Results by Precinct</span>
+        <span class="item-meta">24,030 records &middot; Interactive map</span>
+        <span class="item-desc">This is the detailed vote extract (dve) from the November 5, 2024, General Municipal Election for the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/polling-places.html">
+        <span class="item-title">Polling Centers</span>
+        <span class="item-meta">152 records &middot; Interactive map</span>
+        <span class="item-desc">Polling Centers</span>
+      </a></li>
+      <li><a href="/314maps/datasets/overture-divisions.html">
+        <span class="item-title">Overture Divisions</span>
+        <span class="item-meta">283 records &middot; Interactive map</span>
+        <span class="item-desc">Point, line, and polygon representations of human settlements from the Overture divisions theme: recognized areas for governance, culture, or organiz…</span>
+      </a></li>
+      <li><a href="/314maps/datasets/county-boundary.html">
+        <span class="item-title">County Boundary</span>
+        <span class="item-meta">1 records &middot; Interactive map</span>
+        <span class="item-desc">The outer boundary of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/municipal-boundaries.html">
+        <span class="item-title">Municipal Boundaries</span>
+        <span class="item-meta">126 records &middot; Interactive map</span>
+        <span class="item-desc">Municipal boundaries within St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/council-districts.html">
+        <span class="item-title">County Council Districts (2022 Plan)</span>
+        <span class="item-meta">7 records &middot; Interactive map</span>
+        <span class="item-desc">The seven St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/tax-code-boundaries.html">
+        <span class="item-title">Tax Code Boundaries</span>
+        <span class="item-meta">126 records &middot; Interactive map</span>
+        <span class="item-desc">Tax code areas in St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/stlouis-county-zip-codes.html">
+        <span class="item-title">ZIP Codes</span>
+        <span class="item-meta">51 records &middot; Interactive map</span>
+        <span class="item-desc">ZIP code areas covering St.</span>
+      </a></li>
+    </ul>
+  </section>
+  <section class="card" id="community-and-culture" aria-labelledby="h-community-and-culture">
+    <h2 id="h-community-and-culture" style="margin-top:0;">Community &amp; Culture (7)</h2>
+    <p class="lead" style="font-size:0.94rem;margin-bottom:0.85rem;">Schools, city and county parks, local and national historic districts, individual historic landmarks, and the registered neighborhood organizations that represent St. Louis neighborhoods.</p>
+    <ul class="list">
+      <li><a href="/314maps/datasets/schools.html">
+        <span class="item-title">City Public Schools</span>
+        <span class="item-meta">133 records &middot; Interactive map</span>
+        <span class="item-desc">City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/area-schools.html">
+        <span class="item-title">Area Schools — Public and Private, with Grade Levels (NCES)</span>
+        <span class="item-meta">533 records &middot; Interactive map</span>
+        <span class="item-desc">Every NCES-recognized public and private K-12 school in the City of St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/parks.html">
+        <span class="item-title">City Parks</span>
+        <span class="item-meta">117 records &middot; Interactive map</span>
+        <span class="item-desc">A database containing information on city parks, park amenities, and amenity attributes</span>
+      </a></li>
+      <li><a href="/314maps/datasets/historic-districts.html">
+        <span class="item-title">Historic Districts</span>
+        <span class="item-meta">109 records &middot; Interactive map</span>
+        <span class="item-desc">Data on St.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/historic-landmarks.html">
+        <span class="item-title">Historic Landmarks</span>
+        <span class="item-meta">512 records &middot; Interactive map</span>
+        <span class="item-desc">Historic sites and landmarks from the city&#39;s Historic Landmarks map service.</span>
+      </a></li>
+      <li><a href="/314maps/datasets/neighborhood-organizations.html">
+        <span class="item-title">Neighborhood Organizations</span>
+        <span class="item-meta">103 records &middot; Interactive map</span>
+        <span class="item-desc">Neighborhood Organizations as exported 6-20-20</span>
+      </a></li>
+      <li><a href="/314maps/datasets/county-parks.html">
+        <span class="item-title">County Park Boundaries</span>
+        <span class="item-meta">70 records &middot; Interactive map</span>
+        <span class="item-desc">Boundaries of the parks operated by St.</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+</body>
+</html>

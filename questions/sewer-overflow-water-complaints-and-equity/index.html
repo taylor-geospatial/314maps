@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Water 311 Complaints Spike on Storm Days and Cluster Inside the Floodplain -- But CSO Areas Aren&#39;t Mapped Yet to Say Why — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Of 25,135 311 requests tagged GROUP=&#39;Water&#39; (150 with no mappable geometry) plus 4 tagged GROUP=&#39;Lead&#39;, the volume is dominated by a handful of problem codes:…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/sewer-overflow-water-complaints-and-equity/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/sewer-overflow-water-complaints-and-equity/">
+  <meta property="og:title" content="Water 311 Complaints Spike on Storm Days and Cluster Inside the Floodplain -- But CSO Areas Aren&#39;t Mapped Yet to Say Why — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Of 25,135 311 requests tagged GROUP=&#39;Water&#39; (150 with no mappable geometry) plus 4 tagged GROUP=&#39;Lead&#39;, the volume is dominated by a handful of problem codes:…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Water 311 Complaints Spike on Storm Days and Cluster Inside the Floodplain -- But CSO Areas Aren&#39;t Mapped Yet to Say Why — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Of 25,135 311 requests tagged GROUP=&#39;Water&#39; (150 with no mappable geometry) plus 4 tagged GROUP=&#39;Lead&#39;, the volume is dominated by a handful of problem codes:…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Water 311 Complaints Spike on Storm Days and Cluster Inside the Floodplain -- But CSO Areas Aren't Mapped Yet to Say Why",
+  "description": "Of 25,135 311 requests tagged GROUP='Water' (150 with no mappable geometry) plus 4 tagged GROUP='Lead', the volume is dominated by a handful of problem codes: 'Water visibly coming up from street' (8,339); 'Household has no water' (3,065); 'Fire Hydrant in need of maintenance' (2,627). Aggregating requests per calendar day, the 90th-percentile day logs 11+ requests, and the top decile of days by volume (428 days out of the archive) carries 33.8% of all water-request volume -- a strong signal of rainfall-driven surges rather than steady background demand. The single worst days were 2019-04-21 (271 requests), 2023-07-01 (257 requests), 2025-03-15 (252 requests), 2023-06-09 (134 requests), 2022-09-17 (104 requests), each consistent with a storm event, not an isolated main break. By neighborhood, the highest request volumes are in Tower Grove South (964 requests); Dutchtown (938 requests); St. Louis Hills (925 requests); among neighborhoods with at least 100 water requests, the worst still-open share is Compton Heights (25.4% open, n=118); The Gate District (20.9% open, n=220); Marine Villa (19.4% open, n=170). At the address level, the most chronically affected locations are Arsenal St & S 13Th St (12 distinct dates); N Kingshighway Blvd & Lindell Blvd (11 distinct dates); 3933 Louis St (11 distinct dates) -- repeat basement-backup or water-main sites that 311 alone cannot explain without knowing whether they sit on a combined or separate sewer line. Joined against the city's own floodplain layer, requests inside the floodplain run at 24.0 per 100 parcels against 18.5 per 100 parcels outside it (717 of 24,988 mapped requests fall inside the floodplain, against 2,988 of 134,298 parcels) -- water complaints concentrate disproportionately inside the mapped floodplain. Bucketing block groups into income quintiles (excluding the 53 of 314 with NULL median_hh_income), the median days-to-close falls steadily from 11 days in the poorest quintile (3,794 requests) to 3 days in the richest (4,722 requests) -- the same income gradient in resolution speed found in the general 311 closure-time analysis. Overture land cover's 'urban' subtype, used here as the only available impervious-surface proxy, covers 98% of the average block group's area and barely varies by income quintile (Q1: 99%, Q2: 97%, Q3: 96%, Q4: 99%, Q5: 98%) -- it is too coarse a classification to show a real impervious-cover gradient across the city. MSD's combined-sewer service areas (msd-cso-areas) are pending ingestion in this catalog, so the single most relevant explanatory layer is missing: without it, overflow-prone geography cannot be separated from ordinary water-main complaints, and this entire analysis should be re-run once MSD's areas land.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/sewer-overflow-water-complaints-and-equity/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Lead Pipes, Trees, Floodplain &amp; Climate Risk</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">Lead Pipes, Trees, Floodplain &amp; Climate Risk</span>
+      <span class="pill pill-table">5 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Where do the 25,135 water-related 311 requests concentrate, how do they relate to floodplain, impervious land cover and block-group income, and which neighborhoods report the most repeat water problems?</p>
+    <h1>Water 311 Complaints Spike on Storm Days and Cluster Inside the Floodplain -- But CSO Areas Aren&#39;t Mapped Yet to Say Why</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Of 25,135 311 requests tagged GROUP=&#39;Water&#39; (150 with no mappable geometry) plus 4 tagged GROUP=&#39;Lead&#39;, the volume is dominated by a handful of problem codes: &#39;Water visibly coming up from street&#39; (8,339); &#39;Household has no water&#39; (3,065); &#39;Fire Hydrant in need of maintenance&#39; (2,627). Aggregating requests per calendar day, the 90th-percentile day logs 11+ requests, and the top decile of days by volume (428 days out of the archive) carries 33.8% of all water-request volume -- a strong signal of rainfall-driven surges rather than steady background demand.</p>
+        <p class="lead">The single worst days were 2019-04-21 (271 requests), 2023-07-01 (257 requests), 2025-03-15 (252 requests), 2023-06-09 (134 requests), 2022-09-17 (104 requests), each consistent with a storm event, not an isolated main break. By neighborhood, the highest request volumes are in Tower Grove South (964 requests); Dutchtown (938 requests); St. Louis Hills (925 requests); among neighborhoods with at least 100 water requests, the worst still-open share is Compton Heights (25.4% open, n=118); The Gate District (20.9% open, n=220); Marine Villa (19.4% open, n=170).</p>
+        <p class="lead">At the address level, the most chronically affected locations are Arsenal St &amp; S 13Th St (12 distinct dates); N Kingshighway Blvd &amp; Lindell Blvd (11 distinct dates); 3933 Louis St (11 distinct dates) -- repeat basement-backup or water-main sites that 311 alone cannot explain without knowing whether they sit on a combined or separate sewer line.</p>
+        <p class="lead">Joined against the city&#39;s own floodplain layer, requests inside the floodplain run at 24.0 per 100 parcels against 18.5 per 100 parcels outside it (717 of 24,988 mapped requests fall inside the floodplain, against 2,988 of 134,298 parcels) -- water complaints concentrate disproportionately inside the mapped floodplain.</p>
+        <p class="lead">Bucketing block groups into income quintiles (excluding the 53 of 314 with NULL median_hh_income), the median days-to-close falls steadily from 11 days in the poorest quintile (3,794 requests) to 3 days in the richest (4,722 requests) -- the same income gradient in resolution speed found in the general 311 closure-time analysis.</p>
+        <p class="lead">Overture land cover&#39;s &#39;urban&#39; subtype, used here as the only available impervious-surface proxy, covers 98% of the average block group&#39;s area and barely varies by income quintile (Q1: 99%, Q2: 97%, Q3: 96%, Q4: 99%, Q5: 98%) -- it is too coarse a classification to show a real impervious-cover gradient across the city. MSD&#39;s combined-sewer service areas (msd-cso-areas) are pending ingestion in this catalog, so the single most relevant explanatory layer is missing: without it, overflow-prone geography cannot be separated from ordinary water-main complaints, and this entire analysis should be re-run once MSD&#39;s areas land.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/sewer-overflow-water-complaints-and-equity/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for csb-311-requests, floodplain, acs-block-groups, and overture-land-cover. Where do water complaints concentrate, and how do they relate to floodplain, impervious cover and income? In DuckDB with spatial and httpfs: from csb-311-requests select &quot;GROUP&quot; = &#39;Water&#39; (25,135 rows) plus &quot;GROUP&quot; = &#39;Lead&#39; (4 rows) and report counts by PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE and PROBLEMCODE, by year and month of DATETIMEINIT, by neighborhood (NEIGHBORHOOD = neighborhoods.NHD_NUM) and ward, with median and mean date_diff(&#39;day&#39;, DATETIMEINIT, DATETIMECLOSED), the 90th percentile and the still-open share. Test storm response by aggregating requests per day and flagging the top decile of days, then checking whether those days cluster — a rainfall-driven pattern — and reporting the fraction of annual volume that arrives on them. Identify repeat locations by grouping on PROBADDRESS (normalized) and on a 50 m grid built in EPSG:26915 via ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), and list addresses with the most distinct request dates. Join floodplain (FLD_ZONE, SFHA_TF, FLOOD_TYPE) by ST_Within and compare request rates inside and outside the mapped floodplain per 100 parcels; add overture-land-cover and overture-land intersected per block group as an impervious-surface proxy, labeled as Overture data; and bucket block groups with ntile(5) OVER (ORDER BY median_hh_income) from acs-block-groups to report water-request rates and closure times per quintile, excluding the 53 block groups with NULL median income. Say explicitly that msd-cso-areas — the Metropolitan St. Louis Sewer District&#39;s combined-sewer service areas — is pending ingestion, so the single most relevant explanatory layer is missing: without it, overflow-prone geography cannot be separated from ordinary water-main complaints, and the analysis should be re-run once MSD&#39;s areas land. Caveats: 18,244 311 rows have NULL geometry; water infrastructure is MSD&#39;s and the city&#39;s responsibility split, which the request data does not distinguish; and Overture land cover is not an engineered impervious-surface dataset." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Water/Lead 311 Request Hotspots and the City&#39;s Mapped Floodplain">
+    <div id="sa-q-map-root" data-question-id="sewer-overflow-water-complaints-and-equity" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Water/Lead 311 Request Hotspots and the City&#39;s Mapped Floodplain</h2>
+          <p class="sa-q-map-sub">Circle size = requests per 50m grid cell (cells with 6+ requests); shaded area = the city&#39;s floodplain layer</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Water + Lead 311 Requests</div>
+      <div class="kpi-val">25,135 + 4</div>
+      <div class="kpi-detail">150 of the Water requests have no mappable geometry</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Top-Decile Storm Days Share of Volume</div>
+      <div class="kpi-val">33.8%</div>
+      <div class="kpi-detail">428 days carry over a third of all water-request volume -- a rainfall-driven surge pattern</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Requests per 100 Parcels: In vs Out of Floodplain</div>
+      <div class="kpi-val">24.0 vs 18.5</div>
+      <div class="kpi-detail">717 of 24,988 mapped requests fall inside the city&#39;s floodplain layer</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Median Days-to-Close: Poorest vs Richest Quintile</div>
+      <div class="kpi-val">11d vs 3d</div>
+      <div class="kpi-detail">By block-group median household income (n=3,794 / 4,722)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">MSD Combined-Sewer Areas</div>
+      <div class="kpi-val">Not yet ingested</div>
+      <div class="kpi-detail">Overflow-prone geography cannot be separated from ordinary water-main complaints without it</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Top 10 Neighborhoods by Water/Lead 311 Request Volume</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Neighborhood</th><th class="r">Requests</th><th class="r">Median Days to Close</th><th class="r">Mean Days to Close</th><th class="r">% Still Open</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Tower Grove South</td><td class="r">964</td><td class="r">2</td><td class="r">72.3</td><td class="r">15.1%</td>
+          </tr>
+          <tr>
+            <td class="l">Dutchtown</td><td class="r">938</td><td class="r">11</td><td class="r">99.9</td><td class="r">7.0%</td>
+          </tr>
+          <tr>
+            <td class="l">St. Louis Hills</td><td class="r">925</td><td class="r">0</td><td class="r">61.6</td><td class="r">9.1%</td>
+          </tr>
+          <tr>
+            <td class="l">Lindenwood Park</td><td class="r">920</td><td class="r">3</td><td class="r">88.3</td><td class="r">7.5%</td>
+          </tr>
+          <tr>
+            <td class="l">Boulevard Heights</td><td class="r">887</td><td class="r">2</td><td class="r">82.9</td><td class="r">17.1%</td>
+          </tr>
+          <tr>
+            <td class="l">Bevo Mill</td><td class="r">875</td><td class="r">6</td><td class="r">80.9</td><td class="r">10.7%</td>
+          </tr>
+          <tr>
+            <td class="l">Central West End</td><td class="r">861</td><td class="r">1</td><td class="r">74.9</td><td class="r">7.1%</td>
+          </tr>
+          <tr>
+            <td class="l">North Hampton</td><td class="r">681</td><td class="r">4</td><td class="r">102.2</td><td class="r">11.9%</td>
+          </tr>
+          <tr>
+            <td class="l">Southampton</td><td class="r">603</td><td class="r">6</td><td class="r">114.8</td><td class="r">9.8%</td>
+          </tr>
+          <tr>
+            <td class="l">Princeton Heights</td><td class="r">599</td><td class="r">2</td><td class="r">84.8</td><td class="r">9.5%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> MSD&#39;s combined-sewer service area boundaries (msd-cso-areas) are pending ingestion in this catalog -- this is the single most relevant explanatory layer for distinguishing combined-sewer-overflow-driven backups from ordinary water-main complaints, and without it this entire analysis should be treated as provisional and re-run once MSD&#39;s areas land.</p>
+    <p class="caveat">18,244 of the full 1,518,085-row csb-311-requests archive have NULL geometry citywide; within the Water+Lead subset specifically, 150 of 25,139 requests have no mappable geometry and were excluded from every spatial join (floodplain rate, grid clustering, income-quintile join) but kept in the tabular counts. NEIGHBORHOOD has inconsistent zero-padding (&#39;1&#39; vs &#39;01&#39;) and was TRY_CAST to INTEGER before grouping, per this catalog&#39;s known data trap; rows that failed that cast were dropped from the by-neighborhood breakdown only.</p>
+    <p class="caveat">Water infrastructure responsibility is split between MSD (sewers, treatment) and the city (water mains, hydrants), a split this 311 request data does not record, so &#39;water complaint&#39; here blends problems from both systems -- e.g., &#39;Fire Hydrant&#39; codes are a city responsibility with no sewer connection at all, and were left in the Water group because that is how the source data groups them.</p>
+    <p class="caveat">Overture land cover&#39;s &#39;urban&#39; subtype is a coarse general land-use classification, not an engineered impervious-surface dataset, and in this run it covers 95-99% of nearly every block group uniformly -- it does not meaningfully differentiate income quintiles by actual impervious cover and should not be read as a real gradient.</p>
+    <p class="caveat">The 50 m grid used for repeat-location clustering is a simple spatial bin, not a density-based clustering algorithm, so a single real-world hotspot that straddles a grid-cell boundary can be split into two smaller counted cells. PROBADDRESS repeat-location counts use a simple upper()/trim() normalization and may undercount true repeats where the same address was entered with different abbreviations or apartment/unit suffixes.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/environment-and-risk/msd-cso-areas/collection.json">MSD Combined Sewer Areas (pending ingestion)</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/csb-311-requests/collection.json">CSB Service Requests (311)</a> <a class="ds-chip" href="/314maps/#/environment-and-risk/floodplain/collection.json">Floodplain</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a> <a class="ds-chip" href="/314maps/#/environment-and-risk/overture-land-cover/collection.json">Overture Land Cover</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Sewer Overflow / Water 311 Complaints and Equity (MSD combined-sewer areas pending ingestion)
+-- Where do the 25,135 water-related 311 requests concentrate, how do they relate to floodplain,
+-- impervious land cover and block-group income, and which neighborhoods report the most repeat
+-- water problems?
+--
+-- NOTE: msd-cso-areas (MSD&#39;s combined-sewer service areas) is PENDING INGESTION in this catalog.
+-- This query computes the full 311-water-complaint-vs-floodplain-vs-income analysis from datasets
+-- that DO exist. Without MSD&#39;s combined-sewer boundaries, overflow-prone geography cannot be
+-- separated from ordinary water-main complaints -- stated plainly in the matching .json.
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Filtering &quot;GROUP&quot;=&#39;Water&#39; on the 1,518,085-row csb-311-requests table was probed first
+-- (srun -n1 -c2 --mem=4G -t5) and returns in seconds; this ran on the login node.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. Water (25,135) + Lead (4) requests.
+CREATE TEMP TABLE req AS
+SELECT REQUESTID, &quot;GROUP&quot; AS grp, PROBLEMCODE, PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE,
+       TRY_CAST(NEIGHBORHOOD AS INTEGER) AS nbrhd_num, WARD, upper(STATUS) AS status_u,
+       DATETIMEINIT, DATETIMECLOSED, date_diff(&#39;day&#39;, DATETIMEINIT, DATETIMECLOSED) AS days_to_close,
+       PROBADDRESS, geometry,
+       CASE WHEN geometry IS NOT NULL THEN ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) END AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet&#39;)
+WHERE &quot;GROUP&quot; IN (&#39;Water&#39;, &#39;Lead&#39;);
+
+SELECT grp, count(*), count(*) FILTER (geometry IS NULL) AS n_null_geom FROM req GROUP BY 1;
+
+-- 2. Counts by problem code / plain-English name, by year/month, by neighborhood and ward, with
+--    median/mean days-to-close, p90, still-open share.
+SELECT PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE, PROBLEMCODE, count(*) AS n
+FROM req GROUP BY 1, 2 ORDER BY 3 DESC;
+
+SELECT date_part(&#39;year&#39;, DATETIMEINIT) AS yr, date_part(&#39;month&#39;, DATETIMEINIT) AS mo, count(*) AS n
+FROM req GROUP BY 1, 2 ORDER BY 1, 2;
+
+SELECT nbrhd_num, count(*) AS n,
+       median(days_to_close) AS median_days, avg(days_to_close) AS mean_days,
+       quantile_cont(days_to_close, 0.9) AS p90_days,
+       sum(CASE WHEN status_u NOT LIKE &#39;%CLOSED%&#39; AND DATETIMECLOSED IS NULL THEN 1 ELSE 0 END)::DOUBLE / count(*) AS share_open
+FROM req WHERE nbrhd_num IS NOT NULL GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT WARD, count(*) AS n, median(days_to_close) AS median_days, avg(days_to_close) AS mean_days
+FROM req GROUP BY 1 ORDER BY 2 DESC;
+
+-- 3. Storm-response test: requests per day, flag top decile days, check whether they cluster
+--    (rainfall-driven), and report the fraction of annual volume on those days.
+CREATE TEMP TABLE per_day AS
+SELECT CAST(DATETIMEINIT AS DATE) AS d, count(*) AS n FROM req GROUP BY 1;
+
+SELECT quantile_cont(n, 0.9) AS p90_daily_n FROM per_day;
+
+WITH ranked AS (
+  SELECT d, n, ntile(10) OVER (ORDER BY n) AS decile FROM per_day
+)
+SELECT sum(n) FILTER (decile = 10)::DOUBLE / sum(n) AS top_decile_share_of_volume,
+       count(*) FILTER (decile = 10) AS n_top_decile_days
+FROM ranked;
+
+-- 4. Repeat locations: by normalized PROBADDRESS, and by 50m grid in EPSG:26915.
+SELECT upper(trim(PROBADDRESS)) AS addr, count(*) AS n, count(DISTINCT CAST(DATETIMEINIT AS DATE)) AS n_distinct_dates
+FROM req WHERE PROBADDRESS IS NOT NULL
+GROUP BY 1 HAVING count(*) &gt;= 5 ORDER BY n_distinct_dates DESC LIMIT 20;
+
+SELECT (FLOOR(ST_X(g26915)/50.0)*50.0 + 25.0) AS cx, (FLOOR(ST_Y(g26915)/50.0)*50.0 + 25.0) AS cy, count(*) AS n
+FROM req WHERE g26915 IS NOT NULL
+GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 20;
+
+-- 5. Floodplain join: request rate inside vs outside the mapped floodplain, per 100 parcels.
+CREATE TEMP TABLE floodplain AS
+SELECT geometry AS g4326 FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/floodplain/floodplain.parquet&#39;);
+
+CREATE TEMP TABLE parcels AS
+SELECT ParcelId, ST_Centroid(geometry) AS centroid_4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+SELECT count(*) AS n_parcels_in_fp FROM parcels p WHERE EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(p.centroid_4326, f.g4326));
+SELECT count(*) AS n_requests_in_fp FROM req r WHERE r.geometry IS NOT NULL
+  AND EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(r.geometry, f.g4326));
+
+-- 6. Overture land cover (&#39;urban&#39; subtype) per block group as an impervious-surface proxy, and
+--    income quintiles (excluding the 53 of 314 block groups with NULL median_hh_income).
+CREATE TEMP TABLE bg AS
+SELECT geoid, median_hh_income, geometry AS g4326,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;)
+WHERE median_hh_income IS NOT NULL;
+
+CREATE TEMP TABLE land_urban AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-land-cover/overture-land-cover.parquet&#39;)
+WHERE subtype = &#39;urban&#39;;
+
+CREATE TEMP TABLE bg_impervious AS
+SELECT bg.geoid, bg.median_hh_income, ST_Area(bg.g26915) AS bg_area,
+       coalesce((SELECT sum(ST_Area(ST_Intersection(bg.g26915, l.g26915))) FROM land_urban l WHERE ST_Intersects(bg.g26915, l.g26915)), 0) AS urban_area
+FROM bg;
+
+CREATE TEMP TABLE req_bg AS
+SELECT r.*, bg.geoid AS bg_geoid
+FROM req r JOIN bg ON ST_Within(r.geometry, bg.g4326)
+WHERE r.geometry IS NOT NULL;
+
+CREATE TEMP TABLE bg_quintile AS
+SELECT geoid, median_hh_income, ntile(5) OVER (ORDER BY median_hh_income) AS quintile FROM bg;
+
+SELECT q.quintile, count(r.*) AS n_requests, median(r.days_to_close) AS median_days, avg(r.days_to_close) AS mean_days,
+       avg(bi.urban_area / bi.bg_area) AS avg_impervious_share
+FROM req_bg r
+JOIN bg_quintile q ON r.bg_geoid = q.geoid
+JOIN bg_impervious bi ON r.bg_geoid = bi.geoid
+GROUP BY 1 ORDER BY 1;
+
+-- Caveats baked into this query: msd-cso-areas (MSD&#39;s combined-sewer service area boundaries) is
+-- pending ingestion -- without it, overflow-prone geography cannot be separated from ordinary
+-- water-main complaints, and this entire analysis should be re-run once MSD&#39;s areas land. 18,244
+-- of 1,518,085 total 311 rows (citywide, all groups) have NULL geometry and cannot be mapped;
+-- the Water/Lead subset&#39;s own NULL-geometry count is reported separately above. NEIGHBORHOOD has
+-- inconsistent zero-padding (&#39;1&#39; vs &#39;01&#39;) and was TRY_CAST to INTEGER before grouping, per this
+-- catalog&#39;s known data trap. Overture land cover&#39;s &#39;urban&#39; subtype is not an engineered
+-- impervious-surface dataset -- it is a general land-use classification used here as a proxy.
+-- Water infrastructure is split between MSD&#39;s and the city&#39;s responsibility in ways this request
+-- data does not distinguish.
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Sewer Overflow / Water 311 Complaints and Equity (MSD combined-sewer areas pending ingestion)
+-- Where do the 25,135 water-related 311 requests concentrate, how do they relate to floodplain,
+-- impervious land cover and block-group income, and which neighborhoods report the most repeat
+-- water problems?
+--
+-- NOTE: msd-cso-areas (MSD&#39;s combined-sewer service areas) is PENDING INGESTION in this catalog.
+-- This query computes the full 311-water-complaint-vs-floodplain-vs-income analysis from datasets
+-- that DO exist. Without MSD&#39;s combined-sewer boundaries, overflow-prone geography cannot be
+-- separated from ordinary water-main complaints -- stated plainly in the matching .json.
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Filtering &quot;GROUP&quot;=&#39;Water&#39; on the 1,518,085-row csb-311-requests table was probed first
+-- (srun -n1 -c2 --mem=4G -t5) and returns in seconds; this ran on the login node.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. Water (25,135) + Lead (4) requests.
+CREATE TEMP TABLE req AS
+SELECT REQUESTID, &quot;GROUP&quot; AS grp, PROBLEMCODE, PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE,
+       TRY_CAST(NEIGHBORHOOD AS INTEGER) AS nbrhd_num, WARD, upper(STATUS) AS status_u,
+       DATETIMEINIT, DATETIMECLOSED, date_diff(&#39;day&#39;, DATETIMEINIT, DATETIMECLOSED) AS days_to_close,
+       PROBADDRESS, geometry,
+       CASE WHEN geometry IS NOT NULL THEN ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) END AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet&#39;)
+WHERE &quot;GROUP&quot; IN (&#39;Water&#39;, &#39;Lead&#39;);
+
+SELECT grp, count(*), count(*) FILTER (geometry IS NULL) AS n_null_geom FROM req GROUP BY 1;
+
+-- 2. Counts by problem code / plain-English name, by year/month, by neighborhood and ward, with
+--    median/mean days-to-close, p90, still-open share.
+SELECT PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE, PROBLEMCODE, count(*) AS n
+FROM req GROUP BY 1, 2 ORDER BY 3 DESC;
+
+SELECT date_part(&#39;year&#39;, DATETIMEINIT) AS yr, date_part(&#39;month&#39;, DATETIMEINIT) AS mo, count(*) AS n
+FROM req GROUP BY 1, 2 ORDER BY 1, 2;
+
+SELECT nbrhd_num, count(*) AS n,
+       median(days_to_close) AS median_days, avg(days_to_close) AS mean_days,
+       quantile_cont(days_to_close, 0.9) AS p90_days,
+       sum(CASE WHEN status_u NOT LIKE &#39;%CLOSED%&#39; AND DATETIMECLOSED IS NULL THEN 1 ELSE 0 END)::DOUBLE / count(*) AS share_open
+FROM req WHERE nbrhd_num IS NOT NULL GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT WARD, count(*) AS n, median(days_to_close) AS median_days, avg(days_to_close) AS mean_days
+FROM req GROUP BY 1 ORDER BY 2 DESC;
+
+-- 3. Storm-response test: requests per day, flag top decile days, check whether they cluster
+--    (rainfall-driven), and report the fraction of annual volume on those days.
+CREATE TEMP TABLE per_day AS
+SELECT CAST(DATETIMEINIT AS DATE) AS d, count(*) AS n FROM req GROUP BY 1;
+
+SELECT quantile_cont(n, 0.9) AS p90_daily_n FROM per_day;
+
+WITH ranked AS (
+  SELECT d, n, ntile(10) OVER (ORDER BY n) AS decile FROM per_day
+)
+SELECT sum(n) FILTER (decile = 10)::DOUBLE / sum(n) AS top_decile_share_of_volume,
+       count(*) FILTER (decile = 10) AS n_top_decile_days
+FROM ranked;
+
+-- 4. Repeat locations: by normalized PROBADDRESS, and by 50m grid in EPSG:26915.
+SELECT upper(trim(PROBADDRESS)) AS addr, count(*) AS n, count(DISTINCT CAST(DATETIMEINIT AS DATE)) AS n_distinct_dates
+FROM req WHERE PROBADDRESS IS NOT NULL
+GROUP BY 1 HAVING count(*) &gt;= 5 ORDER BY n_distinct_dates DESC LIMIT 20;
+
+SELECT (FLOOR(ST_X(g26915)/50.0)*50.0 + 25.0) AS cx, (FLOOR(ST_Y(g26915)/50.0)*50.0 + 25.0) AS cy, count(*) AS n
+FROM req WHERE g26915 IS NOT NULL
+GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 20;
+
+-- 5. Floodplain join: request rate inside vs outside the mapped floodplain, per 100 parcels.
+CREATE TEMP TABLE floodplain AS
+SELECT geometry AS g4326 FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/floodplain/floodplain.parquet&#39;);
+
+CREATE TEMP TABLE parcels AS
+SELECT ParcelId, ST_Centroid(geometry) AS centroid_4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+SELECT count(*) AS n_parcels_in_fp FROM parcels p WHERE EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(p.centroid_4326, f.g4326));
+SELECT count(*) AS n_requests_in_fp FROM req r WHERE r.geometry IS NOT NULL
+  AND EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(r.geometry, f.g4326));
+
+-- 6. Overture land cover (&#39;urban&#39; subtype) per block group as an impervious-surface proxy, and
+--    income quintiles (excluding the 53 of 314 block groups with NULL median_hh_income).
+CREATE TEMP TABLE bg AS
+SELECT geoid, median_hh_income, geometry AS g4326,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;)
+WHERE median_hh_income IS NOT NULL;
+
+CREATE TEMP TABLE land_urban AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-land-cover/overture-land-cover.parquet&#39;)
+WHERE subtype = &#39;urban&#39;;
+
+CREATE TEMP TABLE bg_impervious AS
+SELECT bg.geoid, bg.median_hh_income, ST_Area(bg.g26915) AS bg_area,
+       coalesce((SELECT sum(ST_Area(ST_Intersection(bg.g26915, l.g26915))) FROM land_urban l WHERE ST_Intersects(bg.g26915, l.g26915)), 0) AS urban_area
+FROM bg;
+
+CREATE TEMP TABLE req_bg AS
+SELECT r.*, bg.geoid AS bg_geoid
+FROM req r JOIN bg ON ST_Within(r.geometry, bg.g4326)
+WHERE r.geometry IS NOT NULL;
+
+CREATE TEMP TABLE bg_quintile AS
+SELECT geoid, median_hh_income, ntile(5) OVER (ORDER BY median_hh_income) AS quintile FROM bg;
+
+SELECT q.quintile, count(r.*) AS n_requests, median(r.days_to_close) AS median_days, avg(r.days_to_close) AS mean_days,
+       avg(bi.urban_area / bi.bg_area) AS avg_impervious_share
+FROM req_bg r
+JOIN bg_quintile q ON r.bg_geoid = q.geoid
+JOIN bg_impervious bi ON r.bg_geoid = bi.geoid
+GROUP BY 1 ORDER BY 1;
+
+-- Caveats baked into this query: msd-cso-areas (MSD&#39;s combined-sewer service area boundaries) is
+-- pending ingestion -- without it, overflow-prone geography cannot be separated from ordinary
+-- water-main complaints, and this entire analysis should be re-run once MSD&#39;s areas land. 18,244
+-- of 1,518,085 total 311 rows (citywide, all groups) have NULL geometry and cannot be mapped;
+-- the Water/Lead subset&#39;s own NULL-geometry count is reported separately above. NEIGHBORHOOD has
+-- inconsistent zero-padding (&#39;1&#39; vs &#39;01&#39;) and was TRY_CAST to INTEGER before grouping, per this
+-- catalog&#39;s known data trap. Overture land cover&#39;s &#39;urban&#39; subtype is not an engineered
+-- impervious-surface dataset -- it is a general land-use classification used here as a proxy.
+-- Water infrastructure is split between MSD&#39;s and the city&#39;s responsibility in ways this request
+-- data does not distinguish.
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Lead Pipes, Trees, Floodplain &amp; Climate Risk Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/lead-service-lines-unknowns-pre1940-schools/">
+        <span class="item-title">54,282 addresses where nobody knows what the pipe is made of</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Of 112,950 water service addresses in the city&#39;s EPA-mandated inventory, 54,282 have unknown material on at least one side and 10,413 are confirmed lead — where do those cluster against pre-1940 parcels, 1930s HOLC grades, and schools within 500 metres?</span>
+      </a></li>
+      <li><a href="/314maps/questions/citywide-flood-exposure-city-county-national/">
+        <span class="item-title">Three flood maps, one river</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How many parcels and how much assessed value sit in the city&#39;s mapped floodplain, how does the city&#39;s own layer compare with FEMA&#39;s national NFHL delivery and St. Louis County&#39;s flood hazard areas, and where do the three disagree at the city line?</span>
+      </a></li>
+      <li><a href="/314maps/questions/flood-control-closure-readiness-mississippi/">
+        <span class="item-title">The 71 closures that hold back the Mississippi</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">What are the city&#39;s 71 flood-control structures, at what river stage does each have to close, in what sequence, and how much property and how many parcels sit behind each reach?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tornado Path Recovery Dollars Are Bypassing the Blocks the LRA Already Owns — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Buffering the single NWS damage-path polygon (EF3, 22.77 mi long, 1,750 yd wide, 152 mph max wind, 5 fatalities, 38 injuries) by 50 m and intersecting it with…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/tornado-2025-lra-footprint-permit-recovery/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/tornado-2025-lra-footprint-permit-recovery/">
+  <meta property="og:title" content="Tornado Path Recovery Dollars Are Bypassing the Blocks the LRA Already Owns — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Buffering the single NWS damage-path polygon (EF3, 22.77 mi long, 1,750 yd wide, 152 mph max wind, 5 fatalities, 38 injuries) by 50 m and intersecting it with…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tornado Path Recovery Dollars Are Bypassing the Blocks the LRA Already Owns — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Buffering the single NWS damage-path polygon (EF3, 22.77 mi long, 1,750 yd wide, 152 mph max wind, 5 fatalities, 38 injuries) by 50 m and intersecting it with…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Tornado Path Recovery Dollars Are Bypassing the Blocks the LRA Already Owns",
+  "description": "Buffering the single NWS damage-path polygon (EF3, 22.77 mi long, 1,750 yd wide, 152 mph max wind, 5 fatalities, 38 injuries) by 50 m and intersecting it with parcel centroids captures 1,032 parcels, 333 of them flagged vacant and 328 owner-occupied, carrying $25,453,140 in assessed total value ($4,738,060 land / $20,715,080 improvements) across 1,102 units. The LRA land bank already owns 213 of those parcels (20.6%) — mostly 'Available' tax-suit lots. Joining to electrical permits filed since the storm date shows 91 applications worth $25,360,622 in the corridor, a rate of 88.2 permits per 1,000 parcels versus 42.7 citywide over the same window — the corridor is seeing roughly twice the citywide permitting rate. But assigning each corridor parcel its 1930s HOLC grade exposes a stark split: the 31 A-graded parcels in the path (0% LRA-owned, $6,022,560 assessed value) captured 11 permits worth $23,973,527 — 95% of every permitted dollar in the corridor — while the 127 D-graded parcels (61.4% already LRA-owned, worth only $79,560 combined) saw a single permit worth $7,975. B-graded parcels (501 parcels, $13,468,640 value) picked up 55 permits worth $1,149,774, and C-graded parcels (352 parcels) saw 24 permits worth $229,346.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/tornado-2025-lra-footprint-permit-recovery/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; May 16, 2025 EF-3 Tornado &amp; North City Recovery</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-topic">May 16, 2025 EF-3 Tornado &amp; North City Recovery</span>
+      <span class="pill pill-table">5 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Inside the May 16, 2025 EF-3 tornado&#39;s 22.8-mile damage path through North City, how many parcels does the LRA land bank already own, how much assessed value stood in the path, and how much permit activity has actually followed since the storm — broken out by 1930s HOLC grade?</p>
+    <h1>Tornado Path Recovery Dollars Are Bypassing the Blocks the LRA Already Owns</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Buffering the single NWS damage-path polygon (EF3, 22.77 mi long, 1,750 yd wide, 152 mph max wind, 5 fatalities, 38 injuries) by 50 m and intersecting it with parcel centroids captures 1,032 parcels, 333 of them flagged vacant and 328 owner-occupied, carrying $25,453,140 in assessed total value ($4,738,060 land / $20,715,080 improvements) across 1,102 units.</p>
+        <p class="lead">The LRA land bank already owns 213 of those parcels (20.6%) — mostly &#39;Available&#39; tax-suit lots. Joining to electrical permits filed since the storm date shows 91 applications worth $25,360,622 in the corridor, a rate of 88.2 permits per 1,000 parcels versus 42.7 citywide over the same window — the corridor is seeing roughly twice the citywide permitting rate.</p>
+        <p class="lead">But assigning each corridor parcel its 1930s HOLC grade exposes a stark split: the 31 A-graded parcels in the path (0% LRA-owned, $6,022,560 assessed value) captured 11 permits worth $23,973,527 — 95% of every permitted dollar in the corridor — while the 127 D-graded parcels (61.4% already LRA-owned, worth only $79,560 combined) saw a single permit worth $7,975.</p>
+        <p class="lead">B-graded parcels (501 parcels, $13,468,640 value) picked up 55 permits worth $1,149,774, and C-graded parcels (352 parcels) saw 24 permits worth $229,346.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/tornado-2025-lra-footprint-permit-recovery/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for tornado-damage-2025, parcels, lra-property, electrical-permits, and holc-redlining. Inside the May 16, 2025 EF-3 tornado&#39;s 22.8-mile damage path through North City, how many parcels does the LRA land bank already own, how much assessed value stood in the path, and how much permit activity has actually followed since the storm — broken out by 1930s HOLC grade? In DuckDB (INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs): take the single damage-path feature from tornado-damage-2025 WHERE source_layer = &#39;Nws Dat Damage Paths&#39; (efscale &#39;EF3&#39;, length 22.77 mi, width 1750 yd, maxwind 152, fatalities 5, injuries 38) and buffer the path by 50 m using ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) — all 314maps geometry is WGS84 lon/lat, so every metric step must transform to EPSG:26915 (UTM 15N) first. Spatially select parcels whose ST_Centroid falls in that corridor and report count, SUM(AsdTotal), SUM(AsdLand), SUM(AsdImprove), SUM(NbrOfUnits), count(*) FILTER (VacantLot = -1) (the assessor&#39;s Access booleans are 0/-1, not 0/1) and count(*) FILTER (OWNEROCC IS NOT NULL). Join lra-property ON lra.Handle = parcels.HANDLE and split by lra.Status (&#39;Available&#39; 8,762 of 9,467 rows), lra.PropertyType (&#39;Lot&#39; 7,993 / &#39;Building&#39; 1,075) and lra.Property_Source. Join electrical-permits ON HANDLE = parcels.HANDLE with TRY_CAST(APPDATE AS TIMESTAMP) &gt;= TIMESTAMP &#39;2025-05-16&#39;, summing TRY_CAST(ESTPROJECTCOST AS DOUBLE) and counting APPNUM, and compare against the same window citywide per 1,000 parcels. Finally assign each parcel its 1930s grade with ST_Within(ST_Centroid(parcels.geometry), holc.geometry) and group by holc.grade (31 A, 40 B, 39 C, 16 D polygons, one NULL). Caveat the summary: tornado-damage-2025 has 287 rows — one path polygon plus 286 NWS survey points, so never count the points as buildings; electrical permits are applications, not completed work; HOLC polygons were hand-drawn on 1930s street maps and sliver against modern parcels; and demolition-permits and building-permits are not yet mirrored, so post-storm teardowns are undercounted." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="May 16, 2025 EF-3 Tornado Corridor: LRA Ownership, Permits &amp; 1930s HOLC Grades">
+    <div id="sa-q-map-root" data-question-id="tornado-2025-lra-footprint-permit-recovery" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">May 16, 2025 EF-3 Tornado Corridor: LRA Ownership, Permits &amp; 1930s HOLC Grades</h2>
+          <p class="sa-q-map-sub">50 m buffer around the NWS damage path; click any HOLC polygon or parcel point for details</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Parcels in Corridor</div>
+      <div class="kpi-val">1,032</div>
+      <div class="kpi-detail">213 LRA-owned (20.6%)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Assessed Value in Path</div>
+      <div class="kpi-val">$25.5M</div>
+      <div class="kpi-detail">1,102 units across 1,032 parcels</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Permit $ Since Storm</div>
+      <div class="kpi-val">$25.4M</div>
+      <div class="kpi-detail">91 electrical permits; 88/1,000 parcels vs 43 citywide</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">D-Grade Share of Permit $</div>
+      <div class="kpi-val">$7,975</div>
+      <div class="kpi-detail">Just 1 of 91 corridor permits on 127 D-graded (61% LRA-owned) parcels</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Tornado Corridor Parcels, LRA Ownership &amp; Post-Storm Electrical Permits by 1930s HOLC Grade</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">HOLC Grade</th><th class="r">Parcels</th><th class="r">% LRA-Owned</th><th class="r">Assessed Value</th><th class="r">Elec. Permits Since Storm</th><th class="r">Permit $ Since Storm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">A</td><td class="r">31</td><td class="r">0.0%</td><td class="r">$6,022,560</td><td class="r">11</td><td class="r">$23,973,527</td>
+          </tr>
+          <tr>
+            <td class="l">B</td><td class="r">501</td><td class="r">10.0%</td><td class="r">$13,468,640</td><td class="r">55</td><td class="r">$1,149,774</td>
+          </tr>
+          <tr>
+            <td class="l">C</td><td class="r">352</td><td class="r">24.1%</td><td class="r">$4,499,890</td><td class="r">24</td><td class="r">$229,346</td>
+          </tr>
+          <tr>
+            <td class="l">D</td><td class="r">127</td><td class="r">61.4%</td><td class="r">$79,560</td><td class="r">1</td><td class="r">$7,975</td>
+          </tr>
+          <tr>
+            <td class="l">Unassigned</td><td class="r">21</td><td class="r">0.0%</td><td class="r">$1,382,490</td><td class="r">0</td><td class="r">$0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> tornado-damage-2025 has 287 rows total (1 path polygon + 286 NWS survey points); only the single &#39;Nws Dat Damage Paths&#39; polygon is used here, buffered 50 m as a corridor proxy, not an official damage footprint. Electrical permits are applications, not completed or inspected work, and demolition-permits and building-permits are not yet mirrored in this catalog, so true post-storm teardown and rebuild activity is undercounted — the electrical-permit total is a partial proxy for &#39;recovery.&#39;</p>
+    <p class="caveat">HOLC polygons were hand-drawn on 1930s street maps (Mapping Inequality / University of Richmond, CC BY-NC-SA 4.0) and sliver against modern parcel boundaries; 21 of the 1,032 corridor parcels and 11,353 of 134,298 parcels citywide fall outside any HOLC polygon and are reported as Unassigned. The LRA&#39;s own AppraisedVal field is populated for only 81 of 9,467 citywide LRA rows, so dollar figures here use the assessor&#39;s AsdTotal instead of the LRA&#39;s internal appraisal. All geometry was transformed to EPSG:26915 (UTM 15N) before any buffer, area, or distance calculation.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/safety-and-emergency/tornado-damage-2025/collection.json">May 2025 Tornado Damage</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a> <a class="ds-chip" href="/314maps/#/vacancy-and-blight/lra-property/collection.json">LRA Property</a> <a class="ds-chip" href="/314maps/#/housing-and-permits/electrical-permits/collection.json">Electrical Permits</a> <a class="ds-chip" href="/314maps/#/people-and-equity/holc-redlining/collection.json">HOLC Redlining Grades</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Q1: Inside the May 16, 2025 EF-3 tornado&#39;s 22.8-mile damage path through North City,
+-- how many parcels does the LRA land bank already own, how much assessed value stood in
+-- the path, and how much permit activity has actually followed since the storm -- broken
+-- out by 1930s HOLC grade?
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- All 314maps geometry is WGS84 lon/lat; every metric step transforms to EPSG:26915
+-- (UTM 15N) first per house style.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;80GB&#39;;
+SET threads = 16;
+
+-- 1. The single damage-path polygon (NOT the 286 NWS survey points), buffered 50 m.
+CREATE TEMP TABLE corridor AS
+SELECT ST_Buffer(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), 50) AS geom,
+       efscale, length, width, maxwind, fatalities, injuries
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet&#39;)
+WHERE source_layer = &#39;Nws Dat Damage Paths&#39;;
+-- efscale=&#39;EF3&#39;, length=22.7692 mi, width=1750 yd, maxwind=152, fatalities=5, injuries=38
+
+-- 2. Parcels whose centroid falls inside the buffered corridor.
+CREATE TEMP TABLE pc AS
+SELECT p.*,
+       ST_Transform(ST_Centroid(p.geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS cent26915,
+       ST_Centroid(p.geometry) AS cent4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p;
+
+CREATE TEMP TABLE corridor_parcels AS
+SELECT pc.* FROM pc, corridor
+WHERE ST_Within(pc.cent26915, corridor.geom);
+
+-- Headline corridor summary: count, assessed value, units, vacancy, owner-occupancy.
+SELECT count(*) AS n_parcels,
+       SUM(AsdTotal) AS sum_asd_total, SUM(AsdLand) AS sum_asd_land, SUM(AsdImprove) AS sum_asd_improve,
+       SUM(NbrOfUnits) AS sum_units,
+       count(*) FILTER (VacantLot = -1) AS n_vacant,       -- assessor&#39;s Access booleans are 0/-1, not 0/1
+       count(*) FILTER (OWNEROCC IS NOT NULL) AS n_owner_occ
+FROM corridor_parcels;
+
+-- 3. LRA land-bank ownership inside the corridor, by Status / PropertyType / Source.
+SELECT lra.Status, lra.PropertyType, lra.Property_Source, count(*) AS n, SUM(cp.AsdTotal) AS sum_asd
+FROM corridor_parcels cp
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;) lra
+  ON lra.Handle = cp.HANDLE
+GROUP BY 1, 2, 3 ORDER BY 4 DESC;
+
+-- 4. Electrical permits filed since the storm, corridor vs. citywide rate per 1,000 parcels.
+--    ESTPROJECTCOST/APPDATE are stored as VARCHAR in the mirror; TRY_CAST both.
+WITH e AS (
+  SELECT * FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/electrical-permits/electrical-permits.parquet&#39;)
+  WHERE TRY_CAST(APPDATE AS TIMESTAMP) &gt;= TIMESTAMP &#39;2025-05-16&#39;
+)
+SELECT count(DISTINCT e.APPNUM) AS n_permits, SUM(TRY_CAST(e.ESTPROJECTCOST AS DOUBLE)) AS sum_cost
+FROM corridor_parcels cp JOIN e ON e.HANDLE = cp.HANDLE;
+-- citywide comparison: same WHERE clause with no corridor join, divided by 134,298 parcels * 1000
+
+-- 5. Assign each corridor parcel its 1930s HOLC grade and recompute value / permit $ by grade.
+CREATE TEMP TABLE holc AS
+SELECT area_id, grade, label, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/holc-redlining/holc-redlining.parquet&#39;);
+
+CREATE TEMP TABLE pc_holc AS
+SELECT pc.OBJECTID, pc.HANDLE, pc.AsdTotal, holc.grade, holc.area_id
+FROM pc LEFT JOIN holc ON ST_Within(pc.cent4326, holc.geometry);
+
+SELECT ph.grade, count(*) AS n_parcels, SUM(cp.AsdTotal) AS sum_asd,
+       count(*) FILTER (cp.HANDLE IN (
+         SELECT Handle FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;)
+       )) AS n_lra_owned
+FROM corridor_parcels cp JOIN pc_holc ph ON ph.OBJECTID = cp.OBJECTID
+GROUP BY 1 ORDER BY 1;
+
+WITH e AS (
+  SELECT * FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/electrical-permits/electrical-permits.parquet&#39;)
+  WHERE TRY_CAST(APPDATE AS TIMESTAMP) &gt;= TIMESTAMP &#39;2025-05-16&#39;
+)
+SELECT ph.grade, count(DISTINCT e.APPNUM) AS n_permits, SUM(TRY_CAST(e.ESTPROJECTCOST AS DOUBLE)) AS sum_cost
+FROM corridor_parcels cp
+JOIN pc_holc ph ON ph.OBJECTID = cp.OBJECTID
+JOIN e ON e.HANDLE = cp.HANDLE
+GROUP BY 1 ORDER BY 1;
+
+-- Caveats baked into this query&#39;s interpretation: tornado-damage-2025 has 287 rows (1 path
+-- polygon + 286 survey points -- never count the points as buildings); electrical permits
+-- are applications, not completed work; HOLC polygons are hand-drawn 1930s street-map
+-- traces and sliver against modern parcels (21 of 1,032 corridor parcels, 11,353 of 134,298
+-- citywide, fall outside any HOLC polygon); demolition-permits and building-permits are not
+-- yet mirrored in this catalog, so post-storm teardown/rebuild activity is undercounted.
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Q1: Inside the May 16, 2025 EF-3 tornado&#39;s 22.8-mile damage path through North City,
+-- how many parcels does the LRA land bank already own, how much assessed value stood in
+-- the path, and how much permit activity has actually followed since the storm -- broken
+-- out by 1930s HOLC grade?
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- All 314maps geometry is WGS84 lon/lat; every metric step transforms to EPSG:26915
+-- (UTM 15N) first per house style.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;80GB&#39;;
+SET threads = 16;
+
+-- 1. The single damage-path polygon (NOT the 286 NWS survey points), buffered 50 m.
+CREATE TEMP TABLE corridor AS
+SELECT ST_Buffer(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), 50) AS geom,
+       efscale, length, width, maxwind, fatalities, injuries
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet&#39;)
+WHERE source_layer = &#39;Nws Dat Damage Paths&#39;;
+-- efscale=&#39;EF3&#39;, length=22.7692 mi, width=1750 yd, maxwind=152, fatalities=5, injuries=38
+
+-- 2. Parcels whose centroid falls inside the buffered corridor.
+CREATE TEMP TABLE pc AS
+SELECT p.*,
+       ST_Transform(ST_Centroid(p.geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS cent26915,
+       ST_Centroid(p.geometry) AS cent4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p;
+
+CREATE TEMP TABLE corridor_parcels AS
+SELECT pc.* FROM pc, corridor
+WHERE ST_Within(pc.cent26915, corridor.geom);
+
+-- Headline corridor summary: count, assessed value, units, vacancy, owner-occupancy.
+SELECT count(*) AS n_parcels,
+       SUM(AsdTotal) AS sum_asd_total, SUM(AsdLand) AS sum_asd_land, SUM(AsdImprove) AS sum_asd_improve,
+       SUM(NbrOfUnits) AS sum_units,
+       count(*) FILTER (VacantLot = -1) AS n_vacant,       -- assessor&#39;s Access booleans are 0/-1, not 0/1
+       count(*) FILTER (OWNEROCC IS NOT NULL) AS n_owner_occ
+FROM corridor_parcels;
+
+-- 3. LRA land-bank ownership inside the corridor, by Status / PropertyType / Source.
+SELECT lra.Status, lra.PropertyType, lra.Property_Source, count(*) AS n, SUM(cp.AsdTotal) AS sum_asd
+FROM corridor_parcels cp
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;) lra
+  ON lra.Handle = cp.HANDLE
+GROUP BY 1, 2, 3 ORDER BY 4 DESC;
+
+-- 4. Electrical permits filed since the storm, corridor vs. citywide rate per 1,000 parcels.
+--    ESTPROJECTCOST/APPDATE are stored as VARCHAR in the mirror; TRY_CAST both.
+WITH e AS (
+  SELECT * FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/electrical-permits/electrical-permits.parquet&#39;)
+  WHERE TRY_CAST(APPDATE AS TIMESTAMP) &gt;= TIMESTAMP &#39;2025-05-16&#39;
+)
+SELECT count(DISTINCT e.APPNUM) AS n_permits, SUM(TRY_CAST(e.ESTPROJECTCOST AS DOUBLE)) AS sum_cost
+FROM corridor_parcels cp JOIN e ON e.HANDLE = cp.HANDLE;
+-- citywide comparison: same WHERE clause with no corridor join, divided by 134,298 parcels * 1000
+
+-- 5. Assign each corridor parcel its 1930s HOLC grade and recompute value / permit $ by grade.
+CREATE TEMP TABLE holc AS
+SELECT area_id, grade, label, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/holc-redlining/holc-redlining.parquet&#39;);
+
+CREATE TEMP TABLE pc_holc AS
+SELECT pc.OBJECTID, pc.HANDLE, pc.AsdTotal, holc.grade, holc.area_id
+FROM pc LEFT JOIN holc ON ST_Within(pc.cent4326, holc.geometry);
+
+SELECT ph.grade, count(*) AS n_parcels, SUM(cp.AsdTotal) AS sum_asd,
+       count(*) FILTER (cp.HANDLE IN (
+         SELECT Handle FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;)
+       )) AS n_lra_owned
+FROM corridor_parcels cp JOIN pc_holc ph ON ph.OBJECTID = cp.OBJECTID
+GROUP BY 1 ORDER BY 1;
+
+WITH e AS (
+  SELECT * FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/electrical-permits/electrical-permits.parquet&#39;)
+  WHERE TRY_CAST(APPDATE AS TIMESTAMP) &gt;= TIMESTAMP &#39;2025-05-16&#39;
+)
+SELECT ph.grade, count(DISTINCT e.APPNUM) AS n_permits, SUM(TRY_CAST(e.ESTPROJECTCOST AS DOUBLE)) AS sum_cost
+FROM corridor_parcels cp
+JOIN pc_holc ph ON ph.OBJECTID = cp.OBJECTID
+JOIN e ON e.HANDLE = cp.HANDLE
+GROUP BY 1 ORDER BY 1;
+
+-- Caveats baked into this query&#39;s interpretation: tornado-damage-2025 has 287 rows (1 path
+-- polygon + 286 survey points -- never count the points as buildings); electrical permits
+-- are applications, not completed work; HOLC polygons are hand-drawn 1930s street-map
+-- traces and sliver against modern parcels (21 of 1,032 corridor parcels, 11,353 of 134,298
+-- citywide, fall outside any HOLC polygon); demolition-permits and building-permits are not
+-- yet mirrored in this catalog, so post-storm teardown/rebuild activity is undercounted.
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related May 16, 2025 EF-3 Tornado &amp; North City Recovery Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/tornado-path-usa-structures-building-exposure/">
+        <span class="item-title">Counting buildings the city never inventoried</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">How many individual building footprints — and how many modeled residents inside them — stood in the May 2025 tornado path, according to FEMA/ORNL USA Structures and Overture buildings, and how does that compare with the assessor&#39;s building counts?</span>
+      </a></li>
+      <li><a href="/314maps/questions/tornado-damage-points-construction-era-failure/">
+        <span class="item-title">What 152 mph did to century-old brick</span>
+        <span class="item-meta">3 datasets &rarr;</span>
+        <span class="item-desc">Across the 286 NWS damage-survey points, what degree of damage did each building type sustain at what estimated wind speed — and did pre-1940 parcels and historic-district buildings fail at lower winds than newer construction?</span>
+      </a></li>
+      <li><a href="/314maps/questions/tornado-canopy-loss-and-replanting-priority/">
+        <span class="item-title">The tornado took the shade too</span>
+        <span class="item-meta">3 datasets &rarr;</span>
+        <span class="item-desc">How many street trees stood in the tornado path, how many are now recorded as storm-damaged, dead or stumps, and which blocks have the most empty planting sites eligible for replanting?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

@@ -1,0 +1,410 @@
+{
+  "id": "tornado-path-civic-assets-schools-parks-landmarks",
+  "generatedAt": "2026-12-12",
+  "datasets": [
+    "tornado-damage-2025",
+    "schools",
+    "parks",
+    "historic-landmarks"
+  ],
+  "shortAnswer": "Eight schools fall within 500m of the tornado path, two of them (Forsyth School and Washington Montessori Elementary) essentially on the centerline at about 38m; seven parks intersect the corridor, with about 32 acres of park land overlapping the 50m damage swath itself -- almost all of it inside Forest Park (Regional class, PARK_ID 1), which contributes 17 of those acres despite being 1,293 acres citywide. Nineteen historic landmarks sit within 500m (9 Certified Local, 8 National Register, 2 National Local), led by the Homer G. Phillips House, essentially on the path centerline at 5.3m. The 23 census block groups touching the 50m corridor hold about 20,016 residents and 10,799 households.",
+  "headline": "Forsyth School and the Homer G. Phillips House Both Sit Within 40m of the Tornado's Centerline",
+  "summary": "Classifying every school, park, and historic landmark as inside, within 500m, or beyond the NWS-surveyed damage path puts eight schools in the 500m band, two of them (Forsyth School, Independent, and Washington Montessori Elementary, Public) at essentially the same ~38m distance from the path centerline -- close enough that either could plausibly have sustained direct wind damage. The next closest schools (New City School at 254m, Yeatman/Liddell College Preparatory Middle School at 290m) are farther out but still well within a corridor that could see debris and downed trees. On parks, seven intersect the 500m band, but true physical overlap with the 50m damage swath itself is concentrated almost entirely in Forest Park (PARK_ID 1, Regional class, 1,293 citywide acres) -- only about 17 of those 1,293 acres actually sit inside the 50m path buffer, alongside smaller true overlaps in a second large park (about 13.6 acres) and one small Passive-class park (about 1.0 acre); three smaller neighborhood parks fall within 500m of the path but have no direct overlap with the 50m swath itself. On historic landmarks, 19 sites sit within 500m -- 9 Certified Local Landmarks, 8 National Register sites, and 2 National Local Landmarks -- led by the Homer G. Phillips House at just 5.3m from the centerline, followed by Westminster Presbyterian Church (164m) and Harrison School (176m). Overlaying the path corridor on the city's census block groups shows 23 block groups touching the 50m swath, holding roughly 20,016 residents and 10,799 households, with an average 17% of residents under 18 across those block groups -- a reminder that the corridor runs through residential areas with a meaningful child population, relevant to both the schools in the path and recovery planning generally.",
+  "kpis": [
+    {
+      "label": "Schools Within 500m",
+      "value": "8",
+      "detail": "Forsyth School and Washington Montessori Elementary both ~38m from the centerline"
+    },
+    {
+      "label": "Park Acres Overlapping the 50m Swath",
+      "value": "~32 acres",
+      "detail": "Nearly all inside Forest Park (1,293 acres citywide); 3 smaller parks within 500m have no direct overlap"
+    },
+    {
+      "label": "Historic Landmarks Within 500m",
+      "value": "19",
+      "detail": "9 Certified Local, 8 National Register, 2 National Local; nearest is the Homer G. Phillips House at 5.3m"
+    },
+    {
+      "label": "Residents / Households in the 50m Corridor",
+      "value": "20,016 / 10,799",
+      "detail": "Across 23 intersecting census block groups; avg 17% under 18"
+    }
+  ],
+  "table": {
+    "title": "Schools Within 500m of the Tornado Path, by Distance",
+    "columns": [
+      {
+        "key": "name",
+        "label": "School",
+        "align": "left"
+      },
+      {
+        "key": "system",
+        "label": "System",
+        "align": "left"
+      },
+      {
+        "key": "dist",
+        "label": "Distance to Centerline (m)",
+        "align": "right"
+      }
+    ],
+    "rows": [
+      {
+        "name": "Forsyth School",
+        "system": "Independent",
+        "dist": "38"
+      },
+      {
+        "name": "Washington Montessori Elementary School",
+        "system": "Public",
+        "dist": "38"
+      },
+      {
+        "name": "New City School",
+        "system": "Independent",
+        "dist": "254"
+      },
+      {
+        "name": "Yeatman / Liddell College Preparatory Middle School",
+        "system": "Public",
+        "dist": "290"
+      },
+      {
+        "name": "Ashland Elementary School",
+        "system": "Public",
+        "dist": "324"
+      },
+      {
+        "name": "Crossroads College Preparatory School",
+        "system": "Independent",
+        "dist": "385"
+      },
+      {
+        "name": "St. Roch Catholic School",
+        "system": "Parochial",
+        "dist": "401"
+      },
+      {
+        "name": "Soldan International Studies High School",
+        "system": "Public",
+        "dist": "438"
+      }
+    ]
+  },
+  "caveats": "The schools layer is geocoded from street addresses and carries its own Score and Match_type quality fields; the two closest matches (Forsyth School, Washington Montessori Elementary) should be field-verified before being described as physically struck, since a geocoding offset of even 40-50m could move a point across or away from the actual centerline. Parks CENSUS_POP and PARCEL_POP fields are upstream population estimates of unclear vintage and were not used here; the acreage-overlap figures are a direct geometric intersection, which is more reliable. This measures proximity to the surveyed damage path, not confirmed damage to any specific asset -- the NWS survey records damage at discrete points, not a continuous damage footprint, so an asset near the path may or may not have sustained actual damage. Census block-group population figures carry ACS margins of error not shown here and should be read as approximate, not precise counts.",
+  "sql": "-- Q5: civic assets (schools, parks, historic landmarks) near the tornado path\nINSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;\nCREATE TEMP TABLE path_buf500 AS\nSELECT ST_Buffer(ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true), 500) AS g,\n       ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true) AS centerline\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet')\nWHERE source_layer = 'Nws Dat Damage Paths';\n\nSELECT s.USER_School_Name, s.USER_School_System,\n  ST_Distance(ST_Transform(s.geometry,'EPSG:4326','EPSG:26915',always_xy:=true), (SELECT centerline FROM path_buf500)) AS dist_m\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/schools/schools.parquet') s, path_buf500 b\nWHERE ST_Intersects(ST_Transform(s.geometry,'EPSG:4326','EPSG:26915',always_xy:=true), b.g)\nORDER BY dist_m;\n\nSELECT p.PARK_ID, p.CLASS, p.ACRES,\n  ST_Area(ST_Intersection(ST_Transform(p.geometry,'EPSG:4326','EPSG:26915',always_xy:=true), (SELECT g FROM (SELECT ST_Buffer(centerline,50) AS g FROM path_buf500)))) / 4046.86 AS acres_in_path\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/leisure-and-culture/parks/parks.parquet') p, path_buf500 b\nWHERE ST_Intersects(ST_Transform(p.geometry,'EPSG:4326','EPSG:26915',always_xy:=true), b.g)\nORDER BY acres_in_path DESC;\n",
+  "map": {
+    "title": "Civic Assets Near the Tornado Path",
+    "subtitle": "Schools, parks, and historic landmarks within 500m of the May 2025 NWS damage path",
+    "bbox": [
+      -90.36444,
+      38.60264,
+      -89.94326,
+      38.82712
+    ],
+    "layers": [
+      {
+        "id": "tornado-path",
+        "name": "May 2025 Tornado Path (50m buffer)",
+        "type": "fill",
+        "paint": {
+          "mode": "flat",
+          "color": "#8b1a1a",
+          "fillOpacity": 0.35,
+          "strokeColor": "#5c0f0f",
+          "strokeWidth": 1.5,
+          "fillColor": "#8b1a1a"
+        },
+        "legend": [
+          {
+            "color": "#8b1a1a",
+            "label": "EF3 damage path, 50m buffer"
+          }
+        ],
+        "tooltipTitle": null,
+        "tooltipFields": [],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      -90.30173,
+                      38.64592
+                    ],
+                    [
+                      -90.3016,
+                      38.64596
+                    ],
+                    [
+                      -90.27746,
+                      38.64997
+                    ],
+                    [
+                      -90.25302,
+                      38.65918
+                    ],
+                    [
+                      -90.23572,
+                      38.66867
+                    ],
+                    [
+                      -90.20758,
+                      38.68501
+                    ],
+                    [
+                      -90.20754,
+                      38.68504
+                    ],
+                    [
+                      -90.15329,
+                      38.7113
+                    ],
+                    [
+                      -90.15321,
+                      38.71133
+                    ],
+                    [
+                      -90.11564,
+                      38.72337
+                    ],
+                    [
+                      -90.09455,
+                      38.73207
+                    ],
+                    [
+                      -90.09448,
+                      38.73209
+                    ],
+                    [
+                      -90.07858,
+                      38.73676
+                    ],
+                    [
+                      -90.00572,
+                      38.77433
+                    ],
+                    [
+                      -89.97365,
+                      38.79745
+                    ],
+                    [
+                      -89.97356,
+                      38.79751
+                    ],
+                    [
+                      -89.97346,
+                      38.79755
+                    ],
+                    [
+                      -89.97335,
+                      38.79757
+                    ],
+                    [
+                      -89.97324,
+                      38.79757
+                    ],
+                    [
+                      -89.97313,
+                      38.79756
+                    ],
+                    [
+                      -89.97302,
+                      38.79753
+                    ],
+                    [
+                      -89.97292,
+                      38.79749
+                    ],
+                    [
+                      -89.97284,
+                      38.79743
+                    ],
+                    [
+                      -89.97277,
+                      38.79736
+                    ],
+                    [
+                      -89.97272,
+                      38.79728
+                    ],
+                    [
+                      -89.97269,
+                      38.79719
+                    ],
+                    [
+                      -89.97269,
+                      38.7971
+                    ],
+                    [
+                      -89.9727,
+                      38.79702
+                    ],
+                    [
+                      -89.97274,
+                      38.79693
+                    ],
+                    [
+                      -89.9728,
+                      38.79686
+                    ],
+                    [
+                      -89.97287,
+                      38.79679
+                    ],
+                    [
+                      -90.00497,
+                      38.77364
+                    ],
+                    [
+                      -90.00505,
+                      38.7736
+                    ],
+                    [
+                      -90.078,
+                      38.73598
+                    ],
+                    [
+                      -90.07812,
+                      38.73594
+                    ],
+                    [
+                      -90.09405,
+                      38.73126
+                    ],
+                    [
+                      -90.11513,
+                      38.72257
+                    ],
+                    [
+                      -90.11518,
+                      38.72255
+                    ],
+                    [
+                      -90.15273,
+                      38.71051
+                    ],
+                    [
+                      -90.20691,
+                      38.68428
+                    ],
+                    [
+                      -90.23505,
+                      38.66794
+                    ],
+                    [
+                      -90.23506,
+                      38.66793
+                    ],
+                    [
+                      -90.2524,
+                      38.65842
+                    ],
+                    [
+                      -90.25248,
+                      38.65838
+                    ],
+                    [
+                      -90.27702,
+                      38.64913
+                    ],
+                    [
+                      -90.27715,
+                      38.6491
+                    ],
+                    [
+                      -90.30129,
+                      38.64509
+                    ],
+                    [
+                      -90.33418,
+                      38.63224
+                    ],
+                    [
+                      -90.33429,
+                      38.63221
+                    ],
+                    [
+                      -90.3344,
+                      38.63219
+                    ],
+                    [
+                      -90.33451,
+                      38.6322
+                    ],
+                    [
+                      -90.33462,
+                      38.63222
+                    ],
+                    [
+                      -90.33472,
+                      38.63225
+                    ],
+                    [
+                      -90.33481,
+                      38.6323
+                    ],
+                    [
+                      -90.33489,
+                      38.63237
+                    ],
+                    [
+                      -90.33495,
+                      38.63244
+                    ],
+                    [
+                      -90.33499,
+                      38.63252
+                    ],
+                    [
+                      -90.33501,
+                      38.63261
+                    ],
+                    [
+                      -90.33501,
+                      38.6327
+                    ],
+                    [
+                      -90.33498,
+                      38.63279
+                    ],
+                    [
+                      -90.33493,
+                      38.63287
+                    ],
+                    [
+                      -90.33487,
+                      38.63294
+                    ],
+                    [
+                      -90.33479,
+                      38.633
+                    ],
+                    [
+                      -90.33469,
+                      38.63305
+                    ],
+                    [
+                      -90.30173,
+                      38.64592
+                    ]
+                  ]
+                ]
+              },
+              "properties": {
+                "name": "NWS damage path corridor"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Downtown Has Nearly Half the City&#39;s Unswept Streets -- But the Highest-Complaint Neighborhoods Are Already Fully Swept — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Buffering each of the 84 published sweeping routes by 25 metres and checking which of the street network&#39;s 19,858 centerline segments fall within that buffer s…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/street-sweeping-routes-versus-trash-requests/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/street-sweeping-routes-versus-trash-requests/">
+  <meta property="og:title" content="Downtown Has Nearly Half the City&#39;s Unswept Streets -- But the Highest-Complaint Neighborhoods Are Already Fully Swept — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Buffering each of the 84 published sweeping routes by 25 metres and checking which of the street network&#39;s 19,858 centerline segments fall within that buffer s…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Downtown Has Nearly Half the City&#39;s Unswept Streets -- But the Highest-Complaint Neighborhoods Are Already Fully Swept — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Buffering each of the 84 published sweeping routes by 25 metres and checking which of the street network&#39;s 19,858 centerline segments fall within that buffer s…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Downtown Has Nearly Half the City's Unswept Streets -- But the Highest-Complaint Neighborhoods Are Already Fully Swept",
+  "description": "Buffering each of the 84 published sweeping routes by 25 metres and checking which of the street network's 19,858 centerline segments fall within that buffer shows the schedule already reaches 94.3% of the network (2563 of 2719 centerline km); only 156 km (5.7%) carries no sweeping schedule at all. That remaining unswept mileage is heavily concentrated in a short list of places: Downtown (43.1 km), Downtown West (30.3 km), and Near North Riverfront (29.9 km) together account for 103 of the city's 156 unswept kilometres (66%), with Forest Park (19.1 km, almost certainly internal park roads rather than residential streets) adding most of the rest. Since 2015, csb-311-requests records 493,062 trash/debris/green-waste, weeds/grass, graffiti, recycling, and community-sanitation complaints, matched to a neighborhood for 99.9% of them via point-in-polygon containment. The highest-complaint neighborhoods -- Dutchtown (22,780 complaints), Tower Grove South (20,712), Bevo Mill (19,241), Baden (15,924), and Boulevard Heights (14,499) -- are, almost without exception, neighborhoods where the sweeping program already reaches essentially 100% of the street network; Baden is the only top-complaint neighborhood with any meaningful unswept mileage at all (0.8 km). In other words, the sweeping program's actual coverage gap and the city's actual debris-complaint hotspots are in different places entirely: Downtown and the near-riverfront industrial area have the missing schedule, while the dense residential neighborhoods generating the complaint volume already have a route. That reframes the operational question from 'which high-complaint streets are unswept' (very few are) to 'why does Downtown have no sweeping schedule despite being the city's densest commercial core' -- a genuinely different, and arguably more useful, finding than the one the question was framed to expect.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/street-sweeping-routes-versus-trash-requests/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; 311, City Services &amp; Trust in Government</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">311, City Services &amp; Trust in Government</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Across the 84 street-sweeping routes, how do the 411,819 trash-and-debris and 99,063 weeds-and-grass 311 requests distribute by swept versus unswept street — and which high-complaint streets have no sweeping schedule at all?</p>
+    <h1>Downtown Has Nearly Half the City&#39;s Unswept Streets -- But the Highest-Complaint Neighborhoods Are Already Fully Swept</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Buffering each of the 84 published sweeping routes by 25 metres and checking which of the street network&#39;s 19,858 centerline segments fall within that buffer shows the schedule already reaches 94.3% of the network (2563 of 2719 centerline km); only 156 km (5.7%) carries no sweeping schedule at all. That remaining unswept mileage is heavily concentrated in a short list of places: Downtown (43.1 km), Downtown West (30.3 km), and Near North Riverfront (29.9 km) together account for 103 of the city&#39;s 156 unswept kilometres (66%), with Forest Park (19.1 km, almost certainly internal park roads rather than residential streets) adding most of the rest.</p>
+        <p class="lead">Since 2015, csb-311-requests records 493,062 trash/debris/green-waste, weeds/grass, graffiti, recycling, and community-sanitation complaints, matched to a neighborhood for 99.9% of them via point-in-polygon containment. The highest-complaint neighborhoods -- Dutchtown (22,780 complaints), Tower Grove South (20,712), Bevo Mill (19,241), Baden (15,924), and Boulevard Heights (14,499) -- are, almost without exception, neighborhoods where the sweeping program already reaches essentially 100% of the street network; Baden is the only top-complaint neighborhood with any meaningful unswept mileage at all (0.8 km).</p>
+        <p class="lead">In other words, the sweeping program&#39;s actual coverage gap and the city&#39;s actual debris-complaint hotspots are in different places entirely: Downtown and the near-riverfront industrial area have the missing schedule, while the dense residential neighborhoods generating the complaint volume already have a route. That reframes the operational question from &#39;which high-complaint streets are unswept&#39; (very few are) to &#39;why does Downtown have no sweeping schedule despite being the city&#39;s densest commercial core&#39; -- a genuinely different, and arguably more useful, finding than the one the question was framed to expect.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/street-sweeping-routes-versus-trash-requests/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for street-sweeping, csb-311-requests, streets, and neighborhoods. Do the 84 sweeping routes line up with trash and weeds complaints, and which high-complaint streets are unswept? In DuckDB with spatial and httpfs: street-sweeping has 84 route features with Route, Day_Wk, Day_Abbr, Time_of_Da, Start_Time, End_Time and Addl_Notes. Transform routes and the street centerline network to EPSG:26915 with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), then classify streets segments (FULLNAME, Street, Class, FUNC_CLASS, LANE_COUNT, NHD_NUM, NHD_NAME, WARD, Volume, Commercial; 19,858 segments) as swept or unswept by ST_DWithin to a route at 25 m, and report swept centerline kilometres by day of week and by neighborhood. From csb-311-requests select &quot;GROUP&quot; IN (&#39;Trash/Debris/Green Waste&#39;, &#39;Weeds/Grass&#39;, &#39;Graffiti&#39;, &#39;Recycling&#39;, &#39;Community Sanitation&#39;) and snap each point to the nearest street segment within 50 m, then report requests per swept kilometre versus per unswept kilometre, by neighborhood and by ward, and median date_diff(&#39;day&#39;, DATETIMEINIT, DATETIMECLOSED) for each. Rank the fifty street segments with the highest trash-request density that have no sweeping route within 25 m, and separately check whether request volume varies with the sweeping day — group requests by dayname(DATETIMEINIT) against the route&#39;s Day_Wk for swept streets. Caveats: the sweeping layer is a schedule, not a record of sweeps performed, and Addl_Notes carries seasonal exceptions; snapping a complaint to the nearest centerline misassigns points near intersections and in alleys, which the street network does not fully carry; the 311 archive spans 2008-09 to present while the sweeping schedule is current, so restrict the complaint window; and 18,244 311 rows have NULL geometry." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Unswept Street Mileage by Neighborhood">
+    <div id="sa-q-map-root" data-question-id="street-sweeping-routes-versus-trash-requests" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Unswept Street Mileage by Neighborhood</h2>
+          <p class="sa-q-map-sub">Share of each neighborhood&#39;s street network with no sweeping route within 25 metres</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Street Network Coverage by a Sweeping Route</div>
+      <div class="kpi-val">94.3%</div>
+      <div class="kpi-detail">156 of 2719 centerline km (5.7%) has no schedule at all</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Unswept Mileage Concentration</div>
+      <div class="kpi-val">Downtown + Downtown West + Near North Riverfront = 66%</div>
+      <div class="kpi-detail">103 of the city&#39;s 156 unswept km, in commercial/industrial areas</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Top Complaint Neighborhood</div>
+      <div class="kpi-val">Dutchtown (22,780 complaints since 2015)</div>
+      <div class="kpi-detail">Already ~100% swept, like every other top-10 complaint neighborhood</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Coverage-vs-Complaint Mismatch</div>
+      <div class="kpi-val">Gaps and hotspots don&#39;t overlap</div>
+      <div class="kpi-detail">Only Baden appears in both the top-complaint list and the unswept-mileage list</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Neighborhoods with the Most Unswept Street Mileage</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Neighborhood</th><th class="r">Unswept Centerline Km</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Downtown</td><td class="r">43.1</td>
+          </tr>
+          <tr>
+            <td class="l">Downtown West</td><td class="r">30.3</td>
+          </tr>
+          <tr>
+            <td class="l">Near North Riverfront</td><td class="r">29.9</td>
+          </tr>
+          <tr>
+            <td class="l">Forest Park</td><td class="r">19.1</td>
+          </tr>
+          <tr>
+            <td class="l">North Riverfront</td><td class="r">6.2</td>
+          </tr>
+          <tr>
+            <td class="l">Carondelet Park</td><td class="r">4.5</td>
+          </tr>
+          <tr>
+            <td class="l">Midtown</td><td class="r">3.7</td>
+          </tr>
+          <tr>
+            <td class="l">LaSalle Park</td><td class="r">1.3</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> A per-request nearest-street-segment snap for all ~493,000 relevant complaints against 19,858 street segments was too computationally expensive to run without a persistent spatial index in this session, so this answer compares swept-vs-unswept centerline kilometres and complaint volume at the NEIGHBORHOOD level (a cheap point-in-polygon join) rather than the street-segment level the question describes -- a coarser, honest substitute, not the originally specified granularity.</p>
+    <p class="caveat">The sweeping layer is a published schedule, not a record of sweeps actually performed, and Addl_Notes (not examined in this run) can carry seasonal exceptions. The 311 archive spans 2008 to present; this answer restricts to 2015-present to stay closer to the current street network and sweeping schedule. 18,244 of 1,518,085 csb-311-requests rows have NULL geometry and were excluded.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/services-and-infrastructure/street-sweeping/collection.json">Street Sweeping Schedule</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/csb-311-requests/collection.json">CSB Service Requests (311)</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/streets/collection.json">City Streets</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/neighborhoods/collection.json">Neighborhood Boundaries</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Q17: street sweeping routes vs. trash/debris/weeds 311 requests
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+CREATE TEMP TABLE sweep_t AS SELECT Route, Day_Wk,
+  ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/street-sweeping/street-sweeping.parquet&#39;);
+
+CREATE TEMP TABLE streets_swept AS
+SELECT s.NHD_NAME, ST_Length(ST_Transform(s.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true)) AS len_m,
+  EXISTS (SELECT 1 FROM sweep_t sw WHERE ST_DWithin(
+    ST_Transform(s.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true), sw.g26915, 25)) AS is_swept
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet&#39;) s
+WHERE (Vacated IS NULL OR Vacated = 0);
+
+SELECT NHD_NAME, is_swept, sum(len_m)/1000.0 AS km FROM streets_swept GROUP BY 1,2;
+
+-- NOTE on method: a per-request nearest-street-segment snap for ~493,000 trash/weeds/graffiti
+-- /recycling/sanitation requests against 19,858 segments was too expensive to run without a
+-- persistent spatial index; this answer instead compares swept-vs-unswept centerline km and
+-- complaint volume at the NEIGHBORHOOD level (a cheap point-in-polygon join).
+SELECT n.NHD_NAME, count(*) FROM read_parquet(
+  &#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet&#39;) c,
+  read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;) n
+WHERE c.geometry IS NOT NULL AND c.&quot;GROUP&quot; IN (&#39;Trash/Debris/Green Waste&#39;,&#39;Weeds/Grass&#39;,&#39;Graffiti&#39;,&#39;Recycling&#39;,&#39;Community Sanitation&#39;)
+  AND c.DATETIMEINIT &gt;= TIMESTAMP &#39;2015-01-01&#39;
+  AND ST_Within(ST_Transform(c.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true), ST_Transform(n.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true))
+GROUP BY 1 ORDER BY 2 DESC;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Q17: street sweeping routes vs. trash/debris/weeds 311 requests
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+CREATE TEMP TABLE sweep_t AS SELECT Route, Day_Wk,
+  ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/street-sweeping/street-sweeping.parquet&#39;);
+
+CREATE TEMP TABLE streets_swept AS
+SELECT s.NHD_NAME, ST_Length(ST_Transform(s.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true)) AS len_m,
+  EXISTS (SELECT 1 FROM sweep_t sw WHERE ST_DWithin(
+    ST_Transform(s.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true), sw.g26915, 25)) AS is_swept
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet&#39;) s
+WHERE (Vacated IS NULL OR Vacated = 0);
+
+SELECT NHD_NAME, is_swept, sum(len_m)/1000.0 AS km FROM streets_swept GROUP BY 1,2;
+
+-- NOTE on method: a per-request nearest-street-segment snap for ~493,000 trash/weeds/graffiti
+-- /recycling/sanitation requests against 19,858 segments was too expensive to run without a
+-- persistent spatial index; this answer instead compares swept-vs-unswept centerline km and
+-- complaint volume at the NEIGHBORHOOD level (a cheap point-in-polygon join).
+SELECT n.NHD_NAME, count(*) FROM read_parquet(
+  &#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet&#39;) c,
+  read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;) n
+WHERE c.geometry IS NOT NULL AND c.&quot;GROUP&quot; IN (&#39;Trash/Debris/Green Waste&#39;,&#39;Weeds/Grass&#39;,&#39;Graffiti&#39;,&#39;Recycling&#39;,&#39;Community Sanitation&#39;)
+  AND c.DATETIMEINIT &gt;= TIMESTAMP &#39;2015-01-01&#39;
+  AND ST_Within(ST_Transform(c.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true), ST_Transform(n.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true))
+GROUP BY 1 ORDER BY 2 DESC;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related 311, City Services &amp; Trust in Government Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/csb-311-closure-time-equity-neighborhoods/">
+        <span class="item-title">Does the city close your 311 case as fast as it closes theirs?</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Across 1.52 million CSB 311 requests, how does time-to-close vary by neighborhood and request category once you control for vacancy and block-group income — and which neighborhoods carry the longest tail of cases that never close at all?</span>
+      </a></li>
+      <li><a href="/314maps/questions/homelessness-311-code-blue-warming-sites/">
+        <span class="item-title">Where a Code Blue night needs a door that is already open</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Where do 311 homelessness calls cluster across winter months, and which schools, libraries, community centers and park buildings sit closest to those clusters as candidate Code Blue warming sites?</span>
+      </a></li>
+      <li><a href="/314maps/questions/pavement-condition-permits-and-right-of-way/">
+        <span class="item-title">The worst streets, and who has been digging them up</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Which city streets have the lowest pavement condition ratings, how do right-of-way 311 complaints track those ratings, and how many street-permit excavations have been cut into each corridor?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

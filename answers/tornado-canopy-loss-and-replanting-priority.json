@@ -1,0 +1,420 @@
+{
+  "id": "tornado-canopy-loss-and-replanting-priority",
+  "generatedAt": "2026-12-12",
+  "datasets": [
+    "tornado-damage-2025",
+    "city-trees",
+    "parcels"
+  ],
+  "shortAnswer": "1,004 city-tree-inventory records sit within 50m of the tornado path: 609 living street trees and 392 vacant/empty planting sites. Of the living trees, 183 of 609 (30%) carry a STORM_DAMAGE flag and 94 are already recorded as stumps; of the vacant sites, 382 of 392 (97%) are flagged eligible for replanting. O'Fallon Park (413 empty sites), O'Fallon (350) and Greater Ville (286) -- all on the path's north-city segment -- carry the most replantable empty sites within 200m of the corridor.",
+  "headline": "609 Living Street Trees and 392 Empty Planting Sites Sit in the Tornado Path; Nearly All the Empty Sites Are Replant-Eligible",
+  "summary": "Buffering the NWS damage path by 50 metres and intersecting it with the city's street-tree inventory returns 1,004 records: 609 living trees and 392 empty (COMMON = 'Vacant') planting sites, plus a handful with an unset COMMON value. Among the living trees, condition skews toward 'Fair' (378 of 609, 62%), with 94 already recorded as stumps, 83 rated 'Good', 36 'Poor', and 12 'Dead' -- 183 of 609 (30%) carry an explicit STORM_DAMAGE flag, though the inventory is updated on a rolling basis by field crews rather than tied to this specific storm date, so some of that 30% may predate May 2025 and some storm-killed trees may not yet be flagged. Mean trunk diameter among living trees in the path is 8.6 inches (summed DBH 5,206 inches, a rough basal-area canopy proxy, not a direct area measurement). Among the 392 empty planting sites in the path, 382 (97%) are flagged ELIGIBLE or REPLANT -- nearly the entire empty-site population here is plantable today, with no acquisition or engineering barrier recorded. Ranking neighborhoods by empty sites within a 200m band of the path corridor puts three north-city neighborhoods furthest ahead of the pack: O'Fallon Park (413 empty sites), O'Fallon (350), and Greater Ville (286), followed by DeBaliviere Place (233) and Academy (125) -- these are the highest-value, lowest-friction replanting targets along the corridor. Citywide, the same inventory shows 31,994 of 135,241 records (23.7%) are empty sites rather than living trees, confirming this is fundamentally a planting-site inventory, not a canopy-coverage layer.",
+  "kpis": [
+    {
+      "label": "Living Trees / Empty Sites in Path",
+      "value": "609 / 392",
+      "detail": "1,004 total records within 50m of the corridor"
+    },
+    {
+      "label": "Storm-Damaged Share (Living Trees)",
+      "value": "183 of 609 (30%)",
+      "detail": "94 already recorded as stumps; flag is not storm-dated"
+    },
+    {
+      "label": "Empty Sites Flagged Replant-Eligible",
+      "value": "382 of 392 (97%)",
+      "detail": "Nearly all empty sites in the path are plantable today"
+    },
+    {
+      "label": "Top Replanting-Priority Neighborhood",
+      "value": "O'Fallon Park (413 empty sites)",
+      "detail": "Within 200m of the corridor; O'Fallon (350) and Greater Ville (286) follow"
+    }
+  ],
+  "table": {
+    "title": "Empty Planting Sites Near the Tornado Path by Neighborhood",
+    "columns": [
+      {
+        "key": "nbhd",
+        "label": "Neighborhood",
+        "align": "left"
+      },
+      {
+        "key": "n",
+        "label": "Empty Sites (within 200m)",
+        "align": "right"
+      }
+    ],
+    "rows": [
+      {
+        "nbhd": "O'Fallon Park",
+        "n": "413"
+      },
+      {
+        "nbhd": "O'Fallon",
+        "n": "350"
+      },
+      {
+        "nbhd": "Greater Ville",
+        "n": "286"
+      },
+      {
+        "nbhd": "DeBaliviere Place",
+        "n": "233"
+      },
+      {
+        "nbhd": "Academy",
+        "n": "125"
+      },
+      {
+        "nbhd": "Lewis Place",
+        "n": "120"
+      },
+      {
+        "nbhd": "Fountain Park",
+        "n": "118"
+      },
+      {
+        "nbhd": "Skinker DeBaliviere",
+        "n": "80"
+      },
+      {
+        "nbhd": "Central West End",
+        "n": "68"
+      },
+      {
+        "nbhd": "The Ville",
+        "n": "37"
+      },
+      {
+        "nbhd": "Visitation Park",
+        "n": "13"
+      },
+      {
+        "nbhd": "Wydown Skinker",
+        "n": "6"
+      },
+      {
+        "nbhd": "Forest Park",
+        "n": "2"
+      },
+      {
+        "nbhd": "Kingsway East",
+        "n": "2"
+      }
+    ]
+  },
+  "caveats": "The tree inventory is updated by field crews on a rolling basis, not re-surveyed specifically after the storm, so a tree killed or felled by the tornado may still read as a living tree in fair or good condition, and STORM_DAMAGE is not dated to this event specifically. DBH is a stand-in for canopy area, not a direct measurement of canopy area or basal area. Park trees inside Forest Park are inventoried in the separate forest-park-trees collection, which the tornado path does not touch and which this answer does not include. The citywide vacant-site share computed here (31,994 of 135,241, 23.7%) differs slightly from a previously published figure of 30,935 empty sites, most likely reflecting snapshot timing between extraction runs.",
+  "sql": "-- Q2: street-tree canopy loss and replanting priority in the tornado path\nINSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;\nCREATE TEMP TABLE path_buf AS\nSELECT ST_Buffer(ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true), 50) AS g\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet')\nWHERE source_layer = 'Nws Dat Damage Paths';\n\nCREATE TEMP TABLE trees_in_path AS\nSELECT COMMON, CONDITION, DBH, STORM_DAMAGE, ELIGIBLE, REPLANT,\n  ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true) AS g26915\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/city-trees/city-trees.parquet') t, path_buf p\nWHERE ST_Intersects(t.g26915, p.g);\n\nSELECT (COMMON = 'Vacant') AS is_vacant, count(*) FROM trees_in_path GROUP BY 1;\nSELECT CONDITION, count(*) FROM trees_in_path WHERE COMMON <> 'Vacant' GROUP BY 1 ORDER BY 2 DESC;\n\n-- rank neighborhoods by empty (replantable) sites within 250m of the path\nSELECT n.NHD_NAME, count(*) AS n_empty\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/city-trees/city-trees.parquet') t2,\n     (SELECT ST_Buffer(g, 200) AS g FROM path_buf) pb,\n     read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet') n\nWHERE t2.COMMON = 'Vacant'\n  AND ST_Intersects(ST_Transform(t2.geometry,'EPSG:4326','EPSG:26915', always_xy := true), pb.g)\n  AND ST_Within(ST_Transform(t2.geometry,'EPSG:4326','EPSG:26915', always_xy := true), ST_Transform(n.geometry,'EPSG:4326','EPSG:26915', always_xy := true))\nGROUP BY 1 ORDER BY 2 DESC;\n",
+  "map": {
+    "title": "Tornado Path -- Canopy Loss and Replanting Corridor",
+    "subtitle": "50m buffer around the damage path; empty planting sites concentrate in the north-city neighborhoods listed in the table",
+    "bbox": [
+      -90.36444,
+      38.60264,
+      -89.94326,
+      38.82712
+    ],
+    "layers": [
+      {
+        "id": "tornado-path",
+        "name": "May 2025 Tornado Path (50m buffer)",
+        "type": "fill",
+        "paint": {
+          "mode": "flat",
+          "color": "#8b1a1a",
+          "fillOpacity": 0.35,
+          "strokeColor": "#5c0f0f",
+          "strokeWidth": 1.5,
+          "fillColor": "#8b1a1a"
+        },
+        "legend": [
+          {
+            "color": "#8b1a1a",
+            "label": "EF3 damage path, 50m buffer"
+          }
+        ],
+        "tooltipTitle": null,
+        "tooltipFields": [],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      -90.30173,
+                      38.64592
+                    ],
+                    [
+                      -90.3016,
+                      38.64596
+                    ],
+                    [
+                      -90.27746,
+                      38.64997
+                    ],
+                    [
+                      -90.25302,
+                      38.65918
+                    ],
+                    [
+                      -90.23572,
+                      38.66867
+                    ],
+                    [
+                      -90.20758,
+                      38.68501
+                    ],
+                    [
+                      -90.20754,
+                      38.68504
+                    ],
+                    [
+                      -90.15329,
+                      38.7113
+                    ],
+                    [
+                      -90.15321,
+                      38.71133
+                    ],
+                    [
+                      -90.11564,
+                      38.72337
+                    ],
+                    [
+                      -90.09455,
+                      38.73207
+                    ],
+                    [
+                      -90.09448,
+                      38.73209
+                    ],
+                    [
+                      -90.07858,
+                      38.73676
+                    ],
+                    [
+                      -90.00572,
+                      38.77433
+                    ],
+                    [
+                      -89.97365,
+                      38.79745
+                    ],
+                    [
+                      -89.97356,
+                      38.79751
+                    ],
+                    [
+                      -89.97346,
+                      38.79755
+                    ],
+                    [
+                      -89.97335,
+                      38.79757
+                    ],
+                    [
+                      -89.97324,
+                      38.79757
+                    ],
+                    [
+                      -89.97313,
+                      38.79756
+                    ],
+                    [
+                      -89.97302,
+                      38.79753
+                    ],
+                    [
+                      -89.97292,
+                      38.79749
+                    ],
+                    [
+                      -89.97284,
+                      38.79743
+                    ],
+                    [
+                      -89.97277,
+                      38.79736
+                    ],
+                    [
+                      -89.97272,
+                      38.79728
+                    ],
+                    [
+                      -89.97269,
+                      38.79719
+                    ],
+                    [
+                      -89.97269,
+                      38.7971
+                    ],
+                    [
+                      -89.9727,
+                      38.79702
+                    ],
+                    [
+                      -89.97274,
+                      38.79693
+                    ],
+                    [
+                      -89.9728,
+                      38.79686
+                    ],
+                    [
+                      -89.97287,
+                      38.79679
+                    ],
+                    [
+                      -90.00497,
+                      38.77364
+                    ],
+                    [
+                      -90.00505,
+                      38.7736
+                    ],
+                    [
+                      -90.078,
+                      38.73598
+                    ],
+                    [
+                      -90.07812,
+                      38.73594
+                    ],
+                    [
+                      -90.09405,
+                      38.73126
+                    ],
+                    [
+                      -90.11513,
+                      38.72257
+                    ],
+                    [
+                      -90.11518,
+                      38.72255
+                    ],
+                    [
+                      -90.15273,
+                      38.71051
+                    ],
+                    [
+                      -90.20691,
+                      38.68428
+                    ],
+                    [
+                      -90.23505,
+                      38.66794
+                    ],
+                    [
+                      -90.23506,
+                      38.66793
+                    ],
+                    [
+                      -90.2524,
+                      38.65842
+                    ],
+                    [
+                      -90.25248,
+                      38.65838
+                    ],
+                    [
+                      -90.27702,
+                      38.64913
+                    ],
+                    [
+                      -90.27715,
+                      38.6491
+                    ],
+                    [
+                      -90.30129,
+                      38.64509
+                    ],
+                    [
+                      -90.33418,
+                      38.63224
+                    ],
+                    [
+                      -90.33429,
+                      38.63221
+                    ],
+                    [
+                      -90.3344,
+                      38.63219
+                    ],
+                    [
+                      -90.33451,
+                      38.6322
+                    ],
+                    [
+                      -90.33462,
+                      38.63222
+                    ],
+                    [
+                      -90.33472,
+                      38.63225
+                    ],
+                    [
+                      -90.33481,
+                      38.6323
+                    ],
+                    [
+                      -90.33489,
+                      38.63237
+                    ],
+                    [
+                      -90.33495,
+                      38.63244
+                    ],
+                    [
+                      -90.33499,
+                      38.63252
+                    ],
+                    [
+                      -90.33501,
+                      38.63261
+                    ],
+                    [
+                      -90.33501,
+                      38.6327
+                    ],
+                    [
+                      -90.33498,
+                      38.63279
+                    ],
+                    [
+                      -90.33493,
+                      38.63287
+                    ],
+                    [
+                      -90.33487,
+                      38.63294
+                    ],
+                    [
+                      -90.33479,
+                      38.633
+                    ],
+                    [
+                      -90.33469,
+                      38.63305
+                    ],
+                    [
+                      -90.30173,
+                      38.64592
+                    ]
+                  ]
+                ]
+              },
+              "properties": {
+                "name": "NWS damage path corridor"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

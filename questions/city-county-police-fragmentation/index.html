@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Median County Municipality Under One Square Mile Means a Mutual-Aid Call Can Cross a Dozen Jurisdictions in 8 Kilometers — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="St. Louis&#39;s own policing geography is comparatively simple: six SLMPD districts cover the city, ranging from 17.6 to 39.5 km2. St. Louis County&#39;s side of the l…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/city-county-police-fragmentation/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/city-county-police-fragmentation/">
+  <meta property="og:title" content="A Median County Municipality Under One Square Mile Means a Mutual-Aid Call Can Cross a Dozen Jurisdictions in 8 Kilometers — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="St. Louis&#39;s own policing geography is comparatively simple: six SLMPD districts cover the city, ranging from 17.6 to 39.5 km2. St. Louis County&#39;s side of the l…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="A Median County Municipality Under One Square Mile Means a Mutual-Aid Call Can Cross a Dozen Jurisdictions in 8 Kilometers — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="St. Louis&#39;s own policing geography is comparatively simple: six SLMPD districts cover the city, ranging from 17.6 to 39.5 km2. St. Louis County&#39;s side of the l…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "A Median County Municipality Under One Square Mile Means a Mutual-Aid Call Can Cross a Dozen Jurisdictions in 8 Kilometers",
+  "description": "St. Louis's own policing geography is comparatively simple: six SLMPD districts cover the city, ranging from 17.6 to 39.5 km2. St. Louis County's side of the line is built from a much finer mesh: 8 patrol precincts (16.6-174.1 km2, population figures reported per precinct in the source data), 103 separate municipal police department stations (station addresses, not service-area polygons), and 126 municipal-boundary polygons covering 89 non-enclave municipalities plus 37 scattered UNINCORPORATED fragments and a 3-part Pacific that straddles the St. Louis/Franklin county line. Among the 89 genuinely incorporated municipalities, the median size is 0.99 square miles and 45 (51%) are under 1 square mile -- down to a sliver of essentially 0 sq mi for a disconnected Pacific fragment, up to 67.2 sq mi for Wildwood. Emergency dispatch adds another seam: the county's 151 ESN (emergency service number) boundaries carry 13 distinct cleaned PSAP values and 53 distinct cleaned police-agency values, and the raw and _CLEAN name fields disagree on 1 row for POLICE and 1 row for PSAP -- a small but real normalization gap the question anticipated. 28 of 91 municipalities tracked in the ESN layer are themselves internally split between more than one distinct police or (far more often) fire agency across their own ESN sub-zones -- Bridgeton, for instance, spans 5 distinct cleaned fire-provider values despite being one municipality. Measuring the interface directly: a 1,600-meter band drawn outward from the union of the six city police districts intersects 28 county municipalities, 33 separate police department stations, 33 ESN dispatch areas and 15 fire districts -- and north-side SLMPD District 6 alone abuts more of that band than any other city district, consistent with the dense, small north St. Louis County municipalities just across the line. Simulating coordination cost with circles drawn from each city district's own centroid, an 8 km radius from District 5 sees 21 distinct county police agencies and 6 distinct PSAPs, versus just 2 agencies and 1 PSAP(s) from District 3 (more central/south, farther from the county line); the same test run from 10 points along the city-county line finds a worst case of 26 distinct police agencies and 7 distinct PSAPs inside 8 km. Finally, 23 of the 103 county police departments have Access_to_data = 'No' and a further 3 report access only starting in 2025 -- together 26 of 103 (25%), which is the hard limit on ever building a true regional crime comparison from public county sources alone.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/city-county-police-fragmentation/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Crime, Policing &amp; Emergency Response</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-topic">Crime, Policing &amp; Emergency Response</span>
+      <span class="pill pill-table">6 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">How does policing fragment across the region — six SLMPD districts inside the city against 103 county police departments, eight county precincts, 60 fire districts and 151 emergency service number boundaries — and how many municipal lines does a cross-border pursuit or mutual-aid call cross?</p>
+    <h1>A Median County Municipality Under One Square Mile Means a Mutual-Aid Call Can Cross a Dozen Jurisdictions in 8 Kilometers</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">St. Louis&#39;s own policing geography is comparatively simple: six SLMPD districts cover the city, ranging from 17.6 to 39.5 km2. St. Louis County&#39;s side of the line is built from a much finer mesh: 8 patrol precincts (16.6-174.1 km2, population figures reported per precinct in the source data), 103 separate municipal police department stations (station addresses, not service-area polygons), and 126 municipal-boundary polygons covering 89 non-enclave municipalities plus 37 scattered UNINCORPORATED fragments and a 3-part Pacific that straddles the St. Louis/Franklin county line.</p>
+        <p class="lead">Among the 89 genuinely incorporated municipalities, the median size is 0.99 square miles and 45 (51%) are under 1 square mile -- down to a sliver of essentially 0 sq mi for a disconnected Pacific fragment, up to 67.2 sq mi for Wildwood. Emergency dispatch adds another seam: the county&#39;s 151 ESN (emergency service number) boundaries carry 13 distinct cleaned PSAP values and 53 distinct cleaned police-agency values, and the raw and _CLEAN name fields disagree on 1 row for POLICE and 1 row for PSAP -- a small but real normalization gap the question anticipated.</p>
+        <p class="lead">28 of 91 municipalities tracked in the ESN layer are themselves internally split between more than one distinct police or (far more often) fire agency across their own ESN sub-zones -- Bridgeton, for instance, spans 5 distinct cleaned fire-provider values despite being one municipality. Measuring the interface directly: a 1,600-meter band drawn outward from the union of the six city police districts intersects 28 county municipalities, 33 separate police department stations, 33 ESN dispatch areas and 15 fire districts -- and north-side SLMPD District 6 alone abuts more of that band than any other city district, consistent with the dense, small north St. Louis County municipalities just across the line.</p>
+        <p class="lead">Simulating coordination cost with circles drawn from each city district&#39;s own centroid, an 8 km radius from District 5 sees 21 distinct county police agencies and 6 distinct PSAPs, versus just 2 agencies and 1 PSAP(s) from District 3 (more central/south, farther from the county line); the same test run from 10 points along the city-county line finds a worst case of 26 distinct police agencies and 7 distinct PSAPs inside 8 km.</p>
+        <p class="lead">Finally, 23 of the 103 county police departments have Access_to_data = &#39;No&#39; and a further 3 report access only starting in 2025 -- together 26 of 103 (25%), which is the hard limit on ever building a true regional crime comparison from public county sources alone.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/city-county-police-fragmentation/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for police-districts, police-departments, patrol-areas, municipal-boundaries, esn-boundaries, and fire-districts. How fragmented is regional policing and emergency dispatch, and how many boundaries does a mutual-aid call cross? In DuckDB with spatial and httpfs: count and measure each layer, computing areas in square kilometres with ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) — the city&#39;s police-districts (DISTNO, DISTNUM; 6 polygons), the county&#39;s patrol-areas (Precinct, Population; 8 polygons), police-departments (Muni, Police_Dep, Precinct, Address, Website, Access_to_data; 103 points), municipal-boundaries (MUNICIPALITY, MUNI, MUNICODE, SQ_MILES; 126 polygons), esn-boundaries (ESN, MUNICIPALITY, PSAP, POLICE, FIRE, EMS, PSAP_CLEAN, POLICE_CLEAN, FIRE_CLEAN, EMS_CLEAN; 151 polygons) and fire-districts (FIRE_DISTRICT, PROVIDER, FD_TYPE, DISTRICT_TYPE, SQ_MILES; 60 polygons). Report median and minimum municipal area, the count of municipalities under one square mile, the distinct PSAP and POLICE values in esn-boundaries, and how many distinct police agencies and fire providers serve a single municipality. Measure the interface: buffer the city boundary outward 1,600 m into the county and count the municipalities, police departments, ESN areas and fire districts intersecting that band, listing them with the city police district they abut. Then simulate coordination cost by drawing 3 km and 8 km circles from each city police district&#39;s centroid and from several points along the city-county line, and counting distinct police agencies and distinct PSAPs inside each. Also report how many county police-departments rows have Access_to_data indicating no public data, since that is the limit on any regional crime comparison. Caveats: the city and county catalogs are separate mirrors with their own vintages and neither publishes staffing or call volume, so this is a geography of jurisdiction, not of capacity; esn-boundaries agency names come in raw and *_CLEAN variants that disagree; and a department point is a station address, not a service area." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Regional Policing Fragmentation: City Districts vs. County Agencies">
+    <div id="sa-q-map-root" data-question-id="city-county-police-fragmentation" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Regional Policing Fragmentation: City Districts vs. County Agencies</h2>
+          <p class="sa-q-map-sub">6 SLMPD districts, 103 county police department stations, and the 1,600m city-county interface band</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">SLMPD Districts vs. County Agencies</div>
+      <div class="kpi-val">6 vs. 103</div>
+      <div class="kpi-detail">6 city police districts; 103 separate county municipal police department stations</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Median Municipality Size</div>
+      <div class="kpi-val">0.99 sq mi</div>
+      <div class="kpi-detail">45 of 89 incorporated municipalities (51%) are under 1 sq mi</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Most Fragmented City District (8km)</div>
+      <div class="kpi-val">District 5: 21 agencies</div>
+      <div class="kpi-detail">6 distinct PSAPs inside the same 8 km circle</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Municipalities in the 1,600m Border Band</div>
+      <div class="kpi-val">28</div>
+      <div class="kpi-detail">33 police departments, 33 ESN zones, 15 fire districts also intersect it</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">County Departments With No/Limited Public Data</div>
+      <div class="kpi-val">26 of 103</div>
+      <div class="kpi-detail">23 flagged &#39;No&#39;; 3 more only &#39;2025 - present&#39;</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Distinct County Police Agencies and PSAPs Within 3km / 8km of Each City Police District Centroid</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">SLMPD District</th><th class="r">Police Agencies (3km)</th><th class="r">PSAPs (3km)</th><th class="r">Police Agencies (8km)</th><th class="r">PSAPs (8km)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">1</td><td class="r">3</td><td class="r">1</td><td class="r">10</td><td class="r">3</td>
+          </tr>
+          <tr>
+            <td class="l">2</td><td class="r">3</td><td class="r">1</td><td class="r">17</td><td class="r">6</td>
+          </tr>
+          <tr>
+            <td class="l">3</td><td class="r">1</td><td class="r">0</td><td class="r">2</td><td class="r">1</td>
+          </tr>
+          <tr>
+            <td class="l">4</td><td class="r">1</td><td class="r">0</td><td class="r">3</td><td class="r">2</td>
+          </tr>
+          <tr>
+            <td class="l">5</td><td class="r">4</td><td class="r">3</td><td class="r">21</td><td class="r">6</td>
+          </tr>
+          <tr>
+            <td class="l">6</td><td class="r">2</td><td class="r">1</td><td class="r">15</td><td class="r">5</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> The city and county catalogs are separate mirrors with their own vintages, and neither side publishes staffing levels or call volume, so this is a geography of jurisdiction, not of capacity -- it cannot say which agency is better resourced, only how many lines exist. esn-boundaries carries both raw (PSAP, POLICE, FIRE) and normalized _CLEAN agency-name fields that occasionally disagree (1 row each for POLICE and PSAP in this run), so distinct-agency counts use the _CLEAN fields; a handful of rows also show the literal misspelling &#39;FIRE PROTECTION DISTRCT&#39; alongside the correctly spelled &#39;FIRE PROTECTION DISTRICT&#39; for the same provider type.</p>
+    <p class="caveat">A police-departments point is a station address, not a service-area polygon, so &#39;103 departments&#39; measures how many front doors exist, not how territory is divided; the 3km/8km circle counts of &#39;distinct police agencies&#39; are therefore a count of stations within range, a reasonable but imperfect proxy for jurisdictions that could plausibly respond.</p>
+    <p class="caveat">The 1,600m border-band and 3/8km circle analyses use the union of the six SLMPD police-district polygons as a stand-in for the city boundary, since this question&#39;s dataset list has no separate city-boundary layer; this proxy is accurate to the extent the six districts fully tile the city, which they are designed to. Of the 126 municipal-boundary polygon rows, 37 are disconnected UNINCORPORATED-area fragments and Pacific appears as 3 separate polygons (it straddles the St. Louis/Franklin county line), so municipal size statistics exclude the UNINCORPORATED label entirely rather than treating it as one very fragmented &#39;municipality&#39;.</p>
+    <p class="caveat">Fire-district and patrol-area Population/SQ_MILES fields are taken as published without an independent geometry cross-check beyond the area figures computed here.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/safety-and-emergency/police-districts/collection.json">Police District Boundaries</a> <a class="ds-chip" href="/314maps/#/safety-and-emergency/police-departments/collection.json">County Police Departments</a> <a class="ds-chip" href="/314maps/#/safety-and-emergency/patrol-areas/collection.json">County Patrol Areas</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/municipal-boundaries/collection.json">County Municipal Boundaries</a> <a class="ds-chip" href="/314maps/#/safety-and-emergency/esn-boundaries/collection.json">County ESN Boundaries</a> <a class="ds-chip" href="/314maps/#/safety-and-emergency/fire-districts/collection.json">County Fire Districts</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- City-county police/emergency-dispatch fragmentation: six SLMPD districts inside the city
+-- against the county&#39;s 103 police departments, 8 patrol precincts, 151 ESN dispatch
+-- boundaries and 60 fire districts, and how many jurisdiction lines a mutual-aid call
+-- crossing the city-county line has to cross.
+-- Re-runnable standalone: duckdb -c &quot;$(cat city-county-police-fragmentation.sql)&quot;
+-- Login-node scale (6 + 8 + 103 + 126 + 151 + 60 features total).
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. Load and measure each layer in EPSG:26915 (sq km).
+CREATE TEMP TABLE pd AS
+SELECT DISTNO, DISTNUM, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g,
+       ST_Transform(ST_Centroid(geometry),&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS cent
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/police-districts/police-districts.parquet&#39;);
+SELECT DISTNO, ST_Area(g)/1e6 AS area_km2 FROM pd ORDER BY DISTNO;  -- 6 districts
+
+CREATE TEMP TABLE pa AS
+SELECT Precinct, Population, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/police/patrol-areas/patrol-areas.parquet&#39;);
+SELECT count(*) FROM pa;  -- 8 patrol precincts
+
+CREATE TEMP TABLE pdept AS
+SELECT Muni, Police_Dep, Precinct, Address, Website, Access_to_data,
+       ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/police/police-departments/police-departments.parquet&#39;);
+SELECT count(*) FROM pdept;  -- 103 department points (station addresses, not service areas)
+SELECT Access_to_data, count(*) FROM pdept GROUP BY 1 ORDER BY 2 DESC;  -- 77 Yes / 23 No / 3 &quot;2025 - present&quot;
+
+CREATE TEMP TABLE muni AS
+SELECT MUNICIPALITY, MUNI, MUNICODE, SQ_MILES, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/municipal-boundaries/municipal-boundaries.parquet&#39;);
+SELECT count(*) AS polygon_rows, count(DISTINCT MUNICIPALITY) AS distinct_names FROM muni;  -- 126 rows, 88 names
+-- UNINCORPORATED area is split into 37 scattered enclave polygons and Pacific into 3
+-- (it straddles the St. Louis/Franklin county line); excluding UNINCORPORATED fragments:
+SELECT median(SQ_MILES), min(SQ_MILES), max(SQ_MILES), count(*) FILTER (SQ_MILES &lt; 1), count(*)
+FROM muni WHERE MUNICIPALITY != &#39;UNINCORPORATED&#39;;
+
+CREATE TEMP TABLE esn AS
+SELECT ESN, MUNICIPALITY, PSAP, POLICE, FIRE, EMS, PSAP_CLEAN, POLICE_CLEAN, FIRE_CLEAN, EMS_CLEAN,
+       ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/emergency-communications/esn-boundaries/esn-boundaries.parquet&#39;);
+SELECT count(*) FROM esn;  -- 151 ESN polygons
+SELECT count(DISTINCT PSAP), count(DISTINCT PSAP_CLEAN), count(DISTINCT POLICE), count(DISTINCT POLICE_CLEAN),
+       count(DISTINCT FIRE), count(DISTINCT FIRE_CLEAN)
+FROM esn;
+-- Rows where the raw and _CLEAN agency names disagree:
+SELECT count(*) FILTER (POLICE IS DISTINCT FROM POLICE_CLEAN) AS police_mismatch,
+       count(*) FILTER (PSAP IS DISTINCT FROM PSAP_CLEAN) AS psap_mismatch,
+       count(*) FILTER (FIRE IS DISTINCT FROM FIRE_CLEAN) AS fire_mismatch
+FROM esn;
+-- Municipalities served by more than one distinct cleaned police or fire agency:
+SELECT MUNICIPALITY, count(DISTINCT POLICE_CLEAN) AS n_police, count(DISTINCT FIRE_CLEAN) AS n_fire, count(*) AS n_esn
+FROM esn GROUP BY 1 HAVING count(DISTINCT POLICE_CLEAN) &gt; 1 OR count(DISTINCT FIRE_CLEAN) &gt; 1
+ORDER BY n_police DESC, n_fire DESC;
+
+CREATE TEMP TABLE fire AS
+SELECT FIRE_DISTRICT, PROVIDER, FD_TYPE, DISTRICT_TYPE, SQ_MILES,
+       ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/emergency-communications/fire-districts/fire-districts.parquet&#39;);
+SELECT count(*), count(DISTINCT PROVIDER) FROM fire;  -- 60 fire districts, 3 distinct provider types
+
+-- 2. City boundary proxy = union of the 6 SLMPD districts (this question&#39;s own dataset list
+--    has no separate city-boundary layer). 1,600 m band into the county:
+CREATE TEMP TABLE city_union AS SELECT ST_Union_Agg(g) AS g FROM pd;
+CREATE TEMP TABLE band_1600 AS
+SELECT ST_Difference(ST_Buffer((SELECT g FROM city_union), 1600), (SELECT g FROM city_union)) AS g;
+
+SELECT muni.MUNICIPALITY,
+  (SELECT pd.DISTNO FROM pd ORDER BY ST_Distance(ST_Centroid(muni.g), pd.g) LIMIT 1) AS nearest_city_district
+FROM muni, band_1600 WHERE ST_Intersects(muni.g, band_1600.g) ORDER BY 1;  -- 28 municipalities in the band
+
+SELECT pdept.Muni, pdept.Police_Dep FROM pdept, band_1600 WHERE ST_Intersects(pdept.g, band_1600.g);  -- 33 departments
+SELECT esn.MUNICIPALITY, esn.POLICE_CLEAN, esn.FIRE_CLEAN FROM esn, band_1600 WHERE ST_Intersects(esn.g, band_1600.g);  -- 33 ESN areas
+SELECT fire.FIRE_DISTRICT, fire.PROVIDER FROM fire, band_1600 WHERE ST_Intersects(fire.g, band_1600.g);  -- 15 fire districts
+
+-- 3. Coordination-cost simulation: 3 km / 8 km circles from each city district&#39;s centroid,
+--    counting distinct police agencies (by station point) and distinct cleaned PSAPs inside.
+SELECT pd.DISTNO,
+       (SELECT count(DISTINCT pdept.Police_Dep) FROM pdept WHERE ST_DWithin(pdept.g, pd.cent, 3000)) AS n_pdept_3km,
+       (SELECT count(DISTINCT esn.PSAP_CLEAN) FROM esn WHERE ST_Intersects(esn.g, ST_Buffer(pd.cent, 3000))) AS n_psap_3km,
+       (SELECT count(DISTINCT pdept.Police_Dep) FROM pdept WHERE ST_DWithin(pdept.g, pd.cent, 8000)) AS n_pdept_8km,
+       (SELECT count(DISTINCT esn.PSAP_CLEAN) FROM esn WHERE ST_Intersects(esn.g, ST_Buffer(pd.cent, 8000))) AS n_psap_8km
+FROM pd ORDER BY pd.DISTNO;
+
+-- 4. Same simulation from 10 evenly spaced points along the city-county line (the exterior
+--    ring of the city_union polygon).
+CREATE TEMP TABLE mainland AS
+SELECT geom AS g FROM (SELECT UNNEST(ST_Dump((SELECT g FROM city_union))) AS d) t,
+  LATERAL (SELECT d.geom AS geom, ST_Area(d.geom) AS a) z ORDER BY a DESC LIMIT 1;
+CREATE TEMP TABLE boundary_pts AS
+WITH ring AS (SELECT ST_ExteriorRing(g) AS r FROM mainland)
+SELECT i, ST_LineInterpolatePoint(r, i/10.0) AS pt FROM ring, range(0,10) t(i);
+
+SELECT i,
+  (SELECT count(DISTINCT pdept.Police_Dep) FROM pdept WHERE ST_DWithin(pdept.g, pt, 8000)) AS n_pdept_8km,
+  (SELECT count(DISTINCT esn.PSAP_CLEAN) FROM esn WHERE ST_Intersects(esn.g, ST_Buffer(pt, 8000))) AS n_psap_8km
+FROM boundary_pts ORDER BY i;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- City-county police/emergency-dispatch fragmentation: six SLMPD districts inside the city
+-- against the county&#39;s 103 police departments, 8 patrol precincts, 151 ESN dispatch
+-- boundaries and 60 fire districts, and how many jurisdiction lines a mutual-aid call
+-- crossing the city-county line has to cross.
+-- Re-runnable standalone: duckdb -c &quot;$(cat city-county-police-fragmentation.sql)&quot;
+-- Login-node scale (6 + 8 + 103 + 126 + 151 + 60 features total).
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. Load and measure each layer in EPSG:26915 (sq km).
+CREATE TEMP TABLE pd AS
+SELECT DISTNO, DISTNUM, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g,
+       ST_Transform(ST_Centroid(geometry),&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS cent
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/police-districts/police-districts.parquet&#39;);
+SELECT DISTNO, ST_Area(g)/1e6 AS area_km2 FROM pd ORDER BY DISTNO;  -- 6 districts
+
+CREATE TEMP TABLE pa AS
+SELECT Precinct, Population, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/police/patrol-areas/patrol-areas.parquet&#39;);
+SELECT count(*) FROM pa;  -- 8 patrol precincts
+
+CREATE TEMP TABLE pdept AS
+SELECT Muni, Police_Dep, Precinct, Address, Website, Access_to_data,
+       ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/police/police-departments/police-departments.parquet&#39;);
+SELECT count(*) FROM pdept;  -- 103 department points (station addresses, not service areas)
+SELECT Access_to_data, count(*) FROM pdept GROUP BY 1 ORDER BY 2 DESC;  -- 77 Yes / 23 No / 3 &quot;2025 - present&quot;
+
+CREATE TEMP TABLE muni AS
+SELECT MUNICIPALITY, MUNI, MUNICODE, SQ_MILES, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/municipal-boundaries/municipal-boundaries.parquet&#39;);
+SELECT count(*) AS polygon_rows, count(DISTINCT MUNICIPALITY) AS distinct_names FROM muni;  -- 126 rows, 88 names
+-- UNINCORPORATED area is split into 37 scattered enclave polygons and Pacific into 3
+-- (it straddles the St. Louis/Franklin county line); excluding UNINCORPORATED fragments:
+SELECT median(SQ_MILES), min(SQ_MILES), max(SQ_MILES), count(*) FILTER (SQ_MILES &lt; 1), count(*)
+FROM muni WHERE MUNICIPALITY != &#39;UNINCORPORATED&#39;;
+
+CREATE TEMP TABLE esn AS
+SELECT ESN, MUNICIPALITY, PSAP, POLICE, FIRE, EMS, PSAP_CLEAN, POLICE_CLEAN, FIRE_CLEAN, EMS_CLEAN,
+       ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/emergency-communications/esn-boundaries/esn-boundaries.parquet&#39;);
+SELECT count(*) FROM esn;  -- 151 ESN polygons
+SELECT count(DISTINCT PSAP), count(DISTINCT PSAP_CLEAN), count(DISTINCT POLICE), count(DISTINCT POLICE_CLEAN),
+       count(DISTINCT FIRE), count(DISTINCT FIRE_CLEAN)
+FROM esn;
+-- Rows where the raw and _CLEAN agency names disagree:
+SELECT count(*) FILTER (POLICE IS DISTINCT FROM POLICE_CLEAN) AS police_mismatch,
+       count(*) FILTER (PSAP IS DISTINCT FROM PSAP_CLEAN) AS psap_mismatch,
+       count(*) FILTER (FIRE IS DISTINCT FROM FIRE_CLEAN) AS fire_mismatch
+FROM esn;
+-- Municipalities served by more than one distinct cleaned police or fire agency:
+SELECT MUNICIPALITY, count(DISTINCT POLICE_CLEAN) AS n_police, count(DISTINCT FIRE_CLEAN) AS n_fire, count(*) AS n_esn
+FROM esn GROUP BY 1 HAVING count(DISTINCT POLICE_CLEAN) &gt; 1 OR count(DISTINCT FIRE_CLEAN) &gt; 1
+ORDER BY n_police DESC, n_fire DESC;
+
+CREATE TEMP TABLE fire AS
+SELECT FIRE_DISTRICT, PROVIDER, FD_TYPE, DISTRICT_TYPE, SQ_MILES,
+       ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/emergency-communications/fire-districts/fire-districts.parquet&#39;);
+SELECT count(*), count(DISTINCT PROVIDER) FROM fire;  -- 60 fire districts, 3 distinct provider types
+
+-- 2. City boundary proxy = union of the 6 SLMPD districts (this question&#39;s own dataset list
+--    has no separate city-boundary layer). 1,600 m band into the county:
+CREATE TEMP TABLE city_union AS SELECT ST_Union_Agg(g) AS g FROM pd;
+CREATE TEMP TABLE band_1600 AS
+SELECT ST_Difference(ST_Buffer((SELECT g FROM city_union), 1600), (SELECT g FROM city_union)) AS g;
+
+SELECT muni.MUNICIPALITY,
+  (SELECT pd.DISTNO FROM pd ORDER BY ST_Distance(ST_Centroid(muni.g), pd.g) LIMIT 1) AS nearest_city_district
+FROM muni, band_1600 WHERE ST_Intersects(muni.g, band_1600.g) ORDER BY 1;  -- 28 municipalities in the band
+
+SELECT pdept.Muni, pdept.Police_Dep FROM pdept, band_1600 WHERE ST_Intersects(pdept.g, band_1600.g);  -- 33 departments
+SELECT esn.MUNICIPALITY, esn.POLICE_CLEAN, esn.FIRE_CLEAN FROM esn, band_1600 WHERE ST_Intersects(esn.g, band_1600.g);  -- 33 ESN areas
+SELECT fire.FIRE_DISTRICT, fire.PROVIDER FROM fire, band_1600 WHERE ST_Intersects(fire.g, band_1600.g);  -- 15 fire districts
+
+-- 3. Coordination-cost simulation: 3 km / 8 km circles from each city district&#39;s centroid,
+--    counting distinct police agencies (by station point) and distinct cleaned PSAPs inside.
+SELECT pd.DISTNO,
+       (SELECT count(DISTINCT pdept.Police_Dep) FROM pdept WHERE ST_DWithin(pdept.g, pd.cent, 3000)) AS n_pdept_3km,
+       (SELECT count(DISTINCT esn.PSAP_CLEAN) FROM esn WHERE ST_Intersects(esn.g, ST_Buffer(pd.cent, 3000))) AS n_psap_3km,
+       (SELECT count(DISTINCT pdept.Police_Dep) FROM pdept WHERE ST_DWithin(pdept.g, pd.cent, 8000)) AS n_pdept_8km,
+       (SELECT count(DISTINCT esn.PSAP_CLEAN) FROM esn WHERE ST_Intersects(esn.g, ST_Buffer(pd.cent, 8000))) AS n_psap_8km
+FROM pd ORDER BY pd.DISTNO;
+
+-- 4. Same simulation from 10 evenly spaced points along the city-county line (the exterior
+--    ring of the city_union polygon).
+CREATE TEMP TABLE mainland AS
+SELECT geom AS g FROM (SELECT UNNEST(ST_Dump((SELECT g FROM city_union))) AS d) t,
+  LATERAL (SELECT d.geom AS geom, ST_Area(d.geom) AS a) z ORDER BY a DESC LIMIT 1;
+CREATE TEMP TABLE boundary_pts AS
+WITH ring AS (SELECT ST_ExteriorRing(g) AS r FROM mainland)
+SELECT i, ST_LineInterpolatePoint(r, i/10.0) AS pt FROM ring, range(0,10) t(i);
+
+SELECT i,
+  (SELECT count(DISTINCT pdept.Police_Dep) FROM pdept WHERE ST_DWithin(pdept.g, pt, 8000)) AS n_pdept_8km,
+  (SELECT count(DISTINCT esn.PSAP_CLEAN) FROM esn WHERE ST_Intersects(esn.g, ST_Buffer(pt, 8000))) AS n_psap_8km
+FROM boundary_pts ORDER BY i;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Crime, Policing &amp; Emergency Response Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/crime-per-ambient-population-police-districts/">
+        <span class="item-title">Per-capita crime lies in a job center</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Recomputed against ambient population — residents plus LODES jobs — how do the six SLMPD police districts and 88 neighborhoods re-rank on violent and property crime, and which places look dangerous only because almost nobody sleeps there?</span>
+      </a></li>
+      <li><a href="/314maps/questions/firearm-crime-vacancy-and-street-lighting/">
+        <span class="item-title">Dark streets, empty buildings, and gunfire</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Where do firearm-involved offenses, vacant and condemned structures, and unresolved street-light 311 requests overlap most tightly — and which blocks combine all three?</span>
+      </a></li>
+      <li><a href="/314maps/questions/outdoor-warning-siren-coverage-gaps/">
+        <span class="item-title">Fifty-eight sirens for 300,000 people</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">How much of the city&#39;s population, housing and school enrollment falls outside the nominal coverage radius of the 58 outdoor warning sirens, and which sirens have the oldest test dates or are flagged not working?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

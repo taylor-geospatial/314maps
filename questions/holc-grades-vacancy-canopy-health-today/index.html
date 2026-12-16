@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>St. Louis&#39;s 1930s Redlining Grades Still Predict Today&#39;s Vacancy, Value, Income and Tree Canopy — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Across the city&#39;s 127 HOLC polygons (31 A, 40 B, 39 C, 16 D, one ungraded), the pattern a federal appraiser drew by hand in the 1930s still holds on nearly eve…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/holc-grades-vacancy-canopy-health-today/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/holc-grades-vacancy-canopy-health-today/">
+  <meta property="og:title" content="St. Louis&#39;s 1930s Redlining Grades Still Predict Today&#39;s Vacancy, Value, Income and Tree Canopy — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Across the city&#39;s 127 HOLC polygons (31 A, 40 B, 39 C, 16 D, one ungraded), the pattern a federal appraiser drew by hand in the 1930s still holds on nearly eve…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="St. Louis&#39;s 1930s Redlining Grades Still Predict Today&#39;s Vacancy, Value, Income and Tree Canopy — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Across the city&#39;s 127 HOLC polygons (31 A, 40 B, 39 C, 16 D, one ungraded), the pattern a federal appraiser drew by hand in the 1930s still holds on nearly eve…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "St. Louis's 1930s Redlining Grades Still Predict Today's Vacancy, Value, Income and Tree Canopy",
+  "description": "Across the city's 127 HOLC polygons (31 A, 40 B, 39 C, 16 D, one ungraded), the pattern a federal appraiser drew by hand in the 1930s still holds on nearly every modern measure. Parcel assessed value falls from a $45,150 median in A-graded areas to $20,880 in B, $8,560 in C, and $10,010 in D (D edges just above C); vacant-lot share rises from 1.8% (A) to 11.9% (B), 21.5% (C), and 29.9% (D); and the SLDC vacancy-composite registry carries 1.7 flagged parcels per 100 in A versus 23.6 per 100 in D. ACS block-group median household income tracks the same line: $81,467 in A-graded areas against $54,155 in D, with ACS housing-unit vacancy climbing from 7.7% (A) to a peak of 21.7% in C (18.1% in D). Tree-canopy maturity -- mean trunk diameter, the better proxy than raw planting-site counts since D areas actually carry more sites per parcel than B or C -- falls cleanly from 11.7 inches in A to 8.8 in D. CDC PLACES health outcomes split more A/B-vs-C/D than a clean four-step gradient: population-weighted diabetes prevalence runs 10.3% (A), 13.2% (B), 15.4% (C), 14.4% (D), with C slightly worse than D on most measures. Of the 10 D-graded polygons with at least 5 matched parcels, only one (area D8, 51 parcels) breaks the pattern outright -- a $75,400 median assessed value, in the top quartile of all 56 well-sampled HOLC polygons citywide, despite still carrying an above-average 15.7% vacant-lot share.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/holc-grades-vacancy-canopy-health-today/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Redlining, Health, Income &amp; Equity</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">Redlining, Health, Income &amp; Equity</span>
+      <span class="pill pill-table">5 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Against the 1930s HOLC grades — 31 A, 40 B, 39 C and 16 D polygons — how do today&#39;s vacancy density, street-tree canopy, assessed values and CDC PLACES health outcomes line up, and which D-graded areas have broken the pattern?</p>
+    <h1>St. Louis&#39;s 1930s Redlining Grades Still Predict Today&#39;s Vacancy, Value, Income and Tree Canopy</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Across the city&#39;s 127 HOLC polygons (31 A, 40 B, 39 C, 16 D, one ungraded), the pattern a federal appraiser drew by hand in the 1930s still holds on nearly every modern measure. Parcel assessed value falls from a $45,150 median in A-graded areas to $20,880 in B, $8,560 in C, and $10,010 in D (D edges just above C); vacant-lot share rises from 1.8% (A) to 11.9% (B), 21.5% (C), and 29.9% (D); and the SLDC vacancy-composite registry carries 1.7 flagged parcels per 100 in A versus 23.6 per 100 in D.</p>
+        <p class="lead">ACS block-group median household income tracks the same line: $81,467 in A-graded areas against $54,155 in D, with ACS housing-unit vacancy climbing from 7.7% (A) to a peak of 21.7% in C (18.1% in D). Tree-canopy maturity -- mean trunk diameter, the better proxy than raw planting-site counts since D areas actually carry more sites per parcel than B or C -- falls cleanly from 11.7 inches in A to 8.8 in D.</p>
+        <p class="lead">CDC PLACES health outcomes split more A/B-vs-C/D than a clean four-step gradient: population-weighted diabetes prevalence runs 10.3% (A), 13.2% (B), 15.4% (C), 14.4% (D), with C slightly worse than D on most measures. Of the 10 D-graded polygons with at least 5 matched parcels, only one (area D8, 51 parcels) breaks the pattern outright -- a $75,400 median assessed value, in the top quartile of all 56 well-sampled HOLC polygons citywide, despite still carrying an above-average 15.7% vacant-lot share.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/holc-grades-vacancy-canopy-health-today/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for holc-redlining, vacancy-composite, city-trees, parcels, and cdc-places. Against the 1930s HOLC grades, how do today&#39;s vacancy density, street-tree canopy, assessed values and CDC PLACES health outcomes line up, and which D-graded areas broke the pattern? In DuckDB with spatial and httpfs: for each holc-redlining polygon (grade, label, area_id; 31 A, 40 B, 39 C, 16 D, one NULL grade) compute area in square kilometres via ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) — degrees are not metres — then count, per grade: parcels with ST_Within(ST_Centroid(parcels.geometry), holc.geometry) reporting median and total AsdTotal, median AsdLand per square foot of LANDAREA, share with VacantLot = -1, share with FirstYearBuilt &lt; 1940 (79,174 citywide of 134,298); vacancy-composite rows per 100 parcels split by PROPERTY_T and TOLEMI_DEF; and city-trees with COMMON &lt;&gt; &#39;Vacant&#39; per kilometre of street frontage plus the share of planting sites that are empty (COMMON = &#39;Vacant&#39;, 30,935 citywide of 135,241 records), mean DBH, and CONDITION distribution — tree size is the canopy signal, raw counts are not. Attach health by assigning each cdc-places tract (geoid, 104 tracts) to its dominant HOLC grade by area overlap and averaging diabetes, bphigh, obesity, casthma, mhlth, phlth, ghlth and lacktrpt population-weighted by total_population. Then invert the question: list the D-graded polygons whose current median AsdTotal or vacancy rate sits in the top quartile of all grades, and check whether they are downtown-adjacent areas pulled up by recent development. The validated published comparison for calibration: A-graded block groups average $81,467 median household income today against $54,155 in D-graded ones, with ACS vacancy from 7.7% (A) to 21.7% (C). Caveats: HOLC data is Mapping Inequality (University of Richmond), CC BY-NC-SA 4.0 — the one non-commercial license in the catalog — and must be credited; the polygons were hand-drawn on 1930s street maps and sliver against modern geographies; CDC PLACES values are modeled small-area estimates with _lo/_hi 95% limits, good for ranking tracts and wrong to quote as local measurements." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="1930s HOLC Grades: Vacancy and Assessed Value Today">
+    <div id="sa-q-map-root" data-question-id="holc-grades-vacancy-canopy-health-today" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">1930s HOLC Grades: Vacancy and Assessed Value Today</h2>
+          <p class="sa-q-map-sub">Click a polygon for grade, parcel count, median assessed value and vacant-lot share</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Median Assessed Value, A vs. D</div>
+      <div class="kpi-val">$45,150 vs. $10,010</div>
+      <div class="kpi-detail">134,298 parcels matched to grade by centroid; total value $504.6M (A) vs. $802.0M (D, 2.7x more parcels)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Vacant-Lot Share, A vs. D</div>
+      <div class="kpi-val">1.8% vs. 29.9%</div>
+      <div class="kpi-detail">Monotonic A (1.8%) &lt; B (11.9%) &lt; C (21.5%) &lt; D (29.9%)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">2020s Household Income, A vs. D</div>
+      <div class="kpi-val">$81,467 vs. $54,155</div>
+      <div class="kpi-detail">ACS block-group avg.; housing vacancy peaks in C (21.7%), not D (18.1%)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Tree Canopy Maturity (Mean Trunk Diameter)</div>
+      <div class="kpi-val">11.7 in. (A) to 8.8 in. (D)</div>
+      <div class="kpi-detail">Raw planting-site counts don&#39;t follow the gradient; trunk size does</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">1930s HOLC Grade vs. Today&#39;s Vacancy, Assessed Value, Tree Canopy and Income</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">HOLC Grade</th><th class="r">Polygons</th><th class="r">Area (km2)</th><th class="r">Parcels</th><th class="r">Median Assessed Value</th><th class="r">Vacant-Lot Share</th><th class="r">Pre-1940 Share</th><th class="r">Vacancy-Composite Rows /100 Parcels</th><th class="r">Tree Sites /100 Parcels</th><th class="r">Mean Trunk Dia. (in)</th><th class="r">Avg. Block-Group Income</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">A</td><td class="r">A</td><td class="r">30.1</td><td class="r">9,231</td><td class="r">$45,150</td><td class="r">1.8%</td><td class="r">69.6%</td><td class="r">1.7</td><td class="r">124.3</td><td class="r">11.7</td><td class="r">$81,467</td>
+          </tr>
+          <tr>
+            <td class="l">B</td><td class="r">B</td><td class="r">77</td><td class="r">55,425</td><td class="r">$20,880</td><td class="r">11.9%</td><td class="r">76.7%</td><td class="r">12.7</td><td class="r">96.5</td><td class="r">10.9</td><td class="r">$65,059</td>
+          </tr>
+          <tr>
+            <td class="l">C</td><td class="r">C</td><td class="r">64.6</td><td class="r">33,479</td><td class="r">$8,560</td><td class="r">21.5%</td><td class="r">80.1%</td><td class="r">21.4</td><td class="r">76.2</td><td class="r">9.6</td><td class="r">$60,414</td>
+          </tr>
+          <tr>
+            <td class="l">D</td><td class="r">D</td><td class="r">32.2</td><td class="r">24,810</td><td class="r">$10,010</td><td class="r">29.9%</td><td class="r">74.0%</td><td class="r">23.6</td><td class="r">110.6</td><td class="r">8.8</td><td class="r">$54,155</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> HOLC redlining data is Mapping Inequality (University of Richmond Digital Scholarship Lab), CC BY-NC-SA 4.0 -- the one non-commercial license in this catalog -- and must be credited on any public reuse. The 127 polygons were hand-drawn on 1930s street maps and sliver against modern parcel and block-group boundaries, so centroid-in-polygon assignment misclassifies parcels sitting exactly on a historical boundary; 11,353 of 134,298 parcels (8.5%) fell outside any graded polygon and were excluded from the grade rollup.</p>
+    <p class="caveat">The D-exception analysis only considered the 56 of 127 polygons (across all four grades, including 10 of 16 D polygons) with at least 5 matched parcels; small polygons produce unstable medians and were dropped rather than reported misleadingly. Exception thresholds (top quartile of median assessed value &gt;= $37,000, or bottom quartile of vacant-lot share &lt;= 2.3%) are computed across all 56 well-sampled polygons regardless of grade, so they reflect the citywide distribution, not a D-only comparison.</p>
+    <p class="caveat">&#39;Trees per 100 parcels&#39; counts planting SITES, not live trees -- 30,935 of 135,241 citywide are empty sites, with the empty share varying 19-28% by grade and not tracking the HOLC gradient cleanly, which is why trunk diameter (a maturity proxy, available only for occupied sites) is used as the headline canopy metric instead of raw counts.</p>
+    <p class="caveat">CDC PLACES values are modeled small-area estimates with 95% confidence intervals (_lo/_hi fields, not shown here) appropriate for ranking areas, not for quoting as precise local measurements; each of the city&#39;s 104 census tracts was assigned to the single HOLC grade covering the largest share of its area, so tracts straddling two grades are binned to only one.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/people-and-equity/holc-redlining/collection.json">HOLC Redlining Grades (1930s)</a> <a class="ds-chip" href="/314maps/#/vacancy-and-blight/vacancy-composite/collection.json">Parcel Vacancy Composite</a> <a class="ds-chip" href="/314maps/#/environment-and-risk/city-trees/collection.json">City Trees (Planting Sites)</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a> <a class="ds-chip" href="/314maps/#/people-and-equity/cdc-places/collection.json">CDC PLACES Health Measures</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- 1930s HOLC grade vs. today&#39;s vacancy, assessed value, tree canopy and CDC PLACES health.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+CREATE TEMP TABLE holc_t AS
+SELECT area_id, grade, label,
+       geometry AS g4326,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/holc-redlining/holc-redlining.parquet&#39;);
+-- 31 A, 40 B, 39 C, 16 D, 1 ungraded polygon (127 total)
+
+-- Area per grade (sq km, EPSG:26915)
+SELECT grade, count(*) AS n, ROUND(SUM(ST_Area(g26915))/1e6, 3) AS area_km2
+FROM holc_t GROUP BY 1 ORDER BY 1;
+
+-- Parcels assigned to their HOLC polygon by centroid-in-polygon
+CREATE TEMP TABLE parcel_holc AS
+SELECT p.HANDLE, p.AsdTotal, p.AsdLand, p.LANDAREA, p.VacantLot, p.FirstYearBuilt, h.area_id, h.grade
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+LEFT JOIN holc_t h
+  ON ST_Within(ST_Transform(ST_Centroid(p.geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), h.g26915);
+
+SELECT grade,
+  count(*) AS n_parcels,
+  median(AsdTotal) AS median_asdtotal,
+  SUM(AsdTotal) AS total_asdtotal,
+  median(AsdLand * 1.0 / LANDAREA) FILTER (LANDAREA &gt; 0) AS median_asdland_persqft,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) AS pct_vacant_lot,
+  100.0 * count(*) FILTER (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) / count(*) FILTER (FirstYearBuilt &gt; 0) AS pct_pre1940
+FROM parcel_holc
+WHERE grade IS NOT NULL
+GROUP BY grade ORDER BY grade;
+
+-- Per-polygon stats (&gt;=5 matched parcels) to find D-graded exceptions to the pattern
+SELECT area_id, grade,
+  count(*) AS n_parcels,
+  median(AsdTotal) AS median_asdtotal,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) AS pct_vacant_lot
+FROM parcel_holc
+WHERE grade IS NOT NULL
+GROUP BY area_id, grade
+HAVING count(*) &gt;= 5
+ORDER BY area_id;
+-- D exceptions = D polygons in the top quartile of median_asdtotal, or bottom quartile of
+-- pct_vacant_lot, computed across all 56 polygons (of 127) with &gt;=5 matched parcels.
+
+-- Vacancy-composite rows per grade (centroid-in-polygon)
+CREATE TEMP TABLE vac_holc AS
+SELECT v.OBJECTID, v.PROPERTY_T, v.TOLEMI_DEF, h.grade
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;) v
+LEFT JOIN holc_t h
+  ON ST_Within(ST_Transform(ST_Centroid(v.geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), h.g26915);
+
+SELECT grade, count(*) AS n_vacancy_rows,
+  count(*) FILTER (TOLEMI_DEF ILIKE &#39;%LRA%&#39;) AS n_lra_owned
+FROM vac_holc WHERE grade IS NOT NULL GROUP BY grade ORDER BY grade;
+
+-- City trees (planting sites) per grade; mean trunk diameter (DBH) as canopy-maturity proxy
+CREATE TEMP TABLE trees_holc AS
+SELECT t.OBJECTID, t.COMMON, t.DBH, t.CONDITION, h.grade
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/city-trees/city-trees.parquet&#39;) t
+LEFT JOIN holc_t h
+  ON ST_Within(ST_Transform(t.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), h.g26915);
+
+SELECT grade,
+  count(*) AS n_sites,
+  count(*) FILTER (COMMON = &#39;Vacant&#39;) AS n_empty,
+  100.0 * count(*) FILTER (COMMON = &#39;Vacant&#39;) / count(*) AS pct_empty,
+  avg(DBH) FILTER (COMMON &lt;&gt; &#39;Vacant&#39; AND DBH &gt; 0) AS mean_dbh
+FROM trees_holc WHERE grade IS NOT NULL GROUP BY grade ORDER BY grade;
+
+-- CDC PLACES: each tract assigned to the HOLC grade covering the largest share of its area,
+-- then population-weighted average of chronic-disease measures by assigned grade
+CREATE TEMP TABLE cdc_t AS
+SELECT geoid, total_population, diabetes, bphigh, obesity, casthma, mhlth, phlth, ghlth, lacktrpt,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/cdc-places/cdc-places.parquet&#39;);
+
+CREATE TEMP TABLE cdc_overlap AS
+SELECT c.geoid, h.grade, ST_Area(ST_Intersection(c.g26915, h.g26915)) AS overlap_area
+FROM cdc_t c JOIN holc_t h ON ST_Intersects(c.g26915, h.g26915)
+WHERE h.grade IS NOT NULL;
+
+CREATE TEMP TABLE cdc_dominant AS
+SELECT geoid, grade FROM (
+  SELECT geoid, grade, overlap_area,
+         row_number() OVER (PARTITION BY geoid ORDER BY overlap_area DESC) AS rk
+  FROM cdc_overlap
+) WHERE rk = 1;
+
+SELECT d.grade,
+  count(*) AS n_tracts,
+  SUM(c.total_population) AS total_pop,
+  SUM(c.diabetes * c.total_population) / SUM(c.total_population) AS w_diabetes,
+  SUM(c.bphigh * c.total_population) / SUM(c.total_population) AS w_bphigh,
+  SUM(c.obesity * c.total_population) / SUM(c.total_population) AS w_obesity,
+  SUM(c.casthma * c.total_population) / SUM(c.total_population) AS w_casthma
+FROM cdc_dominant d JOIN cdc_t c USING (geoid)
+GROUP BY d.grade ORDER BY d.grade;
+
+-- ACS block-group income/vacancy by grade (calibration check against parcel-level figures)
+SELECT h.grade, count(*) AS n_bg,
+  ROUND(avg(b.median_hh_income), 0) AS avg_median_hh_income,
+  ROUND(avg(b.pct_vacant_units), 1) AS avg_pct_vacant_units
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;) b
+LEFT JOIN holc_t h
+  ON ST_Within(ST_Transform(ST_Centroid(b.geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), h.g26915)
+WHERE h.grade IS NOT NULL
+GROUP BY h.grade ORDER BY h.grade;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- 1930s HOLC grade vs. today&#39;s vacancy, assessed value, tree canopy and CDC PLACES health.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+CREATE TEMP TABLE holc_t AS
+SELECT area_id, grade, label,
+       geometry AS g4326,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/holc-redlining/holc-redlining.parquet&#39;);
+-- 31 A, 40 B, 39 C, 16 D, 1 ungraded polygon (127 total)
+
+-- Area per grade (sq km, EPSG:26915)
+SELECT grade, count(*) AS n, ROUND(SUM(ST_Area(g26915))/1e6, 3) AS area_km2
+FROM holc_t GROUP BY 1 ORDER BY 1;
+
+-- Parcels assigned to their HOLC polygon by centroid-in-polygon
+CREATE TEMP TABLE parcel_holc AS
+SELECT p.HANDLE, p.AsdTotal, p.AsdLand, p.LANDAREA, p.VacantLot, p.FirstYearBuilt, h.area_id, h.grade
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+LEFT JOIN holc_t h
+  ON ST_Within(ST_Transform(ST_Centroid(p.geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), h.g26915);
+
+SELECT grade,
+  count(*) AS n_parcels,
+  median(AsdTotal) AS median_asdtotal,
+  SUM(AsdTotal) AS total_asdtotal,
+  median(AsdLand * 1.0 / LANDAREA) FILTER (LANDAREA &gt; 0) AS median_asdland_persqft,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) AS pct_vacant_lot,
+  100.0 * count(*) FILTER (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) / count(*) FILTER (FirstYearBuilt &gt; 0) AS pct_pre1940
+FROM parcel_holc
+WHERE grade IS NOT NULL
+GROUP BY grade ORDER BY grade;
+
+-- Per-polygon stats (&gt;=5 matched parcels) to find D-graded exceptions to the pattern
+SELECT area_id, grade,
+  count(*) AS n_parcels,
+  median(AsdTotal) AS median_asdtotal,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) AS pct_vacant_lot
+FROM parcel_holc
+WHERE grade IS NOT NULL
+GROUP BY area_id, grade
+HAVING count(*) &gt;= 5
+ORDER BY area_id;
+-- D exceptions = D polygons in the top quartile of median_asdtotal, or bottom quartile of
+-- pct_vacant_lot, computed across all 56 polygons (of 127) with &gt;=5 matched parcels.
+
+-- Vacancy-composite rows per grade (centroid-in-polygon)
+CREATE TEMP TABLE vac_holc AS
+SELECT v.OBJECTID, v.PROPERTY_T, v.TOLEMI_DEF, h.grade
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;) v
+LEFT JOIN holc_t h
+  ON ST_Within(ST_Transform(ST_Centroid(v.geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), h.g26915);
+
+SELECT grade, count(*) AS n_vacancy_rows,
+  count(*) FILTER (TOLEMI_DEF ILIKE &#39;%LRA%&#39;) AS n_lra_owned
+FROM vac_holc WHERE grade IS NOT NULL GROUP BY grade ORDER BY grade;
+
+-- City trees (planting sites) per grade; mean trunk diameter (DBH) as canopy-maturity proxy
+CREATE TEMP TABLE trees_holc AS
+SELECT t.OBJECTID, t.COMMON, t.DBH, t.CONDITION, h.grade
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/city-trees/city-trees.parquet&#39;) t
+LEFT JOIN holc_t h
+  ON ST_Within(ST_Transform(t.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), h.g26915);
+
+SELECT grade,
+  count(*) AS n_sites,
+  count(*) FILTER (COMMON = &#39;Vacant&#39;) AS n_empty,
+  100.0 * count(*) FILTER (COMMON = &#39;Vacant&#39;) / count(*) AS pct_empty,
+  avg(DBH) FILTER (COMMON &lt;&gt; &#39;Vacant&#39; AND DBH &gt; 0) AS mean_dbh
+FROM trees_holc WHERE grade IS NOT NULL GROUP BY grade ORDER BY grade;
+
+-- CDC PLACES: each tract assigned to the HOLC grade covering the largest share of its area,
+-- then population-weighted average of chronic-disease measures by assigned grade
+CREATE TEMP TABLE cdc_t AS
+SELECT geoid, total_population, diabetes, bphigh, obesity, casthma, mhlth, phlth, ghlth, lacktrpt,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/cdc-places/cdc-places.parquet&#39;);
+
+CREATE TEMP TABLE cdc_overlap AS
+SELECT c.geoid, h.grade, ST_Area(ST_Intersection(c.g26915, h.g26915)) AS overlap_area
+FROM cdc_t c JOIN holc_t h ON ST_Intersects(c.g26915, h.g26915)
+WHERE h.grade IS NOT NULL;
+
+CREATE TEMP TABLE cdc_dominant AS
+SELECT geoid, grade FROM (
+  SELECT geoid, grade, overlap_area,
+         row_number() OVER (PARTITION BY geoid ORDER BY overlap_area DESC) AS rk
+  FROM cdc_overlap
+) WHERE rk = 1;
+
+SELECT d.grade,
+  count(*) AS n_tracts,
+  SUM(c.total_population) AS total_pop,
+  SUM(c.diabetes * c.total_population) / SUM(c.total_population) AS w_diabetes,
+  SUM(c.bphigh * c.total_population) / SUM(c.total_population) AS w_bphigh,
+  SUM(c.obesity * c.total_population) / SUM(c.total_population) AS w_obesity,
+  SUM(c.casthma * c.total_population) / SUM(c.total_population) AS w_casthma
+FROM cdc_dominant d JOIN cdc_t c USING (geoid)
+GROUP BY d.grade ORDER BY d.grade;
+
+-- ACS block-group income/vacancy by grade (calibration check against parcel-level figures)
+SELECT h.grade, count(*) AS n_bg,
+  ROUND(avg(b.median_hh_income), 0) AS avg_median_hh_income,
+  ROUND(avg(b.pct_vacant_units), 1) AS avg_pct_vacant_units
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;) b
+LEFT JOIN holc_t h
+  ON ST_Within(ST_Transform(ST_Centroid(b.geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), h.g26915)
+WHERE h.grade IS NOT NULL
+GROUP BY h.grade ORDER BY h.grade;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Redlining, Health, Income &amp; Equity Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/holc-grades-tree-canopy-and-heat-exposure/">
+        <span class="item-title">The shade gap is a redlining gap</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How does street-tree stocking, trunk size and land cover differ across the 1930s HOLC grades today, and which block groups combine the least canopy with the highest senior and asthma burden?</span>
+      </a></li>
+      <li><a href="/314maps/questions/modeled-health-versus-survey-uninsured/">
+        <span class="item-title">Two federal datasets, one question, different answers</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Across the city&#39;s 104 tracts, how closely does CDC PLACES modeled lack of health-care access match the ACS survey&#39;s uninsured rate — and where does St. Louis sit against all 83,522 US tracts on diabetes, asthma, mental health and food insecurity?</span>
+      </a></li>
+      <li><a href="/314maps/questions/population-loss-and-value-change-since-2015/">
+        <span class="item-title">A city that keeps getting smaller, tract by tract</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Which St. Louis tracts lost and gained population, income and home value between 2015 and 2024, how does that compare with St. Louis County, and what does the 1997-2020 parcel record show about the housing stock behind it?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

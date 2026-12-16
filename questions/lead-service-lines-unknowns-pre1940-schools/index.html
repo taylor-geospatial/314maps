@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lead Service Lines Track Building Age More Than Redlining Grade -- and Run Highest in Wealthy A Areas — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Verification against the city&#39;s EPA Lead and Copper Rule inventory confirms the published headline counts exactly: 54,282 of 112,950 service addresses (48.1%)…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/lead-service-lines-unknowns-pre1940-schools/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/lead-service-lines-unknowns-pre1940-schools/">
+  <meta property="og:title" content="Lead Service Lines Track Building Age More Than Redlining Grade -- and Run Highest in Wealthy A Areas — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Verification against the city&#39;s EPA Lead and Copper Rule inventory confirms the published headline counts exactly: 54,282 of 112,950 service addresses (48.1%)…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Lead Service Lines Track Building Age More Than Redlining Grade -- and Run Highest in Wealthy A Areas — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Verification against the city&#39;s EPA Lead and Copper Rule inventory confirms the published headline counts exactly: 54,282 of 112,950 service addresses (48.1%)…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Lead Service Lines Track Building Age More Than Redlining Grade -- and Run Highest in Wealthy A Areas",
+  "description": "Verification against the city's EPA Lead and Copper Rule inventory confirms the published headline counts exactly: 54,282 of 112,950 service addresses (48.1%) are unknown on at least one side (41,557 unknown on both sides), 10,413 (9.2%) are confirmed lead on at least one side, and 801 (0.7%) are galvanized requiring replacement. After deduplicating the spatial join to parcels (water-service points can fall inside more than one overlapping parcel record, such as condo units sharing a footprint, so the point-to-smallest-matching-parcel join is used), pre-1940 construction is overwhelmingly the stronger predictor of risk: parcels built before 1940 run 61.8% unknown and 12.4% confirmed lead, against just 7.0% unknown and 1.1% lead on parcels built in 1940 or later -- an 11x gap in lead rate alone. HOLC grade tells a more surprising story: unknown rates do rise from A (25.3%) through C (60.4%) before dipping slightly in D (51.2%), but confirmed LEAD rate runs in the opposite direction of what redlining would predict -- 18.6% in A-graded areas, the highest of any grade, falling to 11.5% (B), 7.0% (C) and just 5.3% in D. The likely explanation is building age and tenure rather than income: A-graded areas hold the city's oldest, most continuously-owner-occupied single-family housing stock with original service connections never replaced, while many D-graded blocks saw mid-century clearance, public housing, and newer (often non-lead) infrastructure. Among the city's 133 public, parochial and charter schools, Froebel Literacy Academy carries the most priority (unknown + lead + galvanized) service lines within 500 meters (1,314), followed by Nahed Chapman New American Academy and Roosevelt High School (1,096 each, co-located) and St. Cecilia Catholic School (1,108, including 128 confirmed lead -- the highest lead count near any school in the city).",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/lead-service-lines-unknowns-pre1940-schools/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Lead Pipes, Trees, Floodplain &amp; Climate Risk</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">Lead Pipes, Trees, Floodplain &amp; Climate Risk</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Of 112,950 water service addresses in the city&#39;s EPA-mandated inventory, 54,282 have unknown material on at least one side and 10,413 are confirmed lead — where do those cluster against pre-1940 parcels, 1930s HOLC grades, and schools within 500 metres?</p>
+    <h1>Lead Service Lines Track Building Age More Than Redlining Grade -- and Run Highest in Wealthy A Areas</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Verification against the city&#39;s EPA Lead and Copper Rule inventory confirms the published headline counts exactly: 54,282 of 112,950 service addresses (48.1%) are unknown on at least one side (41,557 unknown on both sides), 10,413 (9.2%) are confirmed lead on at least one side, and 801 (0.7%) are galvanized requiring replacement.</p>
+        <p class="lead">After deduplicating the spatial join to parcels (water-service points can fall inside more than one overlapping parcel record, such as condo units sharing a footprint, so the point-to-smallest-matching-parcel join is used), pre-1940 construction is overwhelmingly the stronger predictor of risk: parcels built before 1940 run 61.8% unknown and 12.4% confirmed lead, against just 7.0% unknown and 1.1% lead on parcels built in 1940 or later -- an 11x gap in lead rate alone.</p>
+        <p class="lead">HOLC grade tells a more surprising story: unknown rates do rise from A (25.3%) through C (60.4%) before dipping slightly in D (51.2%), but confirmed LEAD rate runs in the opposite direction of what redlining would predict -- 18.6% in A-graded areas, the highest of any grade, falling to 11.5% (B), 7.0% (C) and just 5.3% in D.</p>
+        <p class="lead">The likely explanation is building age and tenure rather than income: A-graded areas hold the city&#39;s oldest, most continuously-owner-occupied single-family housing stock with original service connections never replaced, while many D-graded blocks saw mid-century clearance, public housing, and newer (often non-lead) infrastructure.</p>
+        <p class="lead">Among the city&#39;s 133 public, parochial and charter schools, Froebel Literacy Academy carries the most priority (unknown + lead + galvanized) service lines within 500 meters (1,314), followed by Nahed Chapman New American Academy and Roosevelt High School (1,096 each, co-located) and St. Cecilia Catholic School (1,108, including 128 confirmed lead -- the highest lead count near any school in the city).</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/lead-service-lines-unknowns-pre1940-schools/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for lead-service-lines, parcels, holc-redlining, and schools. Of 112,950 water service addresses, 54,282 have unknown material on at least one side and 10,413 are confirmed lead — where do those cluster against pre-1940 parcels, HOLC grades, and schools within 500 metres? In DuckDB with spatial and httpfs: lead-service-lines material and status fields are numeric domain codes, not text — utilstatus and custstatus use 0 Unknown, 1 Lead, 2 Non-Lead, 3 Galvanized Requiring Replacement, and utilmaterial/custmaterial use 0 Unknown, 84 Copper, 89 Galvanized, 109 Lead. Verify the headline counts with count(*) FILTER (utilstatus = 0 OR custstatus = 0) = 54,282, count(*) FILTER (utilstatus = 1 OR custstatus = 1) = 10,413 and count(*) FILTER (utilstatus = 3 OR custstatus = 3) = 801, and report the full utilstatus x custstatus cross-tab (41,422 addresses are unknown on both sides). Spatially join each service point to its parcel with ST_Within(lsl.geometry, parcels.geometry) and summarize by parcels.FirstYearBuilt decade, AsrLandUse1, NbrOfUnits and NBRHD, computing the unknown and lead rate for pre-1940 parcels against 1940-and-later. Assign each service point its 1930s grade with ST_Within(lsl.geometry, holc.geometry) and report unknown and lead rates by grade (31 A, 40 B, 39 C, 16 D polygons). For the school screen, transform both layers once — ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) — and use ST_DWithin(school_pt, lsl_pt, 500) to count unknown-material and lead service lines within 500 m of each of the 133 schools (USER_School_Name, USER_School_System), ranking schools by unknown count and by lead count. Output a replacement-priority table at neighborhood level: unknown lines, lead lines, galvanized-requiring-replacement lines, pre-1940 share, HOLC grade mix, and schools within 500 m. Caveats: this is a living inventory maintained by the Water Division and the unknown count falls as field verification proceeds, so date the figure; the address field joins to parcel situs addresses only fuzzily, so prefer the spatial join; the upstream service publishes in NAD83(2011) Illinois East and was reprojected to WGS84 for this mirror; and an unknown is not a lead line — it is an untested one." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Lead Service Line Risk by HOLC Grade and School Proximity">
+    <div id="sa-q-map-root" data-question-id="lead-service-lines-unknowns-pre1940-schools" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Lead Service Line Risk by HOLC Grade and School Proximity</h2>
+          <p class="sa-q-map-sub">HOLC polygons shaded by confirmed-lead rate; circles are schools sized by unknown/lead lines within 500 m</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Unknown / Confirmed Lead (Citywide)</div>
+      <div class="kpi-val">54,282 / 10,413</div>
+      <div class="kpi-detail">48.1% unknown on &gt;=1 side; 9.2% confirmed lead; 801 galvanized requiring replacement</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Pre-1940 vs. Post-1940 Lead Rate</div>
+      <div class="kpi-val">12.4% vs. 1.1%</div>
+      <div class="kpi-detail">79,727 service lines matched to pre-1940 parcels; 61.8% of those are unknown-material</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Lead Rate by HOLC Grade (A vs. D)</div>
+      <div class="kpi-val">18.6% vs. 5.3%</div>
+      <div class="kpi-detail">Reverses the usual redlining gradient -- likely driven by building age, not income</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Top School by Priority Lines Within 500m</div>
+      <div class="kpi-val">Froebel Literacy Academy</div>
+      <div class="kpi-detail">1,314 unknown/lead/galvanized lines within 500 m; St. Cecilia leads in confirmed lead (128)</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Top 12 Schools by Unknown + Lead Water Service Lines Within 500 Meters</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">School</th><th class="l">System</th><th class="r">Total Lines &lt;500m</th><th class="r">Unknown Lines</th><th class="r">Confirmed Lead Lines</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Froebel Literacy Academy</td><td class="l">Public</td><td class="r">1,314</td><td class="r">940</td><td class="r">101</td>
+          </tr>
+          <tr>
+            <td class="l">Nahed Chapman New American Academy @ Roosevelt</td><td class="l">Public - ESOL</td><td class="r">1,096</td><td class="r">831</td><td class="r">74</td>
+          </tr>
+          <tr>
+            <td class="l">Roosevelt High School</td><td class="l">Public</td><td class="r">1,096</td><td class="r">831</td><td class="r">74</td>
+          </tr>
+          <tr>
+            <td class="l">St. Cecilia Catholic School</td><td class="l">Parochial</td><td class="r">1,108</td><td class="r">787</td><td class="r">128</td>
+          </tr>
+          <tr>
+            <td class="l">Mann Elementary School</td><td class="l">Public</td><td class="r">1,022</td><td class="r">787</td><td class="r">72</td>
+          </tr>
+          <tr>
+            <td class="l">Long International Middle School</td><td class="l">Public</td><td class="r">1,209</td><td class="r">786</td><td class="r">144</td>
+          </tr>
+          <tr>
+            <td class="l">Fanning Middle School</td><td class="l">Public</td><td class="r">1,042</td><td class="r">778</td><td class="r">74</td>
+          </tr>
+          <tr>
+            <td class="l">Farragut Elementary School</td><td class="l">Public</td><td class="r">902</td><td class="r">755</td><td class="r">51</td>
+          </tr>
+          <tr>
+            <td class="l">Yeatman / Liddell College Preparatory Middle School</td><td class="l">Public</td><td class="r">954</td><td class="r">751</td><td class="r">63</td>
+          </tr>
+          <tr>
+            <td class="l">Marian Middle School</td><td class="l">Parochial</td><td class="r">1,218</td><td class="r">738</td><td class="r">118</td>
+          </tr>
+          <tr>
+            <td class="l">St. Frances Cabrini</td><td class="l">Parochial</td><td class="r">1,057</td><td class="r">725</td><td class="r">41</td>
+          </tr>
+          <tr>
+            <td class="l">Woodward Elementary School</td><td class="l">Public</td><td class="r">1,046</td><td class="r">724</td><td class="r">118</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> This is a living inventory maintained by the Water Division; unknown counts fall as field verification proceeds, so these figures should be dated to this run (2026-12-12). An &#39;unknown&#39; material designation means untested, not confirmed lead -- treating the two as equivalent overstates confirmed risk. Water-service points were joined to parcels by point-in-polygon containment; because some points fall inside more than one overlapping parcel record (condo units sharing a building footprint), each point was deduplicated to its single smallest-area matching parcel rather than counted multiple times, which is why &#39;matched&#39; parcel counts here are lower than a naive join would produce.</p>
+    <p class="caveat">Decade-of-construction rates are noisy below roughly 50-100 matched lines per year (many single years in the full-resolution breakdown swing from 0% to 100%), so the headline pre/post-1940 split is reported at that coarser, more stable threshold rather than by individual year or decade. The 1930s HOLC polygons were hand-drawn on period street maps and sliver against modern parcels; about 19% of lead-service-line points fell outside any graded polygon and are excluded from the grade rollup.</p>
+    <p class="caveat">The school-proximity count uses straight-line (not network) distance and counts both the utility-side and customer-side portions of each service line once per address, not per meter of pipe; it also does not indicate which side of the property line a given unknown or lead segment sits on. The 112,950-address figure, and the unknown/lead/galvanized splits, match this catalog&#39;s previously published counts exactly; this run&#39;s own computed decade and HOLC-grade breakdowns are new.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/services-and-infrastructure/lead-service-lines/collection.json">Lead Service Line Inventory</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a> <a class="ds-chip" href="/314maps/#/people-and-equity/holc-redlining/collection.json">HOLC Redlining Grades (1930s)</a> <a class="ds-chip" href="/314maps/#/community-and-culture/schools/collection.json">City Public Schools</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Lead service line unknowns/lead vs. pre-1940 parcels, HOLC grade, and schools within 500m.
+-- lead-service-lines material/status are NUMERIC domain codes: status 0=Unknown, 1=Lead,
+-- 2=Non-Lead, 3=Galvanized Requiring Replacement.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+CREATE TEMP TABLE lsl_t AS
+SELECT OBJECTID, utilstatus, custstatus, utilmaterial, custmaterial,
+  (utilstatus = 0 OR custstatus = 0) AS is_unknown,
+  (utilstatus = 1 OR custstatus = 1) AS is_lead,
+  (utilstatus = 3 OR custstatus = 3) AS is_galv,
+  geometry AS g4326,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/lead-service-lines/lead-service-lines.parquet&#39;);
+
+-- Headline counts
+SELECT
+  count(*) AS total,
+  count(*) FILTER (is_unknown) AS unknown_either,
+  count(*) FILTER (utilstatus = 0 AND custstatus = 0) AS unknown_both,
+  count(*) FILTER (is_lead) AS lead_either,
+  count(*) FILTER (is_galv) AS galv_either
+FROM lsl_t;
+
+-- Spatial join to parcels, deduped to the smallest-area matching parcel per point
+-- (lead-service-line points can fall inside more than one overlapping parcel record,
+-- e.g. condo units sharing a footprint, so a plain join double/triple counts).
+CREATE TEMP TABLE lsl_parcel AS
+SELECT OBJECTID, is_unknown, is_lead, is_galv, FirstYearBuilt, AsrLandUse1, NbrOfUnits, NBRHD
+FROM (
+  SELECT l.OBJECTID, l.is_unknown, l.is_lead, l.is_galv,
+         p.FirstYearBuilt, p.AsrLandUse1, p.NbrOfUnits, p.NBRHD,
+         row_number() OVER (
+           PARTITION BY l.OBJECTID
+           ORDER BY ST_Area(ST_Transform(p.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) ASC
+         ) AS rk
+  FROM lsl_t l
+  LEFT JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+    ON ST_Within(l.g26915, ST_Transform(p.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true))
+) sub
+WHERE rk = 1;
+
+-- Pre-1940 vs. post-1940 unknown/lead rates
+SELECT (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) AS pre1940,
+  count(*) AS n,
+  100.0 * count(*) FILTER (is_unknown) / count(*) AS pct_unknown,
+  100.0 * count(*) FILTER (is_lead) / count(*) AS pct_lead
+FROM lsl_parcel
+WHERE FirstYearBuilt &gt; 0
+GROUP BY 1;
+
+-- HOLC grade join and rates
+CREATE TEMP TABLE holc_t AS
+SELECT area_id, grade, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/holc-redlining/holc-redlining.parquet&#39;);
+
+CREATE TEMP TABLE lsl_holc AS
+SELECT l.OBJECTID, l.is_unknown, l.is_lead, h.grade
+FROM lsl_t l LEFT JOIN holc_t h ON ST_Within(l.g26915, h.g26915);
+
+SELECT grade, count(*) AS n,
+  100.0 * count(*) FILTER (is_unknown) / count(*) AS pct_unknown,
+  100.0 * count(*) FILTER (is_lead) / count(*) AS pct_lead
+FROM lsl_holc WHERE grade IS NOT NULL GROUP BY grade ORDER BY grade;
+
+-- Schools within 500 meters: unknown and lead service-line counts
+CREATE TEMP TABLE schools_t AS
+SELECT OBJECTID, USER_School_Name, USER_School_System,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/schools/schools.parquet&#39;);
+
+SELECT s.OBJECTID, s.USER_School_Name, s.USER_School_System,
+  count(*) FILTER (ST_DWithin(s.g26915, l.g26915, 500)) AS n_within_500m,
+  count(*) FILTER (ST_DWithin(s.g26915, l.g26915, 500) AND l.is_unknown) AS n_unknown_500m,
+  count(*) FILTER (ST_DWithin(s.g26915, l.g26915, 500) AND l.is_lead) AS n_lead_500m
+FROM schools_t s CROSS JOIN lsl_t l
+GROUP BY s.OBJECTID, s.USER_School_Name, s.USER_School_System
+HAVING count(*) FILTER (ST_DWithin(s.g26915, l.g26915, 500)) &gt; 0
+ORDER BY n_unknown_500m DESC;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Lead service line unknowns/lead vs. pre-1940 parcels, HOLC grade, and schools within 500m.
+-- lead-service-lines material/status are NUMERIC domain codes: status 0=Unknown, 1=Lead,
+-- 2=Non-Lead, 3=Galvanized Requiring Replacement.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+CREATE TEMP TABLE lsl_t AS
+SELECT OBJECTID, utilstatus, custstatus, utilmaterial, custmaterial,
+  (utilstatus = 0 OR custstatus = 0) AS is_unknown,
+  (utilstatus = 1 OR custstatus = 1) AS is_lead,
+  (utilstatus = 3 OR custstatus = 3) AS is_galv,
+  geometry AS g4326,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/lead-service-lines/lead-service-lines.parquet&#39;);
+
+-- Headline counts
+SELECT
+  count(*) AS total,
+  count(*) FILTER (is_unknown) AS unknown_either,
+  count(*) FILTER (utilstatus = 0 AND custstatus = 0) AS unknown_both,
+  count(*) FILTER (is_lead) AS lead_either,
+  count(*) FILTER (is_galv) AS galv_either
+FROM lsl_t;
+
+-- Spatial join to parcels, deduped to the smallest-area matching parcel per point
+-- (lead-service-line points can fall inside more than one overlapping parcel record,
+-- e.g. condo units sharing a footprint, so a plain join double/triple counts).
+CREATE TEMP TABLE lsl_parcel AS
+SELECT OBJECTID, is_unknown, is_lead, is_galv, FirstYearBuilt, AsrLandUse1, NbrOfUnits, NBRHD
+FROM (
+  SELECT l.OBJECTID, l.is_unknown, l.is_lead, l.is_galv,
+         p.FirstYearBuilt, p.AsrLandUse1, p.NbrOfUnits, p.NBRHD,
+         row_number() OVER (
+           PARTITION BY l.OBJECTID
+           ORDER BY ST_Area(ST_Transform(p.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) ASC
+         ) AS rk
+  FROM lsl_t l
+  LEFT JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+    ON ST_Within(l.g26915, ST_Transform(p.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true))
+) sub
+WHERE rk = 1;
+
+-- Pre-1940 vs. post-1940 unknown/lead rates
+SELECT (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) AS pre1940,
+  count(*) AS n,
+  100.0 * count(*) FILTER (is_unknown) / count(*) AS pct_unknown,
+  100.0 * count(*) FILTER (is_lead) / count(*) AS pct_lead
+FROM lsl_parcel
+WHERE FirstYearBuilt &gt; 0
+GROUP BY 1;
+
+-- HOLC grade join and rates
+CREATE TEMP TABLE holc_t AS
+SELECT area_id, grade, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/holc-redlining/holc-redlining.parquet&#39;);
+
+CREATE TEMP TABLE lsl_holc AS
+SELECT l.OBJECTID, l.is_unknown, l.is_lead, h.grade
+FROM lsl_t l LEFT JOIN holc_t h ON ST_Within(l.g26915, h.g26915);
+
+SELECT grade, count(*) AS n,
+  100.0 * count(*) FILTER (is_unknown) / count(*) AS pct_unknown,
+  100.0 * count(*) FILTER (is_lead) / count(*) AS pct_lead
+FROM lsl_holc WHERE grade IS NOT NULL GROUP BY grade ORDER BY grade;
+
+-- Schools within 500 meters: unknown and lead service-line counts
+CREATE TEMP TABLE schools_t AS
+SELECT OBJECTID, USER_School_Name, USER_School_System,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/schools/schools.parquet&#39;);
+
+SELECT s.OBJECTID, s.USER_School_Name, s.USER_School_System,
+  count(*) FILTER (ST_DWithin(s.g26915, l.g26915, 500)) AS n_within_500m,
+  count(*) FILTER (ST_DWithin(s.g26915, l.g26915, 500) AND l.is_unknown) AS n_unknown_500m,
+  count(*) FILTER (ST_DWithin(s.g26915, l.g26915, 500) AND l.is_lead) AS n_lead_500m
+FROM schools_t s CROSS JOIN lsl_t l
+GROUP BY s.OBJECTID, s.USER_School_Name, s.USER_School_System
+HAVING count(*) FILTER (ST_DWithin(s.g26915, l.g26915, 500)) &gt; 0
+ORDER BY n_unknown_500m DESC;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Lead Pipes, Trees, Floodplain &amp; Climate Risk Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/citywide-flood-exposure-city-county-national/">
+        <span class="item-title">Three flood maps, one river</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How many parcels and how much assessed value sit in the city&#39;s mapped floodplain, how does the city&#39;s own layer compare with FEMA&#39;s national NFHL delivery and St. Louis County&#39;s flood hazard areas, and where do the three disagree at the city line?</span>
+      </a></li>
+      <li><a href="/314maps/questions/flood-control-closure-readiness-mississippi/">
+        <span class="item-title">The 71 closures that hold back the Mississippi</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">What are the city&#39;s 71 flood-control structures, at what river stage does each have to close, in what sequence, and how much property and how many parcels sit behind each reach?</span>
+      </a></li>
+      <li><a href="/314maps/questions/sewer-overflow-water-complaints-and-equity/">
+        <span class="item-title">Basement backups and the combined sewer</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Where do the 25,135 water-related 311 requests concentrate, how do they relate to floodplain, impervious land cover and block-group income, and which neighborhoods report the most repeat water problems?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

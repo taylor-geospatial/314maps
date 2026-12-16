@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FEMA&#39;s Federal Flood Map Barely Touches St. Louis City -- the City&#39;s Own Floodplain Layer Is the Only Real Map — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="The city&#39;s own floodplain layer (329 polygons) maps 34.6 km2 citywide, split 16.5 km2 of Zone AE (62 polygons), 7.1 km2 of the 0.2%-annual-chance zone (262 pol…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/citywide-flood-exposure-city-county-national/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/citywide-flood-exposure-city-county-national/">
+  <meta property="og:title" content="FEMA&#39;s Federal Flood Map Barely Touches St. Louis City -- the City&#39;s Own Floodplain Layer Is the Only Real Map — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="The city&#39;s own floodplain layer (329 polygons) maps 34.6 km2 citywide, split 16.5 km2 of Zone AE (62 polygons), 7.1 km2 of the 0.2%-annual-chance zone (262 pol…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FEMA&#39;s Federal Flood Map Barely Touches St. Louis City -- the City&#39;s Own Floodplain Layer Is the Only Real Map — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="The city&#39;s own floodplain layer (329 polygons) maps 34.6 km2 citywide, split 16.5 km2 of Zone AE (62 polygons), 7.1 km2 of the 0.2%-annual-chance zone (262 pol…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "FEMA's Federal Flood Map Barely Touches St. Louis City -- the City's Own Floodplain Layer Is the Only Real Map",
+  "description": "The city's own floodplain layer (329 polygons) maps 34.6 km2 citywide, split 16.5 km2 of Zone AE (62 polygons), 7.1 km2 of the 0.2%-annual-chance zone (262 polygons), and 11.0 km2 behind levees (5 polygons, reduced risk, not no risk). 16.5 km2 carries the Special Flood Hazard Area flag (SFHA_TF='T'); 18.1 km2 does not. 2,988 parcels have a centroid inside this layer -- $164.5M in total assessed value, $118.9M of it improvements, across 1,949 residential units, with 962 (32.2%) vacant lots. Cross-checked against the assessor's own OnFloodBlock flag on the parcel roll, only 6 of these 2,988 parcels also carry that flag, and 0 parcels flagged OnFloodBlock=1 fall outside the floodplain polygon -- the two city-maintained signals barely agree with each other, let alone with an outside map. FEMA's National Flood Hazard Layer has no delivery for the city itself (the city is its own county-equivalent, FIPS 29510); the only federal product available in place is the St. Louis County DFIRM delivery (dfirm_id 29189C, fema_update_date 2025-08-10, confirmed against the national counties index). Within the city polygon itself, only 37 of that county delivery's Special Flood Hazard Area polygons intersect city limits at all, covering just 0.036 km2 -- effectively nothing next to the city's own 16.5 km2 of mapped SFHA. Clipped to the city boundary plus a 2 km outward band, the three layers cover 31.0 km2 (city), 11.4 km2 (county FIRM) and 9.6 km2 (NFHL county delivery) respectively; the county and federal layers are nearly identical to each other in that band (symmetric-difference area just 1.8 km2, as expected since the NFHL delivery IS the county's FIRM), while the city's layer differs sharply from both (42.5 km2 symmetric difference against the county layer, 40.7 km2 against NFHL) -- confirming that the disagreement is a city-vs-federal/county gap, not three mutually independent maps. At the parcel level, 2,988 of the 2,988 parcels the city maps as flood-prone fall outside the county NFHL delivery's mapped SFHA, while only 11 parcels are flagged by the federal/county delivery but missed by the city's own layer -- the city's map is the only one actually describing flood risk inside city limits.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/citywide-flood-exposure-city-county-national/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Lead Pipes, Trees, Floodplain &amp; Climate Risk</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">Lead Pipes, Trees, Floodplain &amp; Climate Risk</span>
+      <span class="pill pill-table">5 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">How many parcels and how much assessed value sit in the city&#39;s mapped floodplain, how does the city&#39;s own layer compare with FEMA&#39;s national NFHL delivery and St. Louis County&#39;s flood hazard areas, and where do the three disagree at the city line?</p>
+    <h1>FEMA&#39;s Federal Flood Map Barely Touches St. Louis City -- the City&#39;s Own Floodplain Layer Is the Only Real Map</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">The city&#39;s own floodplain layer (329 polygons) maps 34.6 km2 citywide, split 16.5 km2 of Zone AE (62 polygons), 7.1 km2 of the 0.2%-annual-chance zone (262 polygons), and 11.0 km2 behind levees (5 polygons, reduced risk, not no risk). 16.5 km2 carries the Special Flood Hazard Area flag (SFHA_TF=&#39;T&#39;); 18.1 km2 does not.</p>
+        <p class="lead">2,988 parcels have a centroid inside this layer -- $164.5M in total assessed value, $118.9M of it improvements, across 1,949 residential units, with 962 (32.2%) vacant lots. Cross-checked against the assessor&#39;s own OnFloodBlock flag on the parcel roll, only 6 of these 2,988 parcels also carry that flag, and 0 parcels flagged OnFloodBlock=1 fall outside the floodplain polygon -- the two city-maintained signals barely agree with each other, let alone with an outside map.</p>
+        <p class="lead">FEMA&#39;s National Flood Hazard Layer has no delivery for the city itself (the city is its own county-equivalent, FIPS 29510); the only federal product available in place is the St. Louis County DFIRM delivery (dfirm_id 29189C, fema_update_date 2025-08-10, confirmed against the national counties index). Within the city polygon itself, only 37 of that county delivery&#39;s Special Flood Hazard Area polygons intersect city limits at all, covering just 0.036 km2 -- effectively nothing next to the city&#39;s own 16.5 km2 of mapped SFHA.</p>
+        <p class="lead">Clipped to the city boundary plus a 2 km outward band, the three layers cover 31.0 km2 (city), 11.4 km2 (county FIRM) and 9.6 km2 (NFHL county delivery) respectively; the county and federal layers are nearly identical to each other in that band (symmetric-difference area just 1.8 km2, as expected since the NFHL delivery IS the county&#39;s FIRM), while the city&#39;s layer differs sharply from both (42.5 km2 symmetric difference against the county layer, 40.7 km2 against NFHL) -- confirming that the disagreement is a city-vs-federal/county gap, not three mutually independent maps.</p>
+        <p class="lead">At the parcel level, 2,988 of the 2,988 parcels the city maps as flood-prone fall outside the county NFHL delivery&#39;s mapped SFHA, while only 11 parcels are flagged by the federal/county delivery but missed by the city&#39;s own layer -- the city&#39;s map is the only one actually describing flood risk inside city limits.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/citywide-flood-exposure-city-county-national/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for floodplain, parcels, and city-boundary. How much property sits in the floodplain, and do the city, county and FEMA maps agree? In DuckDB with spatial and httpfs: from the city&#39;s floodplain (329 polygons: FLD_AR_ID, FLD_ZONE, FLOODWAY, SFHA_TF, STATIC_BFE, V_DATUM, DEPTH, VELOCITY, FLOOD_TYPE, SOURCE_CIT) compute area in square kilometres with ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) by FLD_ZONE and by SFHA_TF = &#39;T&#39;, then spatially select parcels whose centroid falls inside and report count, SUM(AsdTotal), SUM(AsdImprove), SUM(NbrOfUnits), count(*) FILTER (VacantLot = -1), the FirstYearBuilt distribution, and totals by NBRHD and Ward20; cross-check against the parcel roll&#39;s own flags (parcels.OnFloodBlock, property-taxes.FloodPlain). Now bring in the other two maps. St. Louis County publishes stlouis-county-flood-hazard (4,120 polygons: FLD_ZONE, FLOODWAY, ZONE_CLASS, SOURCE_SUBLAYER) in the county catalog at https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/natural-disaster-and-environmental/flood-hazard/flood-hazard.parquet. FEMA&#39;s national NFHL has no separate delivery for the city — the city is FIPS 29510 and its own county-equivalent — so query the St. Louis County delivery in place at https://parquetry.geomermaids.com/nfhl/latest/state=MO/29189C.parquet (state, county, dfirm_id, fema_update_date, flood_zone, zone_subtype, sfha, static_bfe, dual_zone, risk, floodplain), and use the index at https://parquetry.geomermaids.com/nfhl/latest/counties.parquet to confirm the delivery list and its fema_update_date before reading. Buffer the city boundary outward 2 km, clip all three layers to that band, and report where the city&#39;s floodplain polygon edge and the county&#39;s and FEMA&#39;s zone edges disagree — ST_SymDifference area by zone class — plus any parcels the city maps as flood-prone that FEMA&#39;s county delivery does not reach, and vice versa. Caveats: the FEMA redistribution is not a FEMA product and not the effective Flood Insurance Rate Map — it must never be used for flood zone determinations, insurance rating or regulatory purposes, and the FEMA Flood Map Service Center is the authority; the city&#39;s floodplain layer comes from a city map service of its own vintage and does not carry NFHL&#39;s full attribution; levee-protected areas appear as reduced-risk zones that are not no-risk; and assessed value is not replacement cost." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="City Floodplain vs. FEMA NFHL Coverage Within City Limits">
+    <div id="sa-q-map-root" data-question-id="citywide-flood-exposure-city-county-national" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">City Floodplain vs. FEMA NFHL Coverage Within City Limits</h2>
+          <p class="sa-q-map-sub">City&#39;s own floodplain (329 polygons, dissolved by zone) vs. the sliver of FEMA&#39;s county NFHL delivery (29189C) that even reaches the city</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Parcels in City Floodplain</div>
+      <div class="kpi-val">2,988</div>
+      <div class="kpi-detail">$164.5M assessed value, 1,949 units, 962 vacant lots</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">City Floodplain Area</div>
+      <div class="kpi-val">34.6 km²</div>
+      <div class="kpi-detail">16.5 km² SFHA (SFHA_TF=&#39;T&#39;); 18.1 km² non-SFHA, incl. levee-protected</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">FEMA NFHL SFHA Touching the City</div>
+      <div class="kpi-val">0.036 km²</div>
+      <div class="kpi-detail">Only 37 of the county DFIRM&#39;s (29189C) SFHA polygons even intersect city limits</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">City Parcels Outside NFHL&#39;s Mapped SFHA</div>
+      <div class="kpi-val">2,988 of 2,988</div>
+      <div class="kpi-detail">Vs. just 11 parcels the federal/county delivery flags that the city&#39;s layer misses</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">County vs. Federal Agreement (2km band)</div>
+      <div class="kpi-val">1.8 km² symdiff</div>
+      <div class="kpi-detail">vs. 42.5 km² (city vs county) and 40.7 km² (city vs NFHL)</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Parcels in the City&#39;s Floodplain by Decade Built (FirstYearBuilt)</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Decade Built</th><th class="r">Parcels</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">1850s</td><td class="r">1</td>
+          </tr>
+          <tr>
+            <td class="l">1860s</td><td class="r">2</td>
+          </tr>
+          <tr>
+            <td class="l">1870s</td><td class="r">4</td>
+          </tr>
+          <tr>
+            <td class="l">1880s</td><td class="r">12</td>
+          </tr>
+          <tr>
+            <td class="l">1890s</td><td class="r">60</td>
+          </tr>
+          <tr>
+            <td class="l">1900s</td><td class="r">142</td>
+          </tr>
+          <tr>
+            <td class="l">1910s</td><td class="r">116</td>
+          </tr>
+          <tr>
+            <td class="l">1920s</td><td class="r">170</td>
+          </tr>
+          <tr>
+            <td class="l">1930s</td><td class="r">150</td>
+          </tr>
+          <tr>
+            <td class="l">1940s</td><td class="r">73</td>
+          </tr>
+          <tr>
+            <td class="l">1950s</td><td class="r">268</td>
+          </tr>
+          <tr>
+            <td class="l">1960s</td><td class="r">324</td>
+          </tr>
+          <tr>
+            <td class="l">1970s</td><td class="r">79</td>
+          </tr>
+          <tr>
+            <td class="l">1980s</td><td class="r">38</td>
+          </tr>
+          <tr>
+            <td class="l">1990s</td><td class="r">29</td>
+          </tr>
+          <tr>
+            <td class="l">2000s</td><td class="r">32</td>
+          </tr>
+          <tr>
+            <td class="l">2010s</td><td class="r">20</td>
+          </tr>
+          <tr>
+            <td class="l">2020s</td><td class="r">22</td>
+          </tr>
+          <tr>
+            <td class="l">2030s</td><td class="r">1</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> The FEMA redistribution queried in place at parquetry.geomermaids.com is NOT an official FEMA product and NOT the effective Flood Insurance Rate Map -- it must never be used for flood zone determinations, insurance rating, or regulatory purposes; the FEMA Flood Map Service Center (msc.fema.gov) is the sole authority, and this analysis is informational only.</p>
+    <p class="caveat">FEMA&#39;s National Flood Hazard Layer has no delivery specific to the city (St. Louis City is its own county-equivalent, FIPS 29510); the comparison here uses the adjacent St. Louis County delivery (dfirm 29189C) in place, confirmed against the national counties index before use, but that DFIRM panel set barely extends into city limits (0.036 km2 of SFHA), so most of the city-vs-federal comparison in this answer documents an absence of federal coverage rather than a genuine disagreement over where the floodplain sits.</p>
+    <p class="caveat">The city&#39;s own floodplain layer is a city-maintained map service of its own vintage and does not carry NFHL&#39;s full attribution (no dfirm_id or update date on the city layer). Zones labeled &#39;X PROTECTED BY LEVEE&#39; are reduced-risk, not no-risk, areas -- a levee failure or overtopping still floods them. Assessed value (AsdTotal/AsdImprove) is the assessor&#39;s valuation, not replacement cost, and understates true financial exposure.</p>
+    <p class="caveat">The NFHL and county flood-hazard source geometries are in NAD83 (EPSG:4269); they were transformed as WGS84 (EPSG:4326) for this analysis, a negligible (under 1-2 m at this latitude) datum approximation consistent with how the rest of this catalog treats source geometry. The parcel roll&#39;s own OnFloodBlock flag and the city&#39;s floodplain polygon disagree sharply (only 6 of 2,988 floodplain-polygon parcels also carry OnFloodBlock=1), which this answer reports as a finding, not an error -- the two city-maintained flood signals were evidently built independently and have never been reconciled with each other, let alone with FEMA&#39;s map.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/environment-and-risk/floodplain/collection.json">Floodplain</a> <a class="ds-chip" href="/314maps/#/environment-and-risk/stlouis-county-flood-hazard/collection.json">County FEMA Flood Hazard Areas</a> <a class="ds-chip" href="/314maps/#/environment-and-risk/fema-nfhl-mo/collection.json">FEMA NFHL (Missouri)</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/city-boundary/collection.json">City Boundary</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Citywide Flood Exposure: City, County and National (FEMA NFHL) Maps
+-- How many parcels and how much assessed value sit in the city&#39;s mapped floodplain, how does
+-- the city&#39;s own layer compare with FEMA&#39;s national NFHL delivery and St. Louis County&#39;s flood
+-- hazard areas, and where do the three disagree at the city line?
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Moderate/heavy: 134,298 parcels centroid-in-polygon against 329 floodplain polygons, plus a
+-- 2km-buffer clip of 4,120 county + 94,221 NFHL polygons -&gt; login node with memory_limit is fine
+-- for the parcel join; the buffer/clip/symdifference step is the heavier part.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. City floodplain (329 polygons): area in km^2 by FLD_ZONE and by SFHA_TF = &#39;T&#39;.
+CREATE TEMP TABLE floodplain AS
+SELECT FLD_ZONE, FLOODWAY, SFHA_TF, STATIC_BFE, V_DATUM, DEPTH, VELOCITY, FLOOD_TYPE, SOURCE_CIT,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/floodplain/floodplain.parquet&#39;);
+
+SELECT FLD_ZONE, count(*) AS n_polys, sum(ST_Area(g26915)) / 1e6 AS area_km2
+FROM floodplain GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT SFHA_TF, count(*) AS n_polys, sum(ST_Area(g26915)) / 1e6 AS area_km2
+FROM floodplain GROUP BY 1;
+
+-- 2. Parcels whose centroid falls inside the city floodplain.
+CREATE TEMP TABLE parcels AS
+SELECT ParcelId, SITEADDR, AsdTotal, AsdImprove, NbrOfUnits, VacantLot, FirstYearBuilt, OnFloodBlock,
+       NBRHD, Ward20, ST_Centroid(geometry) AS centroid_4326,
+       ST_Transform(ST_Centroid(geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS centroid_26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+CREATE TEMP TABLE parcels_in_floodplain AS
+SELECT p.*
+FROM parcels p
+WHERE EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(p.centroid_4326, f.g4326));
+
+SELECT count(*) AS n_parcels,
+       sum(AsdTotal) AS sum_asd_total,
+       sum(AsdImprove) AS sum_asd_improve,
+       sum(NbrOfUnits) AS sum_units,
+       count(*) FILTER (VacantLot = -1) AS n_vacant
+FROM parcels_in_floodplain;
+
+SELECT FirstYearBuilt, count(*) FROM parcels_in_floodplain
+WHERE FirstYearBuilt IS NOT NULL AND FirstYearBuilt &gt; 0
+GROUP BY 1 ORDER BY 1;
+
+SELECT NBRHD, count(*) AS n, sum(AsdTotal) AS asd_total FROM parcels_in_floodplain GROUP BY 1 ORDER BY 2 DESC;
+SELECT Ward20, count(*) AS n, sum(AsdTotal) AS asd_total FROM parcels_in_floodplain GROUP BY 1 ORDER BY 2 DESC;
+
+-- Cross-check against the parcel roll&#39;s own OnFloodBlock flag (city layer vs. assessor flag).
+SELECT OnFloodBlock, count(*) FROM parcels_in_floodplain GROUP BY 1;
+SELECT count(*) FROM parcels WHERE OnFloodBlock = 1
+  AND NOT EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(parcels.centroid_4326, f.g4326));
+
+-- 3. St. Louis County flood-hazard layer (4,120 polygons, unincorporated + incorporated FIRM).
+CREATE TEMP TABLE county_fh AS
+SELECT FLD_ZONE, FLOODWAY, ZONE_CLASS, SOURCE_SUBLAYER,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/natural-disaster-and-environmental/flood-hazard/flood-hazard.parquet&#39;);
+
+-- 4. FEMA NFHL -- no separate city delivery (city = FIPS 29510, its own county-equivalent);
+--    confirm the delivery against the index, then read the county (29189C) delivery in place.
+SELECT state, county, dfirm_id, fema_update_date FROM read_parquet(&#39;https://parquetry.geomermaids.com/nfhl/latest/counties.parquet&#39;)
+WHERE state = &#39;MO&#39; AND county = &#39;St. Louis&#39;;
+
+CREATE TEMP TABLE nfhl AS
+SELECT flood_zone, zone_subtype, sfha, static_bfe, risk, floodplain,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://parquetry.geomermaids.com/nfhl/latest/state=MO/29189C.parquet&#39;);
+
+-- 5. Buffer the city boundary 2km, clip all three layers, compare where edges disagree.
+CREATE TEMP TABLE city_boundary AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-boundary/city-boundary.parquet&#39;);
+
+CREATE TEMP TABLE city_buf AS
+SELECT ST_Union_Agg(ST_Buffer(g26915, 2000)) AS buf FROM city_boundary;
+
+-- City floodplain clipped to the 2km band, union per SFHA/no-SFHA.
+CREATE TEMP TABLE city_fp_band AS
+SELECT ST_Union_Agg(ST_Intersection(f.g26915, b.buf)) AS geom
+FROM floodplain f, city_buf b
+WHERE ST_Intersects(f.g26915, b.buf);
+
+CREATE TEMP TABLE county_fh_band AS
+SELECT ST_Union_Agg(ST_Intersection(c.g26915, b.buf)) AS geom
+FROM county_fh c, city_buf b
+WHERE ST_Intersects(c.g26915, b.buf);
+
+CREATE TEMP TABLE nfhl_band AS
+SELECT ST_Union_Agg(ST_Intersection(n.g26915, b.buf)) AS geom
+FROM nfhl n, city_buf b
+WHERE n.sfha AND ST_Intersects(n.g26915, b.buf);
+
+-- Disagreement areas (symmetric difference), km^2, within the 2km band.
+SELECT &#39;city_vs_county&#39; AS pair, ST_Area(ST_SymDifference(
+  (SELECT geom FROM city_fp_band), (SELECT geom FROM county_fh_band))) / 1e6 AS symdiff_km2;
+SELECT &#39;city_vs_nfhl&#39; AS pair, ST_Area(ST_SymDifference(
+  (SELECT geom FROM city_fp_band), (SELECT geom FROM nfhl_band))) / 1e6 AS symdiff_km2;
+SELECT &#39;county_vs_nfhl&#39; AS pair, ST_Area(ST_SymDifference(
+  (SELECT geom FROM county_fh_band), (SELECT geom FROM nfhl_band))) / 1e6 AS symdiff_km2;
+
+-- Parcels the city maps as flood-prone that FEMA&#39;s county-delivered NFHL does not reach, and
+-- vice versa, restricted to the 2km band for tractability.
+SELECT count(*) AS city_flood_not_in_nfhl
+FROM parcels_in_floodplain p
+WHERE NOT EXISTS (SELECT 1 FROM nfhl n WHERE n.sfha AND ST_Within(p.centroid_26915, n.g26915));
+
+SELECT count(*) AS nfhl_flood_not_in_city
+FROM parcels p
+WHERE EXISTS (SELECT 1 FROM nfhl n WHERE n.sfha AND ST_Within(p.centroid_26915, n.g26915))
+  AND NOT EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(p.centroid_4326, f.g4326));
+
+-- Caveats baked into this query: the FEMA redistribution at parquetry.geomermaids.com is NOT an
+-- official FEMA product and not the effective Flood Insurance Rate Map -- it must never be used
+-- for flood zone determinations, insurance rating, or regulatory purposes; the FEMA Flood Map
+-- Service Center (msc.fema.gov) is the sole authority. The city&#39;s floodplain layer is its own
+-- city-maintained map service of its own vintage and does not carry NFHL&#39;s full attribution.
+-- Levee-protected areas appear as reduced-risk zones, which are not no-risk zones. Assessed
+-- value (AsdTotal/AsdImprove) is not replacement cost and understates true exposure. The NFHL
+-- source CRS is NAD83 (EPSG:4269); it was transformed as if WGS84 (EPSG:4326) for this analysis,
+-- a negligible (&lt;1-2m) datum approximation at this scale, consistent with the rest of the
+-- catalog&#39;s convention of treating source geometry as WGS84.
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Citywide Flood Exposure: City, County and National (FEMA NFHL) Maps
+-- How many parcels and how much assessed value sit in the city&#39;s mapped floodplain, how does
+-- the city&#39;s own layer compare with FEMA&#39;s national NFHL delivery and St. Louis County&#39;s flood
+-- hazard areas, and where do the three disagree at the city line?
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Moderate/heavy: 134,298 parcels centroid-in-polygon against 329 floodplain polygons, plus a
+-- 2km-buffer clip of 4,120 county + 94,221 NFHL polygons -&gt; login node with memory_limit is fine
+-- for the parcel join; the buffer/clip/symdifference step is the heavier part.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. City floodplain (329 polygons): area in km^2 by FLD_ZONE and by SFHA_TF = &#39;T&#39;.
+CREATE TEMP TABLE floodplain AS
+SELECT FLD_ZONE, FLOODWAY, SFHA_TF, STATIC_BFE, V_DATUM, DEPTH, VELOCITY, FLOOD_TYPE, SOURCE_CIT,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/floodplain/floodplain.parquet&#39;);
+
+SELECT FLD_ZONE, count(*) AS n_polys, sum(ST_Area(g26915)) / 1e6 AS area_km2
+FROM floodplain GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT SFHA_TF, count(*) AS n_polys, sum(ST_Area(g26915)) / 1e6 AS area_km2
+FROM floodplain GROUP BY 1;
+
+-- 2. Parcels whose centroid falls inside the city floodplain.
+CREATE TEMP TABLE parcels AS
+SELECT ParcelId, SITEADDR, AsdTotal, AsdImprove, NbrOfUnits, VacantLot, FirstYearBuilt, OnFloodBlock,
+       NBRHD, Ward20, ST_Centroid(geometry) AS centroid_4326,
+       ST_Transform(ST_Centroid(geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS centroid_26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+CREATE TEMP TABLE parcels_in_floodplain AS
+SELECT p.*
+FROM parcels p
+WHERE EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(p.centroid_4326, f.g4326));
+
+SELECT count(*) AS n_parcels,
+       sum(AsdTotal) AS sum_asd_total,
+       sum(AsdImprove) AS sum_asd_improve,
+       sum(NbrOfUnits) AS sum_units,
+       count(*) FILTER (VacantLot = -1) AS n_vacant
+FROM parcels_in_floodplain;
+
+SELECT FirstYearBuilt, count(*) FROM parcels_in_floodplain
+WHERE FirstYearBuilt IS NOT NULL AND FirstYearBuilt &gt; 0
+GROUP BY 1 ORDER BY 1;
+
+SELECT NBRHD, count(*) AS n, sum(AsdTotal) AS asd_total FROM parcels_in_floodplain GROUP BY 1 ORDER BY 2 DESC;
+SELECT Ward20, count(*) AS n, sum(AsdTotal) AS asd_total FROM parcels_in_floodplain GROUP BY 1 ORDER BY 2 DESC;
+
+-- Cross-check against the parcel roll&#39;s own OnFloodBlock flag (city layer vs. assessor flag).
+SELECT OnFloodBlock, count(*) FROM parcels_in_floodplain GROUP BY 1;
+SELECT count(*) FROM parcels WHERE OnFloodBlock = 1
+  AND NOT EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(parcels.centroid_4326, f.g4326));
+
+-- 3. St. Louis County flood-hazard layer (4,120 polygons, unincorporated + incorporated FIRM).
+CREATE TEMP TABLE county_fh AS
+SELECT FLD_ZONE, FLOODWAY, ZONE_CLASS, SOURCE_SUBLAYER,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/natural-disaster-and-environmental/flood-hazard/flood-hazard.parquet&#39;);
+
+-- 4. FEMA NFHL -- no separate city delivery (city = FIPS 29510, its own county-equivalent);
+--    confirm the delivery against the index, then read the county (29189C) delivery in place.
+SELECT state, county, dfirm_id, fema_update_date FROM read_parquet(&#39;https://parquetry.geomermaids.com/nfhl/latest/counties.parquet&#39;)
+WHERE state = &#39;MO&#39; AND county = &#39;St. Louis&#39;;
+
+CREATE TEMP TABLE nfhl AS
+SELECT flood_zone, zone_subtype, sfha, static_bfe, risk, floodplain,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://parquetry.geomermaids.com/nfhl/latest/state=MO/29189C.parquet&#39;);
+
+-- 5. Buffer the city boundary 2km, clip all three layers, compare where edges disagree.
+CREATE TEMP TABLE city_boundary AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-boundary/city-boundary.parquet&#39;);
+
+CREATE TEMP TABLE city_buf AS
+SELECT ST_Union_Agg(ST_Buffer(g26915, 2000)) AS buf FROM city_boundary;
+
+-- City floodplain clipped to the 2km band, union per SFHA/no-SFHA.
+CREATE TEMP TABLE city_fp_band AS
+SELECT ST_Union_Agg(ST_Intersection(f.g26915, b.buf)) AS geom
+FROM floodplain f, city_buf b
+WHERE ST_Intersects(f.g26915, b.buf);
+
+CREATE TEMP TABLE county_fh_band AS
+SELECT ST_Union_Agg(ST_Intersection(c.g26915, b.buf)) AS geom
+FROM county_fh c, city_buf b
+WHERE ST_Intersects(c.g26915, b.buf);
+
+CREATE TEMP TABLE nfhl_band AS
+SELECT ST_Union_Agg(ST_Intersection(n.g26915, b.buf)) AS geom
+FROM nfhl n, city_buf b
+WHERE n.sfha AND ST_Intersects(n.g26915, b.buf);
+
+-- Disagreement areas (symmetric difference), km^2, within the 2km band.
+SELECT &#39;city_vs_county&#39; AS pair, ST_Area(ST_SymDifference(
+  (SELECT geom FROM city_fp_band), (SELECT geom FROM county_fh_band))) / 1e6 AS symdiff_km2;
+SELECT &#39;city_vs_nfhl&#39; AS pair, ST_Area(ST_SymDifference(
+  (SELECT geom FROM city_fp_band), (SELECT geom FROM nfhl_band))) / 1e6 AS symdiff_km2;
+SELECT &#39;county_vs_nfhl&#39; AS pair, ST_Area(ST_SymDifference(
+  (SELECT geom FROM county_fh_band), (SELECT geom FROM nfhl_band))) / 1e6 AS symdiff_km2;
+
+-- Parcels the city maps as flood-prone that FEMA&#39;s county-delivered NFHL does not reach, and
+-- vice versa, restricted to the 2km band for tractability.
+SELECT count(*) AS city_flood_not_in_nfhl
+FROM parcels_in_floodplain p
+WHERE NOT EXISTS (SELECT 1 FROM nfhl n WHERE n.sfha AND ST_Within(p.centroid_26915, n.g26915));
+
+SELECT count(*) AS nfhl_flood_not_in_city
+FROM parcels p
+WHERE EXISTS (SELECT 1 FROM nfhl n WHERE n.sfha AND ST_Within(p.centroid_26915, n.g26915))
+  AND NOT EXISTS (SELECT 1 FROM floodplain f WHERE ST_Within(p.centroid_4326, f.g4326));
+
+-- Caveats baked into this query: the FEMA redistribution at parquetry.geomermaids.com is NOT an
+-- official FEMA product and not the effective Flood Insurance Rate Map -- it must never be used
+-- for flood zone determinations, insurance rating, or regulatory purposes; the FEMA Flood Map
+-- Service Center (msc.fema.gov) is the sole authority. The city&#39;s floodplain layer is its own
+-- city-maintained map service of its own vintage and does not carry NFHL&#39;s full attribution.
+-- Levee-protected areas appear as reduced-risk zones, which are not no-risk zones. Assessed
+-- value (AsdTotal/AsdImprove) is not replacement cost and understates true exposure. The NFHL
+-- source CRS is NAD83 (EPSG:4269); it was transformed as if WGS84 (EPSG:4326) for this analysis,
+-- a negligible (&lt;1-2m) datum approximation at this scale, consistent with the rest of the
+-- catalog&#39;s convention of treating source geometry as WGS84.
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Lead Pipes, Trees, Floodplain &amp; Climate Risk Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/lead-service-lines-unknowns-pre1940-schools/">
+        <span class="item-title">54,282 addresses where nobody knows what the pipe is made of</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Of 112,950 water service addresses in the city&#39;s EPA-mandated inventory, 54,282 have unknown material on at least one side and 10,413 are confirmed lead — where do those cluster against pre-1940 parcels, 1930s HOLC grades, and schools within 500 metres?</span>
+      </a></li>
+      <li><a href="/314maps/questions/flood-control-closure-readiness-mississippi/">
+        <span class="item-title">The 71 closures that hold back the Mississippi</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">What are the city&#39;s 71 flood-control structures, at what river stage does each have to close, in what sequence, and how much property and how many parcels sit behind each reach?</span>
+      </a></li>
+      <li><a href="/314maps/questions/sewer-overflow-water-complaints-and-equity/">
+        <span class="item-title">Basement backups and the combined sewer</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Where do the 25,135 water-related 311 requests concentrate, how do they relate to floodplain, impervious land cover and block-group income, and which neighborhoods report the most repeat water problems?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>St. Louis Places (88 Places) | 314maps</title>
+  <meta name="description" content="Directory of 88 St. Louis neighborhoods and landmarks with interactive map briefings and DuckDB SQL queries on 314maps.">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/places/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/places/">
+  <meta property="og:title" content="St. Louis Places (88 Places) | 314maps">
+  <meta property="og:description" content="Directory of 88 St. Louis neighborhoods and landmarks with interactive map briefings and DuckDB SQL queries on 314maps.">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+</style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "St. Louis Places (88 Places)",
+  "url": "https://research.taylorgeospatial.org/314maps/places/",
+  "description": "Directory of 88 St. Louis neighborhoods and landmarks with interactive map briefings and DuckDB SQL queries on 314maps.",
+  "dateModified": "2026-12-13",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <h1>St. Louis Places</h1>
+    <p class="lead">Neighborhoods and landmarks across St. Louis — each linked to live parcel, vacancy, and civic briefings on 314maps.</p>
+    <div class="actions" style="margin-top:0.75rem;">
+      <a class="btn-primary" href="/314maps/">Open Interactive Map &amp; Address Lookup &rarr;</a>
+      <a class="btn-secondary" href="/314maps/datasets/parcels.html">Parcels Dataset</a>
+      <a class="btn-secondary" href="/314maps/datasets/floodplain.html">Floodplain</a>
+      <a class="btn-secondary" href="/314maps/llms.txt">Query Guide (llms.txt)</a>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="all-places-heading">
+    <h2 id="all-places-heading" style="margin-top:0;">All 88 St. Louis Places (A–Z)</h2>
+    <ul class="list">
+      <li><a href="/314maps/places/academy/">
+        <span class="item-title">Academy</span>
+        <span class="item-meta">1,520 parcels · $4,280 median</span>
+      </a></li>
+      <li><a href="/314maps/places/baden/">
+        <span class="item-title">Baden</span>
+        <span class="item-meta">2,785 parcels · $4,380 median</span>
+      </a></li>
+      <li><a href="/314maps/places/bellefontaine-calvary-cemetery/">
+        <span class="item-title">Bellefontaine/Calvary Cemetery</span>
+        <span class="item-meta">13 parcels · $63,300 median</span>
+      </a></li>
+      <li><a href="/314maps/places/benton-park/">
+        <span class="item-title">Benton Park</span>
+        <span class="item-meta">1,773 parcels · $38,020 median</span>
+      </a></li>
+      <li><a href="/314maps/places/benton-park-west/">
+        <span class="item-title">Benton Park West</span>
+        <span class="item-meta">1,679 parcels · $20,040 median</span>
+      </a></li>
+      <li><a href="/314maps/places/bevo-mill/">
+        <span class="item-title">Bevo Mill</span>
+        <span class="item-meta">4,720 parcels · $21,830 median</span>
+      </a></li>
+      <li><a href="/314maps/places/botanical-heights/">
+        <span class="item-title">Botanical Heights</span>
+        <span class="item-meta">607 parcels · $50,220 median</span>
+      </a></li>
+      <li><a href="/314maps/places/boulevard-heights/">
+        <span class="item-title">Boulevard Heights</span>
+        <span class="item-meta">4,158 parcels · $30,870 median</span>
+      </a></li>
+      <li><a href="/314maps/places/carondelet/">
+        <span class="item-title">Carondelet</span>
+        <span class="item-meta">3,282 parcels · $16,905 median</span>
+      </a></li>
+      <li><a href="/314maps/places/carondelet-park/">
+        <span class="item-title">Carondelet Park</span>
+        <span class="item-meta">3 parcels · N/A median</span>
+      </a></li>
+      <li><a href="/314maps/places/carr-square/">
+        <span class="item-title">Carr Square</span>
+        <span class="item-meta">168 parcels · $9,900 median</span>
+      </a></li>
+      <li><a href="/314maps/places/central-west-end/">
+        <span class="item-title">Central West End</span>
+        <span class="item-meta">4,768 parcels · $52,330 median</span>
+      </a></li>
+      <li><a href="/314maps/places/cheltenham/">
+        <span class="item-title">Cheltenham</span>
+        <span class="item-meta">362 parcels · $20,680 median</span>
+      </a></li>
+      <li><a href="/314maps/places/clayton-tamm/">
+        <span class="item-title">Clayton-Tamm</span>
+        <span class="item-meta">1,093 parcels · $35,735 median</span>
+      </a></li>
+      <li><a href="/314maps/places/clifton-heights/">
+        <span class="item-title">Clifton Heights</span>
+        <span class="item-meta">1,509 parcels · $34,390 median</span>
+      </a></li>
+      <li><a href="/314maps/places/college-hill/">
+        <span class="item-title">College Hill</span>
+        <span class="item-meta">1,375 parcels · $2,360 median</span>
+      </a></li>
+      <li><a href="/314maps/places/columbus-square/">
+        <span class="item-title">Columbus Square</span>
+        <span class="item-meta">190 parcels · $11,800 median</span>
+      </a></li>
+      <li><a href="/314maps/places/compton-heights/">
+        <span class="item-title">Compton Heights</span>
+        <span class="item-meta">515 parcels · $70,900 median</span>
+      </a></li>
+      <li><a href="/314maps/places/covenant-blu-grand-center/">
+        <span class="item-title">Covenant Blu-Grand Center</span>
+        <span class="item-meta">795 parcels · $14,930 median</span>
+      </a></li>
+      <li><a href="/314maps/places/debaliviere-place/">
+        <span class="item-title">DeBaliviere Place</span>
+        <span class="item-meta">1,121 parcels · $22,620 median</span>
+      </a></li>
+      <li><a href="/314maps/places/downtown/">
+        <span class="item-title">Downtown</span>
+        <span class="item-meta">1,517 parcels · $34,610 median</span>
+      </a></li>
+      <li><a href="/314maps/places/downtown-west/">
+        <span class="item-title">Downtown West</span>
+        <span class="item-meta">2,387 parcels · $23,130 median</span>
+      </a></li>
+      <li><a href="/314maps/places/dutchtown/">
+        <span class="item-title">Dutchtown</span>
+        <span class="item-meta">4,826 parcels · $17,900 median</span>
+      </a></li>
+      <li><a href="/314maps/places/ellendale/">
+        <span class="item-title">Ellendale</span>
+        <span class="item-meta">888 parcels · $23,400 median</span>
+      </a></li>
+      <li><a href="/314maps/places/fairground-neighborhood/">
+        <span class="item-title">Fairground Neighborhood</span>
+        <span class="item-meta">1,375 parcels · $2,070 median</span>
+      </a></li>
+      <li><a href="/314maps/places/fairground-park/">
+        <span class="item-title">Fairground Park</span>
+        <span class="item-meta">1 parcels · $1,954,700 median</span>
+      </a></li>
+      <li><a href="/314maps/places/forest-park/">
+        <span class="item-title">Forest Park</span>
+        <span class="item-meta">3 parcels · N/A median</span>
+      </a></li>
+      <li><a href="/314maps/places/forest-park-south-east/">
+        <span class="item-title">Forest Park South East</span>
+        <span class="item-meta">1,434 parcels · $23,770 median</span>
+      </a></li>
+      <li><a href="/314maps/places/fountain-park/">
+        <span class="item-title">Fountain Park</span>
+        <span class="item-meta">672 parcels · $2,710 median</span>
+      </a></li>
+      <li><a href="/314maps/places/fox-park/">
+        <span class="item-title">Fox Park</span>
+        <span class="item-meta">1,118 parcels · $38,200 median</span>
+      </a></li>
+      <li><a href="/314maps/places/franz-park/">
+        <span class="item-title">Franz Park</span>
+        <span class="item-meta">1,269 parcels · $31,440 median</span>
+      </a></li>
+      <li><a href="/314maps/places/gravois-park/">
+        <span class="item-title">Gravois Park</span>
+        <span class="item-meta">1,738 parcels · $18,050 median</span>
+      </a></li>
+      <li><a href="/314maps/places/greater-ville/">
+        <span class="item-title">Greater Ville</span>
+        <span class="item-meta">3,814 parcels · $2,330 median</span>
+      </a></li>
+      <li><a href="/314maps/places/hamilton-heights/">
+        <span class="item-title">Hamilton Heights</span>
+        <span class="item-meta">1,809 parcels · $2,630 median</span>
+      </a></li>
+      <li><a href="/314maps/places/hi-pointe/">
+        <span class="item-title">Hi-Pointe</span>
+        <span class="item-meta">914 parcels · $31,070 median</span>
+      </a></li>
+      <li><a href="/314maps/places/holly-hills/">
+        <span class="item-title">Holly Hills</span>
+        <span class="item-meta">1,259 parcels · $40,150 median</span>
+      </a></li>
+      <li><a href="/314maps/places/hyde-park/">
+        <span class="item-title">Hyde Park</span>
+        <span class="item-meta">1,997 parcels · $2,660 median</span>
+      </a></li>
+      <li><a href="/314maps/places/jeff-vanderlou/">
+        <span class="item-title">Jeff Vanderlou</span>
+        <span class="item-meta">3,396 parcels · $3,240 median</span>
+      </a></li>
+      <li><a href="/314maps/places/kings-oak/">
+        <span class="item-title">Kings Oak</span>
+        <span class="item-meta">110 parcels · $30,420 median</span>
+      </a></li>
+      <li><a href="/314maps/places/kingsway-east/">
+        <span class="item-title">Kingsway East</span>
+        <span class="item-meta">1,614 parcels · $3,380 median</span>
+      </a></li>
+      <li><a href="/314maps/places/kingsway-west/">
+        <span class="item-title">Kingsway West</span>
+        <span class="item-meta">1,243 parcels · $3,110 median</span>
+      </a></li>
+      <li><a href="/314maps/places/kosciusko/">
+        <span class="item-title">Kosciusko</span>
+        <span class="item-meta">255 parcels · $80,300 median</span>
+      </a></li>
+      <li><a href="/314maps/places/lafayette-square/">
+        <span class="item-title">Lafayette Square</span>
+        <span class="item-meta">1,063 parcels · $63,040 median</span>
+      </a></li>
+      <li><a href="/314maps/places/lasalle-park/">
+        <span class="item-title">LaSalle Park</span>
+        <span class="item-meta">430 parcels · $35,500 median</span>
+      </a></li>
+      <li><a href="/314maps/places/lewis-place/">
+        <span class="item-title">Lewis Place</span>
+        <span class="item-meta">991 parcels · $3,610 median</span>
+      </a></li>
+      <li><a href="/314maps/places/lindenwood-park/">
+        <span class="item-title">Lindenwood Park</span>
+        <span class="item-meta">4,317 parcels · $39,440 median</span>
+      </a></li>
+      <li><a href="/314maps/places/marine-villa/">
+        <span class="item-title">Marine Villa</span>
+        <span class="item-meta">1,163 parcels · $15,720 median</span>
+      </a></li>
+      <li><a href="/314maps/places/mark-twain/">
+        <span class="item-title">Mark Twain</span>
+        <span class="item-meta">2,012 parcels · $2,920 median</span>
+      </a></li>
+      <li><a href="/314maps/places/mark-twain-i-70-industrial/">
+        <span class="item-title">Mark Twain I-70 Industrial</span>
+        <span class="item-meta">592 parcels · $3,220 median</span>
+      </a></li>
+      <li><a href="/314maps/places/mckinley-heights/">
+        <span class="item-title">McKinley Heights</span>
+        <span class="item-meta">684 parcels · $39,220 median</span>
+      </a></li>
+      <li><a href="/314maps/places/midtown/">
+        <span class="item-title">Midtown</span>
+        <span class="item-meta">706 parcels · $32,620 median</span>
+      </a></li>
+      <li><a href="/314maps/places/missouri-botanical-garden/">
+        <span class="item-title">Missouri Botanical Garden</span>
+        <span class="item-meta">2 parcels · $1,059,100 median</span>
+      </a></li>
+      <li><a href="/314maps/places/mount-pleasant/">
+        <span class="item-title">Mount Pleasant</span>
+        <span class="item-meta">1,217 parcels · $16,625 median</span>
+      </a></li>
+      <li><a href="/314maps/places/near-north-riverfront/">
+        <span class="item-title">Near North Riverfront</span>
+        <span class="item-meta">992 parcels · $1,805 median</span>
+      </a></li>
+      <li><a href="/314maps/places/north-hampton/">
+        <span class="item-title">North Hampton</span>
+        <span class="item-meta">2,726 parcels · $41,800 median</span>
+      </a></li>
+      <li><a href="/314maps/places/north-pointe/">
+        <span class="item-title">North Pointe</span>
+        <span class="item-meta">1,577 parcels · $5,580 median</span>
+      </a></li>
+      <li><a href="/314maps/places/north-riverfront/">
+        <span class="item-title">North Riverfront</span>
+        <span class="item-meta">359 parcels · $1,970 median</span>
+      </a></li>
+      <li><a href="/314maps/places/ofallon/">
+        <span class="item-title">O&#39;Fallon</span>
+        <span class="item-meta">2,418 parcels · $2,930 median</span>
+      </a></li>
+      <li><a href="/314maps/places/ofallon-park/">
+        <span class="item-title">O&#39;Fallon Park</span>
+        <span class="item-meta">2 parcels · $2,225,200 median</span>
+      </a></li>
+      <li><a href="/314maps/places/old-north-st-louis/">
+        <span class="item-title">Old North St. Louis</span>
+        <span class="item-meta">861 parcels · $4,370 median</span>
+      </a></li>
+      <li><a href="/314maps/places/patch/">
+        <span class="item-title">Patch</span>
+        <span class="item-meta">1,618 parcels · $11,350 median</span>
+      </a></li>
+      <li><a href="/314maps/places/peabody-darst-webbe/">
+        <span class="item-title">Peabody Darst Webbe</span>
+        <span class="item-meta">377 parcels · $31,860 median</span>
+      </a></li>
+      <li><a href="/314maps/places/penrose/">
+        <span class="item-title">Penrose</span>
+        <span class="item-meta">2,887 parcels · $3,920 median</span>
+      </a></li>
+      <li><a href="/314maps/places/penrose-park/">
+        <span class="item-title">Penrose Park</span>
+        <span class="item-meta">8 parcels · $143,000 median</span>
+      </a></li>
+      <li><a href="/314maps/places/princeton-heights/">
+        <span class="item-title">Princeton Heights</span>
+        <span class="item-meta">3,256 parcels · $34,920 median</span>
+      </a></li>
+      <li><a href="/314maps/places/riverview/">
+        <span class="item-title">Riverview</span>
+        <span class="item-meta">193 parcels · $13,040 median</span>
+      </a></li>
+      <li><a href="/314maps/places/shaw/">
+        <span class="item-title">Shaw</span>
+        <span class="item-meta">2,148 parcels · $54,530 median</span>
+      </a></li>
+      <li><a href="/314maps/places/skinker-debaliviere/">
+        <span class="item-title">Skinker DeBaliviere</span>
+        <span class="item-meta">1,354 parcels · $51,290 median</span>
+      </a></li>
+      <li><a href="/314maps/places/soulard/">
+        <span class="item-title">Soulard</span>
+        <span class="item-meta">1,483 parcels · $51,020 median</span>
+      </a></li>
+      <li><a href="/314maps/places/southampton/">
+        <span class="item-title">Southampton</span>
+        <span class="item-meta">2,800 parcels · $42,260 median</span>
+      </a></li>
+      <li><a href="/314maps/places/southwest-garden/">
+        <span class="item-title">Southwest Garden</span>
+        <span class="item-meta">2,050 parcels · $38,970 median</span>
+      </a></li>
+      <li><a href="/314maps/places/st-louis-hills/">
+        <span class="item-title">St. Louis Hills</span>
+        <span class="item-meta">2,858 parcels · $61,960 median</span>
+      </a></li>
+      <li><a href="/314maps/places/st-louis-place/">
+        <span class="item-title">St. Louis Place</span>
+        <span class="item-meta">1,386 parcels · $4,420 median</span>
+      </a></li>
+      <li><a href="/314maps/places/the-gate-district/">
+        <span class="item-title">The Gate District</span>
+        <span class="item-meta">1,459 parcels · $37,325 median</span>
+      </a></li>
+      <li><a href="/314maps/places/the-hill/">
+        <span class="item-title">The Hill</span>
+        <span class="item-meta">1,634 parcels · $38,810 median</span>
+      </a></li>
+      <li><a href="/314maps/places/the-ville/">
+        <span class="item-title">The Ville</span>
+        <span class="item-meta">1,444 parcels · $1,755 median</span>
+      </a></li>
+      <li><a href="/314maps/places/tiffany/">
+        <span class="item-title">Tiffany</span>
+        <span class="item-meta">340 parcels · $24,130 median</span>
+      </a></li>
+      <li><a href="/314maps/places/tower-grove-east/">
+        <span class="item-title">Tower Grove East</span>
+        <span class="item-meta">1,996 parcels · $36,540 median</span>
+      </a></li>
+      <li><a href="/314maps/places/tower-grove-park/">
+        <span class="item-title">Tower Grove Park</span>
+        <span class="item-meta">1 parcels · N/A median</span>
+      </a></li>
+      <li><a href="/314maps/places/tower-grove-south/">
+        <span class="item-title">Tower Grove South</span>
+        <span class="item-meta">4,816 parcels · $36,750 median</span>
+      </a></li>
+      <li><a href="/314maps/places/vandeventer/">
+        <span class="item-title">Vandeventer</span>
+        <span class="item-meta">1,334 parcels · $4,695 median</span>
+      </a></li>
+      <li><a href="/314maps/places/visitation-park/">
+        <span class="item-title">Visitation Park</span>
+        <span class="item-meta">284 parcels · $8,850 median</span>
+      </a></li>
+      <li><a href="/314maps/places/walnut-park-east/">
+        <span class="item-title">Walnut Park East</span>
+        <span class="item-meta">2,476 parcels · $1,940 median</span>
+      </a></li>
+      <li><a href="/314maps/places/walnut-park-west/">
+        <span class="item-title">Walnut Park West</span>
+        <span class="item-meta">1,655 parcels · $2,670 median</span>
+      </a></li>
+      <li><a href="/314maps/places/wells-goodfellow/">
+        <span class="item-title">Wells Goodfellow</span>
+        <span class="item-meta">3,869 parcels · $2,390 median</span>
+      </a></li>
+      <li><a href="/314maps/places/west-end/">
+        <span class="item-title">West End</span>
+        <span class="item-meta">1,995 parcels · $8,820 median</span>
+      </a></li>
+      <li><a href="/314maps/places/willmore-park/">
+        <span class="item-title">Willmore Park</span>
+        <span class="item-meta">18 parcels · $606,200 median</span>
+      </a></li>
+      <li><a href="/314maps/places/wydown-skinker/">
+        <span class="item-title">Wydown Skinker</span>
+        <span class="item-meta">372 parcels · $63,220 median</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+</body>
+</html>

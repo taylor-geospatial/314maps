@@ -1,0 +1,423 @@
+{
+  "id": "tornado-path-usa-structures-building-exposure",
+  "generatedAt": "2026-12-12",
+  "datasets": [
+    "tornado-damage-2025",
+    "overture-buildings",
+    "usa-structures-mo",
+    "parcels"
+  ],
+  "shortAnswer": "USA Structures records 940 building footprints (about 2,420 modeled residents) inside a 50m buffer of the May 2025 NWS tornado damage path; Overture Buildings counts 816 footprints in the same corridor; the assessor's parcel roll shows 988 buildings (903 residential + 85 commercial) across 1,489 parcels, with 1976 housing units and $39,355,770 in assessed improvement value.",
+  "headline": "Three Building Counts, Three Answers: 940 Structures, 816 Overture Footprints, 988 Assessor Buildings in the Tornado Corridor",
+  "summary": "A 50-metre buffer around the NWS-surveyed EF3 damage path (about 23 miles long) intersects 940 FEMA/ORNL USA Structures footprints totaling 1,911,083 square feet, with a summed modeled-resident count of 2,420 (concentrated in the 835 structures classified Residential; this is a lower bound since POP_MEDIAN is null on a share of residential structures nationally). Overture Buildings counts 816 footprints in the identical corridor -- noticeably fewer than USA Structures, and 516 of those 816 (63%) carry no subtype classification at all, reflecting Overture's mixed-provenance geometry in this area. The assessor's own parcel roll takes a third, incompatible approach: it counts buildings per legal parcel rather than per footprint, recording 903 residential and 85 commercial buildings across 1,489 parcels (1976 housing units, $39,355,770 in assessed improvement value). None of the three numbers should be averaged: USA Structures is a footprint-extraction product tuned to structures over 450 square feet, Overture is a crowd/imagery-derived footprint layer with large classification gaps in this corridor, and the assessor table is an administrative record where one parcel (e.g. a condominium building or a multi-building commercial lot) can hold many units or several structures. The gap between 940 and 816 is mostly Overture's missing coverage/classification; the gap between either footprint count and the assessor's 988 buildings reflects parcels with more than one building and the condominium/multi-building cases the assessor counts differently from a footprint extractor.",
+  "kpis": [
+    {
+      "label": "USA Structures Footprints in Path",
+      "value": "940",
+      "detail": "1,911,083 sq ft; modeled residents (lower bound): 2,420"
+    },
+    {
+      "label": "Overture Buildings in Path",
+      "value": "816",
+      "detail": "516 of 816 (63%) carry no subtype classification"
+    },
+    {
+      "label": "Assessor Buildings in Path",
+      "value": "988",
+      "detail": "903 residential + 85 commercial across 1,489 parcels"
+    },
+    {
+      "label": "Housing Units / Assessed Improvement Value",
+      "value": "1976 / $39,355,770",
+      "detail": "Assessor parcel roll inside the 50m path buffer"
+    }
+  ],
+  "table": {
+    "title": "USA Structures Footprints in the Tornado Path by Occupancy Class",
+    "columns": [
+      {
+        "key": "occ_cls",
+        "label": "Occupancy Class",
+        "align": "left"
+      },
+      {
+        "key": "n",
+        "label": "Structures",
+        "align": "right"
+      },
+      {
+        "key": "sqft",
+        "label": "Total Sq Ft",
+        "align": "right"
+      },
+      {
+        "key": "pop",
+        "label": "Modeled Residents",
+        "align": "right"
+      }
+    ],
+    "rows": [
+      {
+        "occ_cls": "Residential",
+        "n": "835",
+        "sqft": "1,200,842",
+        "pop": "2,420"
+      },
+      {
+        "occ_cls": "Commercial",
+        "n": "53",
+        "sqft": "311,348",
+        "pop": "--"
+      },
+      {
+        "occ_cls": "Education",
+        "n": "22",
+        "sqft": "181,783",
+        "pop": "--"
+      },
+      {
+        "occ_cls": "Industrial",
+        "n": "13",
+        "sqft": "140,480",
+        "pop": "--"
+      },
+      {
+        "occ_cls": "Unclassified",
+        "n": "11",
+        "sqft": "47,290",
+        "pop": "--"
+      },
+      {
+        "occ_cls": "Utility and Misc",
+        "n": "3",
+        "sqft": "6,267",
+        "pop": "--"
+      },
+      {
+        "occ_cls": "Assembly",
+        "n": "2",
+        "sqft": "14,045",
+        "pop": "--"
+      },
+      {
+        "occ_cls": "Government",
+        "n": "1",
+        "sqft": "9,028",
+        "pop": "--"
+      }
+    ]
+  },
+  "caveats": "USA Structures covers footprints over 450 square feet and its POP_MEDIAN is a modeled residents-per-building estimate derived from block-group household sizes, not a census count; it is null on a share of residential structures, so the 2,420-resident figure is a lower bound, not a true total. USA Structures' PROD_DATE predates the tornado, so this is pre-storm exposure, not post-storm loss or damage. Overture Buildings geometries in this corridor are 63% unclassified by subtype and come from mixed upstream sources of uneven vintage and completeness -- its lower count here likely reflects coverage gaps, not fewer actual buildings. The assessor counts buildings per legal parcel, so condominium buildings and multi-building commercial parcels are not one-to-one comparable with a footprint count, and AsdImprove is an assessed value for tax purposes, not a market value or rebuild cost.",
+  "sql": "-- Q0: building exposure in the May 2025 tornado damage path\nINSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;\n\nCREATE TEMP TABLE path_buf AS\nSELECT ST_Buffer(ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true), 50) AS g\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet')\nWHERE source_layer = 'Nws Dat Damage Paths';\n\n-- USA Structures (national mirror), bbox-pushdown then exact buffer intersect\nSELECT u.OCC_CLS, count(*), sum(u.SQFEET), sum(u.POP_MEDIAN)\nFROM read_parquet('https://parquetry.geomermaids.com/structures/latest/state=MO/structures.parquet') u, path_buf p\nWHERE u.bbox.xmin >= -90.3444 AND u.bbox.xmax <= -89.9633 AND u.bbox.ymin >= 38.6226 AND u.bbox.ymax <= 38.8071\n  AND ST_Intersects(ST_Transform(u.geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true), p.g)\nGROUP BY 1 ORDER BY 2 DESC;\n\n-- Overture buildings, same corridor\nSELECT o.subtype, count(*)\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/overture-buildings/overture-buildings.parquet') o, path_buf p\nWHERE ST_Intersects(ST_Transform(o.geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true), p.g)\nGROUP BY 1 ORDER BY 2 DESC;\n\n-- Assessor parcels (building & unit counts, not footprints)\nSELECT count(*), sum(NbrOfBldgsRes), sum(NbrOfBldgsCom), sum(NbrOfUnits), sum(AsdImprove)\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet') pc, path_buf p\nWHERE ST_Intersects(ST_Transform(pc.geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true), p.g);\n",
+  "map": {
+    "title": "May 2025 Tornado Damage Path -- Building Exposure Corridor",
+    "subtitle": "50m buffer around the NWS-surveyed EF3 damage path used for the footprint and parcel counts",
+    "bbox": [
+      -90.36444,
+      38.60264,
+      -89.94326,
+      38.82712
+    ],
+    "layers": [
+      {
+        "id": "tornado-path",
+        "name": "May 2025 Tornado Path (50m buffer)",
+        "type": "fill",
+        "paint": {
+          "mode": "flat",
+          "color": "#8b1a1a",
+          "fillOpacity": 0.35,
+          "strokeColor": "#5c0f0f",
+          "strokeWidth": 1.5,
+          "fillColor": "#8b1a1a"
+        },
+        "legend": [
+          {
+            "color": "#8b1a1a",
+            "label": "EF3 damage path, 50m buffer"
+          }
+        ],
+        "tooltipTitle": null,
+        "tooltipFields": [],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      -90.30173,
+                      38.64592
+                    ],
+                    [
+                      -90.3016,
+                      38.64596
+                    ],
+                    [
+                      -90.27746,
+                      38.64997
+                    ],
+                    [
+                      -90.25302,
+                      38.65918
+                    ],
+                    [
+                      -90.23572,
+                      38.66867
+                    ],
+                    [
+                      -90.20758,
+                      38.68501
+                    ],
+                    [
+                      -90.20754,
+                      38.68504
+                    ],
+                    [
+                      -90.15329,
+                      38.7113
+                    ],
+                    [
+                      -90.15321,
+                      38.71133
+                    ],
+                    [
+                      -90.11564,
+                      38.72337
+                    ],
+                    [
+                      -90.09455,
+                      38.73207
+                    ],
+                    [
+                      -90.09448,
+                      38.73209
+                    ],
+                    [
+                      -90.07858,
+                      38.73676
+                    ],
+                    [
+                      -90.00572,
+                      38.77433
+                    ],
+                    [
+                      -89.97365,
+                      38.79745
+                    ],
+                    [
+                      -89.97356,
+                      38.79751
+                    ],
+                    [
+                      -89.97346,
+                      38.79755
+                    ],
+                    [
+                      -89.97335,
+                      38.79757
+                    ],
+                    [
+                      -89.97324,
+                      38.79757
+                    ],
+                    [
+                      -89.97313,
+                      38.79756
+                    ],
+                    [
+                      -89.97302,
+                      38.79753
+                    ],
+                    [
+                      -89.97292,
+                      38.79749
+                    ],
+                    [
+                      -89.97284,
+                      38.79743
+                    ],
+                    [
+                      -89.97277,
+                      38.79736
+                    ],
+                    [
+                      -89.97272,
+                      38.79728
+                    ],
+                    [
+                      -89.97269,
+                      38.79719
+                    ],
+                    [
+                      -89.97269,
+                      38.7971
+                    ],
+                    [
+                      -89.9727,
+                      38.79702
+                    ],
+                    [
+                      -89.97274,
+                      38.79693
+                    ],
+                    [
+                      -89.9728,
+                      38.79686
+                    ],
+                    [
+                      -89.97287,
+                      38.79679
+                    ],
+                    [
+                      -90.00497,
+                      38.77364
+                    ],
+                    [
+                      -90.00505,
+                      38.7736
+                    ],
+                    [
+                      -90.078,
+                      38.73598
+                    ],
+                    [
+                      -90.07812,
+                      38.73594
+                    ],
+                    [
+                      -90.09405,
+                      38.73126
+                    ],
+                    [
+                      -90.11513,
+                      38.72257
+                    ],
+                    [
+                      -90.11518,
+                      38.72255
+                    ],
+                    [
+                      -90.15273,
+                      38.71051
+                    ],
+                    [
+                      -90.20691,
+                      38.68428
+                    ],
+                    [
+                      -90.23505,
+                      38.66794
+                    ],
+                    [
+                      -90.23506,
+                      38.66793
+                    ],
+                    [
+                      -90.2524,
+                      38.65842
+                    ],
+                    [
+                      -90.25248,
+                      38.65838
+                    ],
+                    [
+                      -90.27702,
+                      38.64913
+                    ],
+                    [
+                      -90.27715,
+                      38.6491
+                    ],
+                    [
+                      -90.30129,
+                      38.64509
+                    ],
+                    [
+                      -90.33418,
+                      38.63224
+                    ],
+                    [
+                      -90.33429,
+                      38.63221
+                    ],
+                    [
+                      -90.3344,
+                      38.63219
+                    ],
+                    [
+                      -90.33451,
+                      38.6322
+                    ],
+                    [
+                      -90.33462,
+                      38.63222
+                    ],
+                    [
+                      -90.33472,
+                      38.63225
+                    ],
+                    [
+                      -90.33481,
+                      38.6323
+                    ],
+                    [
+                      -90.33489,
+                      38.63237
+                    ],
+                    [
+                      -90.33495,
+                      38.63244
+                    ],
+                    [
+                      -90.33499,
+                      38.63252
+                    ],
+                    [
+                      -90.33501,
+                      38.63261
+                    ],
+                    [
+                      -90.33501,
+                      38.6327
+                    ],
+                    [
+                      -90.33498,
+                      38.63279
+                    ],
+                    [
+                      -90.33493,
+                      38.63287
+                    ],
+                    [
+                      -90.33487,
+                      38.63294
+                    ],
+                    [
+                      -90.33479,
+                      38.633
+                    ],
+                    [
+                      -90.33469,
+                      38.63305
+                    ],
+                    [
+                      -90.30173,
+                      38.64592
+                    ]
+                  ]
+                ]
+              },
+              "properties": {
+                "name": "NWS damage path corridor"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

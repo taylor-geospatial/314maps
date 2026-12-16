@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>82.6% of City Residents Who Commute Out Land in St. Louis County; Only Half of In-Commuters Do — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Across 307,668 LODES block-group origin-destination jobs touching St. Louis City, 55,422 are internal (both ends inside the city), 78,289 are held by city resi…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/city-county-commute-flows-regional-transit/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/city-county-commute-flows-regional-transit/">
+  <meta property="og:title" content="82.6% of City Residents Who Commute Out Land in St. Louis County; Only Half of In-Commuters Do — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Across 307,668 LODES block-group origin-destination jobs touching St. Louis City, 55,422 are internal (both ends inside the city), 78,289 are held by city resi…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="82.6% of City Residents Who Commute Out Land in St. Louis County; Only Half of In-Commuters Do — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Across 307,668 LODES block-group origin-destination jobs touching St. Louis City, 55,422 are internal (both ends inside the city), 78,289 are held by city resi…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "82.6% of City Residents Who Commute Out Land in St. Louis County; Only Half of In-Commuters Do",
+  "description": "Across 307,668 LODES block-group origin-destination jobs touching St. Louis City, 55,422 are internal (both ends inside the city), 78,289 are held by city residents commuting out, and 173,957 are held by non-residents commuting in. The outbound and inbound flows are not mirror images: 82.6% of city residents who leave the city for work (64,679 of 78,289) land specifically in St. Louis County, with the rest scattering to St. Charles County (5,347), Jefferson County (1,548) and other Missouri counties. The inbound side is far more regional -- just 50.7% of in-commuters (88,140 of 173,957) are St. Louis County residents; 15,763 come from St. Charles County, 14,698 from Jefferson County, and a combined 25,006 from Illinois's St. Clair and Madison Counties across the river. Among the 77 of St. Louis County's 126 municipalities that absorb at least one city-resident commuter, unincorporated St. Louis County leads (15,769 jobs, 19.7% low-wage), followed by Clayton (5,050), Maryland Heights (4,809) and Creve Coeur (3,772). Webster Groves (28.1%) and Richmond Heights (23.7%) post the highest low-wage shares among the top destinations, meaning a disproportionate share of what they absorb is lower-paying work. The single largest origin-destination pair in the extract (111 jobs) runs from a St. Louis County block group to city block group 295101186001 -- the same downtown job-center block group (20,228 LODES jobs against 1,807 residents) flagged in this catalog's ambient-crime-rate analysis.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/city-county-commute-flows-regional-transit/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; The Region, Elections, History &amp; Economy</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">The Region, Elections, History &amp; Economy</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Using 149,566 LODES block-group commute pairs, how many city residents work in St. Louis County and how many county residents work in the city, which county municipalities absorb the most low-wage city-resident workers, and where would a regional transit conversation actually have to start?</p>
+    <h1>82.6% of City Residents Who Commute Out Land in St. Louis County; Only Half of In-Commuters Do</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Across 307,668 LODES block-group origin-destination jobs touching St. Louis City, 55,422 are internal (both ends inside the city), 78,289 are held by city residents commuting out, and 173,957 are held by non-residents commuting in. The outbound and inbound flows are not mirror images: 82.6% of city residents who leave the city for work (64,679 of 78,289) land specifically in St. Louis County, with the rest scattering to St. Charles County (5,347), Jefferson County (1,548) and other Missouri counties.</p>
+        <p class="lead">The inbound side is far more regional -- just 50.7% of in-commuters (88,140 of 173,957) are St. Louis County residents; 15,763 come from St. Charles County, 14,698 from Jefferson County, and a combined 25,006 from Illinois&#39;s St. Clair and Madison Counties across the river. Among the 77 of St. Louis County&#39;s 126 municipalities that absorb at least one city-resident commuter, unincorporated St. Louis County leads (15,769 jobs, 19.7% low-wage), followed by Clayton (5,050), Maryland Heights (4,809) and Creve Coeur (3,772).</p>
+        <p class="lead">Webster Groves (28.1%) and Richmond Heights (23.7%) post the highest low-wage shares among the top destinations, meaning a disproportionate share of what they absorb is lower-paying work. The single largest origin-destination pair in the extract (111 jobs) runs from a St. Louis County block group to city block group 295101186001 -- the same downtown job-center block group (20,228 LODES jobs against 1,807 residents) flagged in this catalog&#39;s ambient-crime-rate analysis.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/city-county-commute-flows-regional-transit/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for lodes-commutes, lodes-jobs, acs-block-groups, and municipal-boundaries. Using 149,566 LODES block-group commute pairs, how many city residents work in St. Louis County and vice versa, which county municipalities absorb the most low-wage city-resident workers, and where would regional transit have to start? In DuckDB with spatial and httpfs: lodes-commutes is tabular with home_geoid, work_geoid, home_in_city, work_in_city, jobs, jobs_earn_low, jobs_earn_mid and jobs_earn_high. Sum jobs across the four quadrants of home_in_city x work_in_city to get internal, outbound, inbound and pass-through totals, then break outbound and inbound by earnings band. Block-group GEOIDs are 12 digits, the tract is left(geoid, 11), the city is prefix &#39;29510&#39; and St. Louis County is &#39;29189&#39;. The city catalog&#39;s acs-block-groups holds only the 314 city block groups, so pull county block-group geometry in place from the national mirror at https://data.source.coop/portolan-mirrors/us-census-catalog/block-groups/bg-income/bg-income.parquet (geoid, median_hh_income, pct_below_poverty, geometry) filtered to geoid LIKE &#39;29189%&#39;, and assign each county work_geoid to a municipality with ST_Within(ST_Centroid(bg.geometry), muni.geometry) against municipal-boundaries (MUNICIPALITY, MUNI, MUNICODE, SQ_MILES, 126 rows) — transform to EPSG:26915 with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) before any distance or area figure. Rank municipalities by total city-resident jobs and by jobs_earn_low, and compute each one&#39;s low-wage share. On the city side, join lodes-jobs (geoid, jobs_total, jobs_earn_low, workers_resident, jobs_healthcare, jobs_education, jobs_retail, jobs_food_accomm) to acs-block-groups to show which city block groups export the most low-wage commuters and how many of their households have no vehicle (pct_hh_no_vehicle, hh_no_vehicle). Close with the corridors implied by the top origin-destination pairs. Metro GTFS transit-routes and transit-stops are not yet mirrored here, so say explicitly that the transit framing is inferred from flows rather than measured against service, and that the analysis should be re-run against GTFS stop and frequency data once those collections land. Caveats: LODES includes out-of-state residents working in Missouri but not city residents working out of state, so Illinois flows are asymmetric; LODES is administrative, zero-filled and has no margins of error, while the ACS context does; and workplace geocoding in LODES is to the employer&#39;s reporting unit, which concentrates multi-site employers." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="City-Resident Jobs Absorbed by St. Louis County Municipalities">
+    <div id="sa-q-map-root" data-question-id="city-county-commute-flows-regional-transit" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">City-Resident Jobs Absorbed by St. Louis County Municipalities</h2>
+          <p class="sa-q-map-sub">Click a municipality for the number of city-resident jobs it absorbs</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">City Residents Working Outside the City</div>
+      <div class="kpi-val">78,289 jobs</div>
+      <div class="kpi-detail">82.6% (64,679) specifically in St. Louis County; rest to St. Charles, Jefferson &amp; beyond</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Non-Residents Working in the City</div>
+      <div class="kpi-val">173,957 jobs</div>
+      <div class="kpi-detail">Only 50.7% (88,140) from St. Louis County; 25,006 from Illinois&#39;s St. Clair &amp; Madison Counties</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Top County Destination for City Workers</div>
+      <div class="kpi-val">Unincorp. St. Louis Co.</div>
+      <div class="kpi-detail">15,769 city-resident jobs (19.7% low-wage); Clayton (5,050) and Maryland Heights (4,809) follow</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Internal City Commutes</div>
+      <div class="kpi-val">55,422 jobs</div>
+      <div class="kpi-detail">Both home and workplace inside the city, out of 307,668 total OD pairs in the extract</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Top 12 St. Louis County Municipalities Absorbing City-Resident Commuters</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Municipality</th><th class="r">City-Resident Jobs</th><th class="r">Low-Wage Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">UNINCORPORATED</td><td class="r">15,769</td><td class="r">19.7%</td>
+          </tr>
+          <tr>
+            <td class="l">CLAYTON</td><td class="r">5,050</td><td class="r">13.8%</td>
+          </tr>
+          <tr>
+            <td class="l">MARYLAND HEIGHTS</td><td class="r">4,809</td><td class="r">17.2%</td>
+          </tr>
+          <tr>
+            <td class="l">CREVE COEUR</td><td class="r">3,772</td><td class="r">16.1%</td>
+          </tr>
+          <tr>
+            <td class="l">CHESTERFIELD</td><td class="r">2,822</td><td class="r">15.7%</td>
+          </tr>
+          <tr>
+            <td class="l">TOWN &amp; COUNTRY</td><td class="r">2,683</td><td class="r">13.2%</td>
+          </tr>
+          <tr>
+            <td class="l">BRENTWOOD</td><td class="r">2,128</td><td class="r">22.4%</td>
+          </tr>
+          <tr>
+            <td class="l">HAZELWOOD</td><td class="r">1,990</td><td class="r">21.2%</td>
+          </tr>
+          <tr>
+            <td class="l">RICHMOND HEIGHTS</td><td class="r">1,824</td><td class="r">23.7%</td>
+          </tr>
+          <tr>
+            <td class="l">WEBSTER GROVES</td><td class="r">1,702</td><td class="r">28.1%</td>
+          </tr>
+          <tr>
+            <td class="l">KIRKWOOD</td><td class="r">1,614</td><td class="r">27.2%</td>
+          </tr>
+          <tr>
+            <td class="l">FENTON</td><td class="r">1,582</td><td class="r">13.9%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> lodes-commutes only flags home_in_city/work_in_city booleans (inside St. Louis City or not); identifying flows specifically to or from St. Louis County required a separate spatial join of each non-city block group against the county&#39;s own municipal-boundaries layer, using county block-group geometry pulled from a national Census mirror (the city catalog&#39;s acs-block-groups table holds only the 314 CITY block groups).</p>
+    <p class="caveat">&#39;UNINCORPORATED&#39; is a literal municipality value in the county&#39;s own dataset standing in for unincorporated county land, not a data gap. Of 126 county municipalities, only 77 absorb at least one city-resident commuter in this extract; the rest register zero and are omitted. LODES is administrative, zero-filled 2022-vintage data with no margins of error; it geocodes jobs to the employer&#39;s reporting-unit address (which can concentrate multi-site employers at one point) and does not cover self-employed or informal workers.</p>
+    <p class="caveat">Metro GTFS transit-routes and transit-stops are not yet mirrored in this catalog, so the transit framing here is inferred purely from commute-flow volume and should be re-run against real GTFS stop and frequency data once those collections land -- this analysis identifies where regional transit demand concentrates, not whether existing service meets it.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/people-and-equity/lodes-commutes/collection.json">LODES Commute Flows</a> <a class="ds-chip" href="/314maps/#/people-and-equity/lodes-jobs/collection.json">LODES Jobs</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/municipal-boundaries/collection.json">County Municipal Boundaries</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- City &lt;-&gt; St. Louis County commute flows from LODES block-group OD pairs.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+-- Quadrant totals (home_in_city x work_in_city)
+SELECT home_in_city, work_in_city,
+  SUM(jobs) AS total_jobs, SUM(jobs_earn_low) AS low, SUM(jobs_earn_mid) AS mid, SUM(jobs_earn_high) AS high,
+  count(*) AS n_pairs
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;)
+GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- How much of the &quot;not in city&quot; side is specifically St. Louis County (FIPS 29189) vs. elsewhere
+SELECT
+  SUM(jobs) FILTER (home_in_city=true AND work_in_city=false AND work_geoid LIKE &#39;29189%&#39;) AS city_to_stlco,
+  SUM(jobs) FILTER (home_in_city=true AND work_in_city=false) AS city_outbound_total,
+  SUM(jobs) FILTER (home_in_city=false AND work_in_city=true AND home_geoid LIKE &#39;29189%&#39;) AS stlco_to_city,
+  SUM(jobs) FILTER (home_in_city=false AND work_in_city=true) AS city_inbound_total
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;);
+
+-- Assign St. Louis County block groups (pulled from the national census mirror, since the
+-- city catalog&#39;s acs-block-groups holds only the 314 CITY block groups) to a county municipality
+CREATE TEMP TABLE county_bg_t AS
+SELECT geoid, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/portolan-mirrors/us-census-catalog/block-groups/bg-income/bg-income.parquet&#39;)
+WHERE geoid LIKE &#39;29189%&#39;;
+
+CREATE TEMP TABLE muni_t AS
+SELECT MUNICIPALITY, MUNI, MUNICODE, SQ_MILES,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/municipal-boundaries/municipal-boundaries.parquet&#39;);
+
+CREATE TEMP TABLE bg_muni AS
+SELECT b.geoid, m.MUNICIPALITY
+FROM county_bg_t b
+LEFT JOIN muni_t m ON ST_Within(ST_Centroid(b.g26915), m.g26915);
+
+-- Rank county municipalities by total city-resident jobs absorbed (and low-wage share)
+WITH outbound AS (
+  SELECT work_geoid, SUM(jobs) AS jobs, SUM(jobs_earn_low) AS low
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;)
+  WHERE home_in_city = true AND work_in_city = false
+  GROUP BY work_geoid
+)
+SELECT bm.MUNICIPALITY,
+  SUM(o.jobs) AS total_city_resident_jobs,
+  SUM(o.low) AS low_wage_jobs,
+  ROUND(100.0 * SUM(o.low) / SUM(o.jobs), 1) AS pct_low_wage
+FROM outbound o
+JOIN bg_muni bm ON bm.geoid = o.work_geoid
+WHERE bm.MUNICIPALITY IS NOT NULL
+GROUP BY bm.MUNICIPALITY
+ORDER BY total_city_resident_jobs DESC;
+
+-- City block groups exporting the most low-wage commuters (context: no-vehicle households)
+WITH outbound_by_home AS (
+  SELECT home_geoid, SUM(jobs) AS jobs_out, SUM(jobs_earn_low) AS low_out
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;)
+  WHERE home_in_city = true AND work_in_city = false
+  GROUP BY home_geoid
+)
+SELECT o.home_geoid, o.jobs_out, o.low_out, bg.pct_hh_no_vehicle, bg.hh_no_vehicle, bg.median_hh_income
+FROM outbound_by_home o
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;) bg
+  ON bg.geoid = o.home_geoid
+ORDER BY o.low_out DESC LIMIT 15;
+
+-- Top cross-jurisdiction origin-destination pairs
+SELECT home_geoid, work_geoid, jobs
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;)
+WHERE home_in_city != work_in_city
+ORDER BY jobs DESC LIMIT 15;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- City &lt;-&gt; St. Louis County commute flows from LODES block-group OD pairs.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+-- Quadrant totals (home_in_city x work_in_city)
+SELECT home_in_city, work_in_city,
+  SUM(jobs) AS total_jobs, SUM(jobs_earn_low) AS low, SUM(jobs_earn_mid) AS mid, SUM(jobs_earn_high) AS high,
+  count(*) AS n_pairs
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;)
+GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- How much of the &quot;not in city&quot; side is specifically St. Louis County (FIPS 29189) vs. elsewhere
+SELECT
+  SUM(jobs) FILTER (home_in_city=true AND work_in_city=false AND work_geoid LIKE &#39;29189%&#39;) AS city_to_stlco,
+  SUM(jobs) FILTER (home_in_city=true AND work_in_city=false) AS city_outbound_total,
+  SUM(jobs) FILTER (home_in_city=false AND work_in_city=true AND home_geoid LIKE &#39;29189%&#39;) AS stlco_to_city,
+  SUM(jobs) FILTER (home_in_city=false AND work_in_city=true) AS city_inbound_total
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;);
+
+-- Assign St. Louis County block groups (pulled from the national census mirror, since the
+-- city catalog&#39;s acs-block-groups holds only the 314 CITY block groups) to a county municipality
+CREATE TEMP TABLE county_bg_t AS
+SELECT geoid, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/portolan-mirrors/us-census-catalog/block-groups/bg-income/bg-income.parquet&#39;)
+WHERE geoid LIKE &#39;29189%&#39;;
+
+CREATE TEMP TABLE muni_t AS
+SELECT MUNICIPALITY, MUNI, MUNICODE, SQ_MILES,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/municipal-boundaries/municipal-boundaries.parquet&#39;);
+
+CREATE TEMP TABLE bg_muni AS
+SELECT b.geoid, m.MUNICIPALITY
+FROM county_bg_t b
+LEFT JOIN muni_t m ON ST_Within(ST_Centroid(b.g26915), m.g26915);
+
+-- Rank county municipalities by total city-resident jobs absorbed (and low-wage share)
+WITH outbound AS (
+  SELECT work_geoid, SUM(jobs) AS jobs, SUM(jobs_earn_low) AS low
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;)
+  WHERE home_in_city = true AND work_in_city = false
+  GROUP BY work_geoid
+)
+SELECT bm.MUNICIPALITY,
+  SUM(o.jobs) AS total_city_resident_jobs,
+  SUM(o.low) AS low_wage_jobs,
+  ROUND(100.0 * SUM(o.low) / SUM(o.jobs), 1) AS pct_low_wage
+FROM outbound o
+JOIN bg_muni bm ON bm.geoid = o.work_geoid
+WHERE bm.MUNICIPALITY IS NOT NULL
+GROUP BY bm.MUNICIPALITY
+ORDER BY total_city_resident_jobs DESC;
+
+-- City block groups exporting the most low-wage commuters (context: no-vehicle households)
+WITH outbound_by_home AS (
+  SELECT home_geoid, SUM(jobs) AS jobs_out, SUM(jobs_earn_low) AS low_out
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;)
+  WHERE home_in_city = true AND work_in_city = false
+  GROUP BY home_geoid
+)
+SELECT o.home_geoid, o.jobs_out, o.low_out, bg.pct_hh_no_vehicle, bg.hh_no_vehicle, bg.median_hh_income
+FROM outbound_by_home o
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;) bg
+  ON bg.geoid = o.home_geoid
+ORDER BY o.low_out DESC LIMIT 15;
+
+-- Top cross-jurisdiction origin-destination pairs
+SELECT home_geoid, work_geoid, jobs
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet&#39;)
+WHERE home_in_city != work_in_city
+ORDER BY jobs DESC LIMIT 15;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related The Region, Elections, History &amp; Economy Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/city-county-zoning-at-the-municipal-line/">
+        <span class="item-title">What changes when you cross Skinker</span>
+        <span class="item-meta">6 datasets &rarr;</span>
+        <span class="item-desc">How do zoning, street density and land use change at the city-county line — city districts A through L against the county&#39;s unincorporated zoning and 126 municipalities — and which crossings are the sharpest?</span>
+      </a></li>
+      <li><a href="/314maps/questions/election-2024-turnout-vacancy-and-polling-access/">
+        <span class="item-title">The precincts where nobody voted</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Across the 209 city precincts in November 2024, how did turnout track block-group income, vacancy and no-vehicle households, and how far were the lowest-turnout precincts from their polling place?</span>
+      </a></li>
+      <li><a href="/314maps/questions/business-licenses-versus-overture-ground-truth/">
+        <span class="item-title">The city knows 6,239 businesses; Overture claims 20,968</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How do the city&#39;s 6,239 licensed businesses compare with Overture&#39;s 20,968 St. Louis places by category and neighborhood, where does each source see activity the other misses, and which commercial corridors are growing?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

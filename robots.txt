@@ -1,0 +1,29 @@
+# 314maps — St. Louis Open Data
+# LLM-friendly catalog guide: https://research.taylorgeospatial.org/314maps/llms.txt
+# Complete single-file dataset catalog for LLMs: https://research.taylorgeospatial.org/314maps/llms-full.txt
+
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+Sitemap: https://research.taylorgeospatial.org/314maps/sitemap.xml

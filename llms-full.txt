@@ -1,0 +1,1240 @@
+# 314maps — Complete St. Louis Dataset Catalog
+
+> Built by Taylor Geospatial Engine (https://taylorgeospatial.org). Complete single-file reference for all 100 St. Louis public datasets (16,033,964 total records, catalog updated 2026-12-13). Primary site: https://research.taylorgeospatial.org/314maps/ | Summary guide: https://research.taylorgeospatial.org/314maps/llms.txt | Catalog root: https://data.source.coop/tge-labs/314maps/catalog.json
+
+> 50 curated cross-dataset questions already have precomputed answers -- reproducible DuckDB SQL, KPIs, and an interactive map -- at https://research.taylorgeospatial.org/314maps/questions/. Read a question's own answer page before re-deriving a query from scratch.
+
+## For AI Agents: How to Query This Data
+
+- **Start here:** the [314maps catalog AGENTS.md](https://data.source.coop/tge-labs/314maps/AGENTS.md) is the hub -- it explains the catalog structure and links every collection's own AGENTS.md.
+- **Source catalogs:** [City of St. Louis AGENTS.md](https://data.source.coop/tge-labs/st-louis-open-data-mirror/AGENTS.md) (76 collections) and [St. Louis County AGENTS.md](https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/AGENTS.md) (13 collections) -- every collection under each has its own AGENTS.md with tested DuckDB queries, join keys, and quirks.
+- **The definitive querying guide:** load the [reading-portolan skill](https://github.com/portolan-sdi/portolan-skills/blob/main/skills/reading-portolan/SKILL.md) -- it covers STAC metadata, DuckDB over GeoParquet/Parquet, COGs, and PMTiles maps for any Portolan catalog. Claude Code: `/plugin marketplace add portolan-sdi/portolan-skills` then `/plugin install portolan@portolan-skills`. No plugin support? Read it raw: https://raw.githubusercontent.com/portolan-sdi/portolan-skills/main/skills/reading-portolan/SKILL.md
+- **Geocoding a place name:** the [stlouis-gazetteer collection](https://data.source.coop/tge-labs/314maps/property-and-land/stlouis-gazetteer/collection.json) resolves a name to a bbox, per the [stac-gazetteer](https://github.com/cholmes/stac-gazetteer) extension.
+- **Format ground truth and more catalogs:** the [Portolan specification](https://github.com/portolan-sdi/portolan-spec) defines the metadata; [registry.portolan-sdi.org](https://registry.portolan-sdi.org) lists every other registered Portolan catalog.
+
+## Property & Land (12 datasets)
+
+Parcels and their history, zoning, land use, city blocks, property sales and tax records, tax abatements, and the Overture address and building-footprint extracts that sit on top of them — for the City of St. Louis and for unincorporated St. Louis County.
+
+### Parcels (`parcels`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 134,298 · **File size:** 30.1 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Assessor's Office · **License:** other
+- **Keywords:** parcels, Assessor's Office
+- **Description:** Current and historic parcel data
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/parcels.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/parcels/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet') LIMIT 10;`
+
+### Parcels (Historical, 1997-2020) (`parcels-history`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 3,106,506 · **File size:** 142.0 MB · **Updated:** 2026-08-14
+- **Published by:** City of St. Louis — Assessor's Office · **License:** other
+- **Keywords:** parcels, asset-parcel, Assessor's Office
+- **Description:** Current and historic parcel data
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/parcels-history.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/parcels-history/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels-history/parcels-history.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels-history/parcels-history.parquet') LIMIT 10;`
+
+### Strategic Land Use Plan (`land-use`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 11,567 · **File size:** 5.3 MB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Planning and Urban Design · **License:** other
+- **Keywords:** slup, planning, land use, Planning and Urban Design
+- **Description:** Strategic land use (SLUP),parcel, and zoning data
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/land-use.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/land-use/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/land-use/land-use.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/land-use/land-use.parquet') LIMIT 10;`
+
+### Zoning (`zoning`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 126,911 · **File size:** 16.2 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Planning and Urban Design · **License:** other
+- **Keywords:** Planning and Urban Design
+- **Description:** Strategic land use (SLUP),parcel, and zoning data
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/zoning.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/zoning/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/zoning/zoning.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/zoning/zoning.parquet') LIMIT 10;`
+
+### City Blocks (`city-blocks`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 5,857 · **File size:** 6.9 MB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Assessor's Office · **License:** other
+- **Keywords:** city blocks, Assessor's Office
+- **Description:** Information about city blocks. A city block, residential block, urban block, or simply "block" is a central element of urban planning and urban design.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/city-blocks.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/city-blocks/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-blocks/city-blocks.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-blocks/city-blocks.parquet') LIMIT 10;`
+
+### Property Sales (`property-sales`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 191,829 · **File size:** 2.3 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Assessor's Office · **License:** other
+- **Keywords:** asset-parcel, property address, Assessor's Office
+- **Description:** Dataset describes real estate sale prices for recent property sales in the city. A separate table describes codes for different type of sales.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/property-sales.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/property-sales/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/property-sales/property-sales.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/property-sales/property-sales.parquet') LIMIT 10;`
+
+### Property Taxes (`property-taxes`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 135,640 · **File size:** 14.4 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Assessor's Office · **License:** other
+- **Keywords:** asset-parcel, property address, taxes, Assessor's Office
+- **Description:** Property tax records by parcel
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/property-taxes.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/property-taxes/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/property-taxes/property-taxes.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/property-taxes/property-taxes.parquet') LIMIT 10;`
+
+### Tax-abated Parcels (`tax-abated-parcels`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 1,440 · **File size:** 457.3 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** St. Louis Development Corporation
+- **Description:** Parcels within the City of Saint Louis that have obtained and activated an abatement on real estate taxes.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/tax-abated-parcels.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/tax-abated-parcels/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tax-abated-parcels/tax-abated-parcels.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tax-abated-parcels/tax-abated-parcels.parquet') LIMIT 10;`
+
+### Overture Addresses (`overture-addresses`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 99,070 · **File size:** 9.0 MB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** other
+- **Keywords:** overture, Overture Maps Foundation, addresses, address
+- **Description:** Address points from the Overture addresses theme (currently in Alpha). An address represents a physical place through a series of attributes — street number, street name, unit, address levels, postal code, and/or country — together with a point geometry giving the approximate location most commonly associated with it. The theme aggregates open government address datasets, each carrying its own permissive open license, recorded per feature in the sources column. Useful for geocoding, validation, and conflation with buildings and places. Overture documents this data well: the addresses theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of its feature type — address. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0. Coverage caveat: the theme's aggregated government datasets do not yet include the City of St. Louis itself — the ~99,000 points here are the St. Louis County and Illinois fringe that falls inside the bounding box (Wellston, Ferguson, Jennings, Cahokia, and neighbors), with almost nothing between the city limits. Uniquely among the Overture collections here, the map tiles are built locally from this extract: Overture's own global address tiles are just as empty for St. Louis, and only exist at z14.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-addresses.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/overture-addresses/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/overture-addresses/overture-addresses.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/overture-addresses/overture-addresses.parquet') LIMIT 10;`
+
+### Overture Buildings (`overture-buildings`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 194,388 · **File size:** 26.2 MB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** ODbL-1.0
+- **Keywords:** overture, Overture Maps Foundation, buildings, building, building part
+- **Description:** Building footprints and building parts from the Overture Maps buildings theme, which describes human-made structures with roofs or interior spaces that are permanently or semi-permanently in one place. Overture's goal is to provide the world's most comprehensive set of building structures compiled from the best available open data sources. Where known, buildings carry height, number of floors, and facade and roof attributes, supporting 2D and 3D visualization, data enrichment via GERS IDs, and spatial analysis. Both feature types are merged here, with an overture_type column telling buildings from building parts. Overture documents this data well: the buildings theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of the feature types merged here — building, building_part. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0, and the map tiles reference Overture's own global PMTiles for that same release — the tiles behind explore.overturemaps.org.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-buildings.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/overture-buildings/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/overture-buildings/overture-buildings.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/overture-buildings/overture-buildings.parquet') LIMIT 10;`
+
+### Zoning in Unincorporated Areas (`stlouis-county-zoning`)
+- **Topic:** Property & Land
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 2,605 · **File size:** 5.6 MB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County GIS Service Center · **License:** other
+- **Description:** Zoning district boundaries in unincorporated St. Louis County, Missouri. Incorporated municipalities set their own zoning and are not covered here.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-zoning.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/stlouis-county-zoning/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/zoning/zoning.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/zoning/zoning.parquet') LIMIT 10;`
+
+### St. Louis Gazetteer & Address Index (`stlouis-gazetteer`)
+- **Topic:** Property & Land
+- **Format:** Data table (Parquet)
+- **Records:** 786,159 · **File size:** 34.0 MB · **Updated:** 2026-12-12
+- **Published by:** City of St. Louis — Information Technology Services Agency · **License:** other
+- **Keywords:** gazetteer, geocoding, addresses, place names, search, St. Louis, stac-gazetteer
+- **Description:** A searchable names index for the St. Louis region: 786,159 municipalities, neighborhoods, wards, ZIP codes, election precincts, historic districts, police districts, landmarks, parks, schools, places, street names and street addresses, each with a bounding box. Derived from this mirror's own collections (city boundary, neighborhoods, wards 2020 and 2010, ZIP codes, election precincts, historic districts and landmarks, police districts, parks, schools, Overture places, street centerlines and parcel situs addresses), the St. Louis County mirror's municipal boundaries, and the USDOT National Address Database (release 24, Missouri) for addresses outside the city line. Follows the STAC Gazetteer extension v1.0.0: rows ascend by the UTF-8 bytes of name_norm (normalization nfd-strip-marks-lower/1) in 4,096-row row groups, so a browser can prefix-search it over HTTP Range requests with no server, no database and no full download.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/stlouis-gazetteer.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/property-and-land/stlouis-gazetteer/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/stlouis-gazetteer/stlouis-gazetteer.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/stlouis-gazetteer/stlouis-gazetteer.parquet') LIMIT 10;`
+
+## Vacancy & Blight (5 datasets)
+
+Land Reutilization Authority holdings, the city's parcel-level vacancy composite, the Building Division's vacant-building register, demolition permits, and the Market Value Analysis — the layers used together to map abandonment, blight, and reinvestment potential across St. Louis.
+
+### LRA Property (`lra-property`)
+- **Topic:** Vacancy & Blight
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 9,467 · **File size:** 1.9 MB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** asset-parcel, inspections, property address, property owner, service provided details, St. Louis Development Corporation
+- **Description:** Land Reutilization Authority data and search.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/lra-property.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/vacancy-and-blight/lra-property/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet') LIMIT 10;`
+
+### Parcel Vacancy Composite (`vacancy-composite`)
+- **Topic:** Vacancy & Blight
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 20,694 · **File size:** 6.1 MB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** vacancy, sldc, St. Louis Development Corporation
+- **Description:** Parcel-level vacancy indicators for St. Louis: vacant buildings, condemnations, tax delinquency, LRA ownership, and private vacancy, compiled by SLDC.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/vacancy-composite.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/vacancy-and-blight/vacancy-composite/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet') LIMIT 10;`
+
+### 2024 Market Value Analysis (`market-value-analysis`)
+- **Topic:** Vacancy & Blight
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 314 · **File size:** 278.2 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Community Development Administration · **License:** other
+- **Keywords:** mva, market value analysis, cda, housing market, Community Development Administration
+- **Description:** The Market Value Analysis (MVA) is an in-depth study and mapping of a community's housing market. It reveals the mosaic of market conditions in St. Louis.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/market-value-analysis.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/vacancy-and-blight/market-value-analysis/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/market-value-analysis/market-value-analysis.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/market-value-analysis/market-value-analysis.parquet') LIMIT 10;`
+
+### Demolition Permits (`demolition-permits`)
+- **Topic:** Vacancy & Blight
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 24 · **File size:** 8.7 KB · **Updated:** 2026-12-12
+- **Published by:** City of St. Louis — Building Commissioner · **License:** other
+- **Keywords:** asset-parcel, contractor, inspections, permits, property address, property owner, Building Commissioner
+- **Description:** Demolition permits
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/demolition-permits.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/vacancy-and-blight/demolition-permits/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/demolition-permits/demolition-permits.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/demolition-permits/demolition-permits.parquet') LIMIT 10;`
+
+### Vacant Buildings (`vacant-buildings`)
+- **Topic:** Vacancy & Blight
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 9,162 · **File size:** 48.8 KB · **Updated:** 2026-12-12
+- **Published by:** City of St. Louis — Building Commissioner · **License:** other
+- **Keywords:** Building Commissioner
+- **Description:** Contains a list of all vacant buildings as maintained by the Building Division inspectors, includes list of violations and invoices
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/vacant-buildings.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/vacancy-and-blight/vacant-buildings/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacant-buildings/vacant-buildings.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacant-buildings/vacant-buildings.parquet') LIMIT 10;`
+
+## Housing & Permits (8 datasets)
+
+Occupancy, electrical, mechanical, plumbing and building permit records from the City of St. Louis Building Division, with the inspections that follow them — the permit and enforcement trail behind construction, renovation, and reoccupation.
+
+### Occupancy Permits (`occupancy-permits`)
+- **Topic:** Housing & Permits
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 76,959 · **File size:** 6.9 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Building Commissioner · **License:** other
+- **Keywords:** asset-parcel, contractor, permits, property address, property owner, Building Commissioner
+- **Description:** Commercial, industrial, and occupancy building permits in the City of St. Louis
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/occupancy-permits.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/housing-and-permits/occupancy-permits/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/occupancy-permits/occupancy-permits.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/occupancy-permits/occupancy-permits.parquet') LIMIT 10;`
+
+### Electrical Permits (`electrical-permits`)
+- **Topic:** Housing & Permits
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 296,930 · **File size:** 13.5 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Building Commissioner · **License:** other
+- **Keywords:** asset-building, asset-parcel, contractor, inspections, permits, property address, property owner, Building Commissioner
+- **Description:** Data on commercial, industrial, and residential electrical permits in the City of St. Louis
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/electrical-permits.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/housing-and-permits/electrical-permits/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/electrical-permits/electrical-permits.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/electrical-permits/electrical-permits.parquet') LIMIT 10;`
+
+### Mechanical Permits (`mechanical-permits`)
+- **Topic:** Housing & Permits
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 68,717 · **File size:** 4.2 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Building Commissioner · **License:** other
+- **Keywords:** hvac, mechanical, sprinklers, Building Commissioner
+- **Description:** Mechanical permit information by property type, year, neighborhood, ward, and project type.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/mechanical-permits.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/housing-and-permits/mechanical-permits/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/mechanical-permits/mechanical-permits.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/mechanical-permits/mechanical-permits.parquet') LIMIT 10;`
+
+### Plumbing Permits (`plumbing-permits`)
+- **Topic:** Housing & Permits
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 209,983 · **File size:** 9.8 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Building Commissioner · **License:** other
+- **Keywords:** asset-prcl, permits, property address, property owner, Building Commissioner
+- **Description:** Plumbing permit information by property type, year, neighborhood, ward, and project type.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/plumbing-permits.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/housing-and-permits/plumbing-permits/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/plumbing-permits/plumbing-permits.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/plumbing-permits/plumbing-permits.parquet') LIMIT 10;`
+
+### Building Permits (`building-permits`)
+- **Topic:** Housing & Permits
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 91 · **File size:** 2.4 KB · **Updated:** 2026-12-12
+- **Published by:** City of St. Louis — Building Commissioner · **License:** other
+- **Keywords:** asset-building, asset-parcel, contractor, inspections, permits, property address, property owner, Building Commissioner
+- **Description:** Data on commercial, industrial, and residential building permits in the City of St. Louis
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/building-permits.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/housing-and-permits/building-permits/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/building-permits/building-permits.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/building-permits/building-permits.parquet') LIMIT 10;`
+
+### Mortgage Lending (HMDA LAR) — St. Louis City (`mortgage-lending`)
+- **Topic:** Housing & Permits
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 41,481 · **File size:** 721.8 KB · **Updated:** 2026-12-13
+- **Published by:** Federal Financial Institutions Examination Council (FFIEC) / Consumer Financial Protection Bureau (CFPB) · **License:** other
+- **Keywords:** Federal Financial Institutions Examination Council (FFIEC)
+- **Description:** Home Mortgage Disclosure Act (HMDA) Loan Application Register (LAR) records for St. Louis city, 2022-2025: every reportable mortgage application at a covered lender, with the action taken (originated, denied, withdrawn...), denial reasons, loan terms, and the applicant's and tract's demographic and economic context. Published by the Federal Financial Institutions Examination Council (FFIEC) and the Consumer Financial Protection Bureau (CFPB) from lenders' required disclosures. Not a city dataset — see AGENTS.md for the tract join and the redlining-overlay method.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/mortgage-lending.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/housing-and-permits/mortgage-lending/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/mortgage-lending/mortgage-lending.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/mortgage-lending/mortgage-lending.parquet') LIMIT 10;`
+
+### Building Inspections - Existing Structures (`building-inspections`)
+- **Topic:** Housing & Permits
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 1,277 · **File size:** 185.8 KB · **Updated:** 2026-12-12
+- **Published by:** City of St. Louis — Building Commissioner · **License:** other
+- **Keywords:** Building Commissioner
+- **Description:** Includes building inspections that have had complaints lodged against them. Includes results from violation letters to structural condemnations
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/building-inspections.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/housing-and-permits/building-inspections/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/building-inspections/building-inspections.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/building-inspections/building-inspections.parquet') LIMIT 10;`
+
+### Housing Conservation Inspections (`housing-conservation-inspections`)
+- **Topic:** Housing & Permits
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 1,413 · **File size:** 129.3 KB · **Updated:** 2026-12-12
+- **Published by:** City of St. Louis — Building Commissioner · **License:** other
+- **Keywords:** Building Commissioner
+- **Description:** List of housing conservation inspections performed by Building Division inspectors
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/housing-conservation-inspections.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/housing-and-permits/housing-conservation-inspections/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/housing-conservation-inspections/housing-conservation-inspections.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/housing-conservation-inspections/housing-conservation-inspections.parquet') LIMIT 10;`
+
+## Safety & Emergency (9 datasets)
+
+SLMPD NIBRS crime incidents, police districts, outdoor warning siren locations, and 2025 tornado damage for the city, alongside St. Louis County 911 emergency service number zones, fire districts, county police patrol areas, and municipal police departments.
+
+### Crime (NIBRS) (`crime`)
+- **Topic:** Safety & Emergency
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 389,454 · **File size:** 11.2 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Metropolitan Police Department · **License:** other
+- **Keywords:** crime, police, nibrs, Metropolitan Police Department
+- **Description:** Downloadable NIBRS crime data published by the St. Louis Metropolitan Police Department.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/crime.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/safety-and-emergency/crime/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/crime/crime.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/crime/crime.parquet') LIMIT 10;`
+
+### Police District Boundaries (`police-districts`)
+- **Topic:** Safety & Emergency
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 6 · **File size:** 29.0 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Police Department · **License:** other
+- **Keywords:** Police Department
+- **Description:** GIS data for police district boundaries
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/police-districts.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/safety-and-emergency/police-districts/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/police-districts/police-districts.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/police-districts/police-districts.parquet') LIMIT 10;`
+
+### Siren Locations (`siren-locations`)
+- **Topic:** Safety & Emergency
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 58 · **File size:** 27.3 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — City Emergency Management Agency · **License:** other
+- **Keywords:** sirens, gis, City Emergency Management Agency
+- **Description:** Public emergency siren locations. While these sirens are generally thought of as "tornado sirens" they can be used in other circumstances/emergencies.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/siren-locations.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/safety-and-emergency/siren-locations/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/siren-locations/siren-locations.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/siren-locations/siren-locations.parquet') LIMIT 10;`
+
+### May 2025 Tornado Damage (`tornado-damage-2025`)
+- **Topic:** Safety & Emergency
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 287 · **File size:** 38.8 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — City Emergency Management Agency · **License:** other
+- **Keywords:** tornado, nws, damage assessment, City Emergency Management Agency
+- **Description:** NWS/NOAA damage assessment data for the May 2025 St. Louis tornado, with Prop NS property stabilization and sales status.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/tornado-damage-2025.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/safety-and-emergency/tornado-damage-2025/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet') LIMIT 10;`
+
+### Tornado Assistance Registrations (FEMA DR-4877) (`tornado-assistance`)
+- **Topic:** Safety & Emergency
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 16,199 · **File size:** 198.1 KB · **Updated:** 2026-12-13
+- **Published by:** Federal Emergency Management Agency (FEMA) · **License:** other
+- **Keywords:** Federal Emergency Management Agency (FEMA)
+- **Description:** FEMA Individual and Households Program (IHP) registrations for Major Disaster Declaration DR-4877 ("Severe Storms, Straight-line Winds, Tornadoes, and Flooding"), declared for the May 16, 2025 incident that included the St. Louis tornado. One row per valid registration for St. Louis city and St. Louis County, with the FEMA-determined damage assessment (destroyed, habitability repairs required, real/personal property loss value), assistance amounts (Housing Assistance, Other Needs Assistance, total IHP), insurance status, and a Census block-group-level geocode. Not a city dataset — see AGENTS.md for the block-group join and its quirks.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/tornado-assistance.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/safety-and-emergency/tornado-assistance/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-assistance/tornado-assistance.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-assistance/tornado-assistance.parquet') LIMIT 10;`
+
+### Emergency Service Number (ESN) Boundaries (`esn-boundaries`)
+- **Topic:** Safety & Emergency
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 151 · **File size:** 1.0 MB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County Emergency Communications · **License:** other
+- **Description:** Emergency Service Number boundaries within St. Louis County, Missouri. Each polygon records which municipality, police agency, fire district, EMS provider and PSAP (public safety answering point) serve it, so a 911 call from that area routes correctly.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/esn-boundaries.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/safety-and-emergency/esn-boundaries/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/emergency-communications/esn-boundaries/esn-boundaries.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/emergency-communications/esn-boundaries/esn-boundaries.parquet') LIMIT 10;`
+
+### Fire Districts (`fire-districts`)
+- **Topic:** Safety & Emergency
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 60 · **File size:** 473.2 KB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County GIS Service Center · **License:** other
+- **Description:** Fire protection service areas within St. Louis County, Missouri.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/fire-districts.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/safety-and-emergency/fire-districts/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/emergency-communications/fire-districts/fire-districts.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/emergency-communications/fire-districts/fire-districts.parquet') LIMIT 10;`
+
+### County Police Patrol Areas (`patrol-areas`)
+- **Topic:** Safety & Emergency
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 8 · **File size:** 254.5 KB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County Police Department · **License:** other
+- **Description:** Patrol areas of the St. Louis County Police Department, by precinct.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/patrol-areas.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/safety-and-emergency/patrol-areas/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/police/patrol-areas/patrol-areas.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/police/patrol-areas/patrol-areas.parquet') LIMIT 10;`
+
+### Police Departments (`police-departments`)
+- **Topic:** Safety & Emergency
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 103 · **File size:** 955.7 KB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County Police Department · **License:** other
+- **Description:** Police department jurisdictions across St. Louis County, Missouri, with the contact details the County publishes for each agency.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/police-departments.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/safety-and-emergency/police-departments/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/police/police-departments/police-departments.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/police/police-departments/police-departments.parquet') LIMIT 10;`
+
+## Services & Infrastructure (12 datasets)
+
+Citizens' Service Bureau 311 service requests, street centerlines and street permits, street sweeping routes, parking meters, bike infrastructure, lead service line risk, and the Overture transportation and infrastructure extracts — city and county.
+
+### CSB Service Requests (311) (`csb-311-requests`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 1,518,085 · **File size:** 79.8 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Neighborhood Stabilization / CSB · **License:** other
+- **Keywords:** asset-parcel, asset-street maintenance, department, intersection, neighborhood, property address, ward, Neighborhood Stabilization / CSB
+- **Description:** The Citizens' Service Bureau (CSB) is the customer service department for the City of St. Louis. This dataset provides access to some of the data collected when services are requested. The X/Y coordinates are in WGS 84 Web Mercator (EPSG:3857). File new service request here: https://www.stlouis-mo.gov/government/departments/public-safety/neighborhood-stabilization-office/citizens-service-bureau/csb-request-submit.cfm
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/csb-311-requests.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/csb-311-requests/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet') LIMIT 10;`
+
+### Metro Transit Stops (`transit-stops`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 5,215 · **File size:** 393.5 KB · **Updated:** 2026-12-12
+- **Published by:** Bi-State Development Agency dba Metro (Metro Transit) · **License:** other
+- **Keywords:** GTFS, transit, public transportation, Metro Transit, MetroBus, MetroLink, Bi-State Development Agency
+- **Description:** Every stop in Metro Transit's static General Transit Feed Specification (GTFS) feed, as a point, with the service that calls there counted from the feed's own schedule tables. Each stop carries its stop_id and stop_code (the number posted on the flag, and the one Metro's trip planner asks for), the stop name and description as the agency writes them, the GTFS wheelchair_boarding flag, the number of routes serving it, the route short names in a readable list, how many of those routes are bus and how many rail, and two trip counts — weekday_trips on one reference service date and trips_total across every service day in the feed. 5,215 stops, from Chesterfield Valley in west St. Louis County to Shiloh-Scott in Illinois, with the Downtown, Central West End, North Hanley and Fairview Heights transit centers as the busiest. Unlike the city's own datasets in this catalog, this is not City of St. Louis data. The producer is the Bi-State Development Agency dba Metro, a bi-state compact agency rather than a city department, and its service area covers St. Louis city, St. Louis County and the Illinois Metro East — so this collection deliberately extends far past the city line and nothing in it is clipped to the city boundary. Metro Transit – Saint Louis publishes the feed because it "seeks to promote the development of transit related applications as way to further serve the riders of our public transportation system"; the data is offered under the Terms of Use on its developer-resources page, which grant "non-exclusive, limited and revocable rights to use, reproduce, and redistribute" it and provide it "on an 'as is' and 'as available' basis". The GTFS feed is a schedule, not a survey of the street: a stop is here because Metro schedules trips to it, and weekday_trips describes the published timetable rather than service actually operated.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/transit-stops.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/transit-stops/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/transit-stops/transit-stops.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/transit-stops/transit-stops.parquet') LIMIT 10;`
+
+### Metro Transit Routes (`transit-routes`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 122 · **File size:** 389.1 KB · **Updated:** 2026-12-12
+- **Published by:** Bi-State Development Agency dba Metro (Metro Transit) · **License:** other
+- **Keywords:** GTFS, transit, public transportation, Metro Transit, MetroBus, MetroLink, Bi-State Development Agency
+- **Description:** Metro Transit's bus and MetroLink routes as LineStrings — one per route and direction of travel, drawn from the longest alignment in the feed's shapes.txt that the direction's trips actually use. Each line carries the route's own routes.txt attributes (short and long name, GTFS route_type with the specification's name for it, and the agency's route_color/route_text_color), the direction's most common headsign, how many distinct shape variants the direction has in the feed, the stop count, the line's length in kilometres, and trip counts for one reference weekday and for the whole feed. 122 route-directions covering 63 route records: 59 MetroBus routes across Missouri and Illinois, plus the MetroLink Blue and Red light-rail lines, which Metro publishes as two route records each — one per schedule period in the feed. Unlike the city's own datasets in this catalog, this is not City of St. Louis data. The producer is the Bi-State Development Agency dba Metro, a bi-state compact agency rather than a city department, and its network reaches from Chesterfield Valley to Shiloh-Scott, Illinois — so this collection deliberately extends far past the city line and nothing in it is clipped to the city boundary. Metro Transit – Saint Louis publishes the feed because it "seeks to promote the development of transit related applications as way to further serve the riders of our public transportation system"; the data is offered under the Terms of Use on its developer-resources page, which grant "non-exclusive, limited and revocable rights to use, reproduce, and redistribute" it and provide it "on an 'as is' and 'as available' basis". These lines are the shape of the published schedule, not a survey of the right-of-way: a GTFS shape is an approximation of the path a vehicle follows, and Metro publishes white (FFFFFF) as the route color for every bus route, so its own colors distinguish only the two MetroLink lines.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/transit-routes.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/transit-routes/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/transit-routes/transit-routes.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/transit-routes/transit-routes.parquet') LIMIT 10;`
+
+### City Streets (`streets`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 19,858 · **File size:** 2.7 MB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Streets - Director's Office · **License:** other
+- **Keywords:** streets, Streets - Director's Office
+- **Description:** City street GIS data
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/streets.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/streets/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet') LIMIT 10;`
+
+### Street Permits (`street-permits`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 72,473 · **File size:** 1.6 MB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Streets - Street Division · **License:** other
+- **Keywords:** permits, streets, Streets - Street Division
+- **Description:** Permits issued by the Street Department to allow for blocking of the right of way, excavation in the right of way, overdimensional vehicles, and food trucks
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/street-permits.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/street-permits/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/street-permits/street-permits.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/street-permits/street-permits.parquet') LIMIT 10;`
+
+### Street Sweeping Schedule (`street-sweeping`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 84 · **File size:** 53.6 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Streets - Street Division · **License:** other
+- **Keywords:** streets, sweeping, Streets - Street Division
+- **Description:** Street sweeping area schedules from the Streets Division.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/street-sweeping.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/street-sweeping/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/street-sweeping/street-sweeping.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/street-sweeping/street-sweeping.parquet') LIMIT 10;`
+
+### Parking Meters (`parking-meters`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 981 · **File size:** 93.1 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Streets - Director's Office · **License:** other
+- **Keywords:** parking, streets, Streets - Director's Office
+- **Description:** Parking meters from the Streets Division parking services map.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/parking-meters.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/parking-meters/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/parking-meters/parking-meters.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/parking-meters/parking-meters.parquet') LIMIT 10;`
+
+### Bike Infrastructure (`bike-infrastructure`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 2,387 · **File size:** 426.5 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Planning and Urban Design · **License:** other
+- **Keywords:** bike, gis, streets, Planning and Urban Design
+- **Description:** Bicycle infrastructure from the city's Biking Infrastructure Map service: existing bike facilities by type, the Brickline Greenway and Hodiamont Trail, park paths, multi-use paths, and planned and funded major bike facility projects.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/bike-infrastructure.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/bike-infrastructure/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/bike-infrastructure/bike-infrastructure.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/bike-infrastructure/bike-infrastructure.parquet') LIMIT 10;`
+
+### Lead Service Line Inventory (`lead-service-lines`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 112,950 · **File size:** 8.5 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Water Division · **License:** other
+- **Keywords:** water, lead, Water Division
+- **Description:** Lead Service Line Inventory Feature Layer Service
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/lead-service-lines.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/lead-service-lines/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/lead-service-lines/lead-service-lines.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/lead-service-lines/lead-service-lines.parquet') LIMIT 10;`
+
+### Overture Infrastructure (`overture-infrastructure`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 83,227 · **File size:** 8.3 MB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** ODbL-1.0
+- **Keywords:** overture, Overture Maps Foundation, base, infrastructure
+- **Description:** Infrastructure features from the Overture base theme: real-world infrastructure entities such as bridges, airports, runways, aerialways, communication towers, power lines, and transit features like bus stops, platforms, and stations. All features are pulled from OpenStreetMap and converted to the Overture schema, classified by subtype and class. Overture documents this data well: the base theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of its feature type — infrastructure. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0, and the map tiles reference Overture's own global PMTiles for that same release — the tiles behind explore.overturemaps.org.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-infrastructure.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/overture-infrastructure/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/overture-infrastructure/overture-infrastructure.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/overture-infrastructure/overture-infrastructure.parquet') LIMIT 10;`
+
+### Overture Transportation (`overture-transportation`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 188,872 · **File size:** 21.4 MB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** ODbL-1.0
+- **Keywords:** overture, Overture Maps Foundation, transportation, segment, connector
+- **Description:** The Overture transportation theme is a model of how the world's roads, rails, and waterways connect: traversable segments (roads, railways, ferries) and connectors (intersections) representing how people and objects travel, built from OpenStreetMap and enhanced with data from TomTom and other local and regional authoritative sources. It is simple at its core but expressive enough to capture speed limits that change by time of day, one-way streets that allow buses the wrong way, and weight-restricted bridges. Both feature types are merged here, with an overture_type column telling segments from connectors. Overture documents this data well: the transportation theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of the feature types merged here — segment, connector. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0, and the map tiles reference Overture's own global PMTiles for that same release — the tiles behind explore.overturemaps.org.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-transportation.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/overture-transportation/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/overture-transportation/overture-transportation.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/overture-transportation/overture-transportation.parquet') LIMIT 10;`
+
+### Street Centerlines (`stlouis-county-streets`)
+- **Topic:** Services & Infrastructure
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 81,361 · **File size:** 8.7 MB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County GIS Service Center · **License:** other
+- **Description:** Street centerlines with address ranges within St. Louis County and St. Louis City, Missouri. The County maintains this file for the whole metropolitan core, so it reaches beyond the county line - see COUNTYLEFT and COUNTYRIGHT.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-streets.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/services-and-infrastructure/stlouis-county-streets/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/transportation/streets/streets.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/transportation/streets/streets.parquet') LIMIT 10;`
+
+## People & Equity (10 datasets)
+
+American Community Survey estimates at tract and block-group level with margins of error, LODES jobs and commute flows, CDC PLACES health measures, 1930s HOLC redlining grades, and animal bite reports — the demographic, economic, and public-health context for everything else in the catalog.
+
+### ACS Demographics — Block Groups (`acs-block-groups`)
+- **Topic:** People & Equity
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 314 · **File size:** 155.7 KB · **Updated:** 2026-08-14
+- **Published by:** U.S. Census Bureau · **License:** other
+- **Keywords:** census, ACS, American Community Survey, demographics, income, poverty, equity
+- **Description:** Curated demographic, economic, housing and transportation indicators for all 314 census block groups in the City of St. Louis, from the U.S. Census Bureau's American Community Survey (ACS) 2020–2024 5-year estimates. The Census Bureau describes the ACS as "an ongoing survey that provides vital information on a yearly basis about our nation and its people" and "the premier source of detailed information about the nation's people and housing." Every indicator ships with its margin of error (_moe — the Census Bureau publishes ACS margins at the 90% confidence level), and the headline medians and rates also carry a coefficient of variation (_cv) so small-area noise can be flagged instead of mapped as if certain: at block-group scale margins are often large (one St. Louis block group's median household income is $76,466 ± $20,097). Derived percentages propagate error with the Census Bureau's own formulas from the ACS Accuracy of the Data documentation; ACS jam values for suppressed estimates are nulls here, never numbers; medians are published as-is and cannot be aggregated to larger areas. Each column's description names the exact ACS table it comes from. Unlike the city's own datasets in this catalog, this is not City of St. Louis data: it is federal survey data published by the U.S. Census Bureau, extracted for St. Louis city (FIPS 29510) from the ACS table-based Summary File and joined to the Bureau's 2024 cartographic boundary geometries (1:500,000 scale, clipped to the Mississippi shoreline — TIGER/Line extends block groups into the river channel). It is included to show how a city catalog can blend federal demographic context alongside the city's own data.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/acs-block-groups.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/acs-block-groups/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet') LIMIT 10;`
+
+### ACS Demographics — Tracts (`acs-tracts`)
+- **Topic:** People & Equity
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 104 · **File size:** 42.8 KB · **Updated:** 2026-08-14
+- **Published by:** U.S. Census Bureau · **License:** other
+- **Keywords:** census, ACS, American Community Survey, health insurance, disability, demographics
+- **Description:** Indicators the U.S. Census Bureau publishes only at census-tract level — health insurance coverage, disability, nativity, group-quarters population, and race-iterated income and poverty — for all 104 census tracts in the City of St. Louis, from the American Community Survey (ACS) 2020–2024 5-year estimates. The Census Bureau describes the ACS as "an ongoing survey that provides vital information on a yearly basis about our nation and its people." The companion acs-block-groups collection carries the finer-grained indicators; this collection exists because tables like B27001 (health insurance), B18101 (disability), B05002 (nativity), B26001 (group quarters) and the race-iterated B19013B/B17020B have no block-group release. Population and median household income are repeated here as more statistically stable tract-level variants. Every estimate ships with its 90%-confidence margin of error (_moe) and headline rates with a coefficient of variation (_cv); jam values are nulls; each column's description names its ACS table. Unlike the city's own datasets in this catalog, this is not City of St. Louis data: it is federal survey data published by the U.S. Census Bureau, extracted for St. Louis city (FIPS 29510) from the ACS table-based Summary File and joined to the Bureau's 2024 cartographic boundary geometries (1:500,000 scale, clipped to the Mississippi shoreline).
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/acs-tracts.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/acs-tracts/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-tracts/acs-tracts.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-tracts/acs-tracts.parquet') LIMIT 10;`
+
+### CDC PLACES Health Measures (`cdc-places`)
+- **Topic:** People & Equity
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 104 · **File size:** 99.4 KB · **Updated:** 2026-08-14
+- **Published by:** Centers for Disease Control and Prevention · **License:** other
+- **Keywords:** CDC, PLACES, health, small-area estimation
+- **Description:** Forty model-based health measures for all 104 census tracts in the City of St. Louis, from the CDC's PLACES project. CDC describes PLACES as providing "health and health-related data using small area estimation for counties, incorporated and census designated places, census tracts, and ZIP Code Tabulation Areas (ZCTAs) across the United States," with "model-based estimates based on data from the Behavioral Risk Factor Surveillance System (BRFSS), Census decennial population counts and annual county population estimates, and the American Community Survey (ACS) 5-year estimates." Measures span health outcomes (asthma, diabetes, obesity, depression), prevention (checkups, screenings, insurance), health risk behaviors (smoking, binge drinking), disabilities, and health-related social needs (food insecurity, housing insecurity, transportation barriers, utility shut-off risk). Each measure is a crude-prevalence percentage of adults with 95% confidence limits in _lo/_hi columns; column descriptions carry each measure's full name and data year (2022 or 2023 depending on the measure, per the PLACES 2025 release). These are modeled estimates, not direct survey measurements of St. Louis residents — CDC's small-area models combine national survey responses with local population characteristics, so tract values are best used for ranking and pattern-finding, not as precise local measurements. Unlike the city's own datasets in this catalog, this is not City of St. Louis data: it is published by the Centers for Disease Control and Prevention, extracted for St. Louis city (FIPS 29510) from the PLACES tract-level release and joined to the Census Bureau's 2024 cartographic boundary geometries.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/cdc-places.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/cdc-places/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/cdc-places/cdc-places.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/cdc-places/cdc-places.parquet') LIMIT 10;`
+
+### HOLC Redlining Grades (1930s) (`holc-redlining`)
+- **Topic:** People & Equity
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 127 · **File size:** 40.5 KB · **Updated:** 2026-08-14
+- **Published by:** Mapping Inequality, Digital Scholarship Lab, University of Richmond · **License:** CC-BY-NC-SA-4.0
+- **Keywords:** redlining, HOLC, Mapping Inequality, history, equity
+- **Description:** The 1930s Home Owners' Loan Corporation (HOLC) "residential security" grades for St. Louis, from the University of Richmond's Mapping Inequality project, which says of the source maps: "These maps, created in the 1930s, were used to grade the 'security' of real estate investments, leading to the practice known as redlining." Each polygon carries its grade — A ("Best"), B ("Still Desirable"), C ("Definitely Declining"), D ("Hazardous") — along with the neighborhood label from the original map sheet and the map's own fill color. Areas graded D were systematically denied mortgage capital, and the D-grade footprint remains one of the strongest predictors of present-day disinvestment; joining these 127 polygons against this catalog's parcel, vacancy, LRA land-bank and ACS income data shows that persistence directly. Unlike the city's own datasets in this catalog, this is not City of St. Louis data: it is historical scholarship published by Mapping Inequality (Digital Scholarship Lab, University of Richmond), extracted for St. Louis from the project's national dataset as mirrored on Source Cooperative, and licensed CC BY-NC-SA 4.0 — the one collection in this catalog with a non-commercial license. Citation: Robert K. Nelson, LaDale Winling, et al., "Mapping Inequality," American Panorama, https://dsl.richmond.edu/panorama/redlining/.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/holc-redlining.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/holc-redlining/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/holc-redlining/holc-redlining.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/holc-redlining/holc-redlining.parquet') LIMIT 10;`
+
+### LODES Commute Flows (`lodes-commutes`)
+- **Topic:** People & Equity
+- **Format:** Data table (Parquet)
+- **Records:** 149,566 · **File size:** 631.3 KB · **Updated:** 2026-08-14
+- **Published by:** U.S. Census Bureau — Longitudinal Employer-Household Dynamics · **License:** other
+- **Keywords:** census, LEHD, LODES, commutes, origin-destination
+- **Description:** Home→work commute flows touching the City of St. Louis, from the U.S. Census Bureau's LEHD Origin-Destination Employment Statistics (LODES) version 8, data year 2023 — every block-group pair where the home or the workplace (or both) is inside the city, with job counts by earnings band. LODES is the block-level jobs data behind the Bureau's OnTheMap tool; "Version 8 of LODES was enumerated by 2020 census blocks." Flows are aggregated from block→block pairs to block-group→block-group pairs (a block's block group is the first 12 characters of its geocode); home_in_city and work_in_city flag each end. Out-of-state residents who work in Missouri come from the LODES auxiliary file, so Illinois-to-St.-Louis commutes are included; St. Louis residents working outside Missouri are not, per LODES file structure. LEHD notes that "the data released by LEHD are based on tabulated and modeled administrative data, which are subject to error." This is a tabular collection with no geometry: join home_geoid or work_geoid to the acs-block-groups or lodes-jobs collections (their geoid column) to map it. Unlike the city's own datasets in this catalog, this is not City of St. Louis data: it is federal administrative data published by the U.S. Census Bureau's Longitudinal Employer-Household Dynamics program.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/lodes-commutes.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/lodes-commutes/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-commutes/lodes-commutes.parquet') LIMIT 10;`
+
+### LODES Jobs (`lodes-jobs`)
+- **Topic:** People & Equity
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 314 · **File size:** 48.5 KB · **Updated:** 2026-08-14
+- **Published by:** U.S. Census Bureau — Longitudinal Employer-Household Dynamics · **License:** other
+- **Keywords:** census, LEHD, LODES, jobs, employment
+- **Description:** Jobs by workplace and employed residents by home location for every census block group in the City of St. Louis, from the U.S. Census Bureau's LEHD Origin-Destination Employment Statistics (LODES) version 8, data year 2023. LODES is the block-level jobs data behind the Bureau's OnTheMap tool; "Version 8 of LODES was enumerated by 2020 census blocks." Workplace Area Characteristics (jobs located in the block group, jobs_) and Residence Area Characteristics (employed people living in the block group, workers_resident) are aggregated here from census blocks to block groups — a block's block group is the first 12 characters of its 15-character geocode — with breakdowns by earnings band and selected NAICS sectors. LEHD notes that "the data released by LEHD are based on tabulated and modeled administrative data, which are subject to error"; these are administrative tabulations, not survey estimates, so no margins of error apply. Unlike the city's own datasets in this catalog, this is not City of St. Louis data: it is federal administrative data published by the U.S. Census Bureau's Longitudinal Employer-Household Dynamics program, extracted for St. Louis city (FIPS 29510) and joined to the Bureau's 2024 cartographic boundary geometries. Pair it with acs-block-groups to compare daytime (working) and residential population, or with lodes-commutes for the underlying home→work flows.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/lodes-jobs.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/lodes-jobs/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-jobs/lodes-jobs.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-jobs/lodes-jobs.parquet') LIMIT 10;`
+
+### Animal Bites (`animal-bites`)
+- **Topic:** People & Equity
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 6,359 · **File size:** 254.1 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Environmental Health Services · **License:** other
+- **Keywords:** Environmental Health Services
+- **Description:** Animal bite reports made to the City of Saint Louis Department of Health and its Animal Care and Control section.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/animal-bites.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/animal-bites/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/animal-bites/animal-bites.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/animal-bites/animal-bites.parquet') LIMIT 10;`
+
+### American Community Survey (National) (`census-acs-national`)
+- **Topic:** People & Equity
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 85,184 · **File size:** 53.8 MB · **Updated:** 2026-12-12
+- **Published by:** U.S. Census Bureau · **License:** CC0-1.0
+- **Keywords:** census, ACS, American Community Survey, demographics, health insurance, disability, foreign-born, income by race, group quarters, equity, census tracts, St. Louis
+- **Description:** American Community Survey 2020-2024 5-year estimates for all 85,184 census tracts in the United States, Puerto Rico and the island areas (US Census Bureau), covering the tables the Bureau publishes only at tract level and above: health insurance coverage (B27001), disability (B18101), foreign-born share (B05002), group-quarters population (B26001), median household income by race (B19013B/D/H/I) and the poverty rate of the Black alone population (B17020B). Every estimate carries its 90%-confidence margin of error, and the headline statistics add a coefficient of variation. This is the nationwide counterpart to 314maps' own acs-tracts collection, which carries the same subject tables clipped to the 104 census tracts of the City of St. Louis; use this collection for cross-boundary queries that reach past the city line, e.g. a St. Louis tract compared against its county or against national percentiles. Geometry is the cartographic boundary tract polygon, lon/lat (EPSG:4326). 314maps holds no bytes of this data: the file is hosted by Source Cooperative's mirror at data.source.coop/portolan-mirrors/us-census-catalog, and read in place over HTTPS. Public domain, US Census Bureau.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/census-acs-national.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/census-acs-national/collection.json
+- **Direct Parquet:** https://data.source.coop/portolan-mirrors/us-census-catalog/tracts/tract-wellbeing/tract-wellbeing.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/portolan-mirrors/us-census-catalog/tracts/tract-wellbeing/tract-wellbeing.parquet') LIMIT 10;`
+
+### CDC PLACES (National) (`cdc-places-national`)
+- **Topic:** People & Equity
+- **Format:** Data table (Parquet)
+- **Records:** 83,522 · **File size:** 13.7 MB · **Updated:** 2026-12-12
+- **Published by:** U.S. Centers for Disease Control and Prevention · **License:** CC-PDM-1.0
+- **Keywords:** health, chronic disease, CDC, PLACES, BRFSS, diabetes, mental health, health insurance, food insecurity, disability, small area estimation, census tracts, St. Louis
+- **Description:** CDC's PLACES: Local Data for Better Health, 2025 release, census tract level: 83,522 rows, one per tract, with 40 model-based chronic-disease, prevention, risk-behavior, disability, health-status and social-needs measures, each as a crude prevalence percent with its 95% confidence interval. No geometry in the main table: join on geoid (11-digit tract FIPS) to TIGER/Line tract boundaries, or read the upstream collection's points asset, which carries the four headline measures (diabetes, frequent mental distress, lack of health insurance 18-64, food insecurity) with a representative point geometry already joined. This is the nationwide counterpart to 314maps' own cdc-places collection, which carries the same PLACES measures clipped to the City of St. Louis; use this collection for cross-boundary queries, e.g. comparing a St. Louis tract's uninsured share against St. Louis County or the national distribution. A NULL is no model estimate, not a zero: 35 of the 40 measures have no estimate in one or more whole states (11 states for the 7 Health-Related Social Needs measures; Kentucky and Pennsylvania for a further 28). 314maps holds no bytes of this data: the file is hosted by Source Cooperative's mirror at data.source.coop/portolan-mirrors/us-federal-data, and read in place over HTTPS. Public domain, CDC.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/cdc-places-national.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/cdc-places-national/collection.json
+- **Direct Parquet:** https://data.source.coop/portolan-mirrors/us-federal-data/health/places_tract/places_tract.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/portolan-mirrors/us-federal-data/health/places_tract/places_tract.parquet') LIMIT 10;`
+
+### Median Household Income — Census Tracts (National) (`census-tract-income`)
+- **Topic:** People & Equity
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 85,184 · **File size:** 56.9 MB · **Updated:** 2026-12-13
+- **Published by:** U.S. Census Bureau · **License:** CC0-1.0
+- **Keywords:** census, ACS, American Community Survey, demographics, income, median household income, poverty, SNAP, unemployment, income inequality, equity, census tracts, St. Louis
+- **Description:** American Community Survey 2020-2024 5-year estimates of median household income, per capita income, poverty, SNAP receipt, unemployment, the household income distribution, and income inequality for all 85,184 census tracts in the United States, Puerto Rico and the island areas (US Census Bureau) — the overall median_hh_income for every household, not disaggregated by race. This is the overall-population counterpart to 314maps' own census-acs-national stub, which carries the same B19013 table but only its race-iterated breakouts (B19013B/D/H/I: Black, Asian, White-non-Hispanic, Hispanic householders), each NULL wherever too few sample households of that race live in the tract. Use this collection whenever the question is a tract's overall median household income — the figure a county-address briefing needs — and census-acs-national only when the question is specifically about income by race. It is also the nationwide counterpart to 314maps' own acs-tracts collection, which carries overlapping income and poverty measures clipped to the 104 census tracts of the City of St. Louis; use this collection for cross-boundary queries that reach past the city line, e.g. a St. Louis tract compared against its county, against Missouri, or against the national distribution. Geometry is the cartographic boundary tract polygon, lon/lat (EPSG:4326). 314maps holds no bytes of this data: the file is hosted by Source Cooperative's mirror at data.source.coop/portolan-mirrors/us-census-catalog, and read in place over HTTPS. Public domain, US Census Bureau.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/census-tract-income.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/people-and-equity/census-tract-income/collection.json
+- **Direct Parquet:** https://data.source.coop/portolan-mirrors/us-census-catalog/tracts/tract-income/tract-income.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/portolan-mirrors/us-census-catalog/tracts/tract-income/tract-income.parquet') LIMIT 10;`
+
+## Environment & Risk (15 datasets)
+
+Floodplains, flood control structures and MSD combined sewer overflow areas, the citywide street tree and Forest Park tree inventories, the Overture land, land cover, land use, and water extracts, and FEMA flood hazard areas for St. Louis County.
+
+### Floodplain (`floodplain`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 329 · **File size:** 3.7 MB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Information Technology Services Agency · **License:** other
+- **Keywords:** floodplain, fema, Information Technology Services Agency
+- **Description:** Floodplain areas for the City of St. Louis, from the city's Floodplain map service.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/floodplain.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/floodplain/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/floodplain/floodplain.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/floodplain/floodplain.parquet') LIMIT 10;`
+
+### Flood Controls (`flood-controls`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 71 · **File size:** 14.5 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Board of Public Service · **License:** other
+- **Keywords:** floodwall, Board of Public Service
+- **Description:** Floods Controls
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/flood-controls.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/flood-controls/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/flood-controls/flood-controls.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/flood-controls/flood-controls.parquet') LIMIT 10;`
+
+### MSD Combined Sewer Overflow Areas (`msd-cso-areas`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 1 · **File size:** 11.0 KB · **Updated:** 2026-12-12
+- **Published by:** Missouri Department of Natural Resources · **License:** other
+- **Keywords:** Metropolitan St. Louis Sewer District
+- **Description:** There are five areas in Missouri that have an operational combined sewer system. The data represents the approximate extent of the infrastructure, as provided and updated by the designated authority.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/msd-cso-areas.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/msd-cso-areas/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/msd-cso-areas/msd-cso-areas.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/msd-cso-areas/msd-cso-areas.parquet') LIMIT 10;`
+
+### Tree Canopy Height 2020 (1 m) (`canopy-height-2020`)
+- **Topic:** Environment & Risk
+- **Format:** Satellite & elevation imagery (GeoTIFF) · CRS: EPSG:3857
+- **File size:** 221.7 MB · **Updated:** 2026-12-13
+- **Published by:** Meta · **License:** CC-BY-4.0
+- **Keywords:** canopy height, tree canopy, urban forest, remote sensing, CHMv2, Meta, World Resources Institute, raster, COG
+- **Description:** Canopy height over the City of St. Louis at about 0.9329 m on the ground, from the Meta / World Resources Institute global Canopy Height Model v2 (CHMv2, the dinov3_global_chm_v2_ml3 release). One Byte band: the height of the top of the vegetation canopy above ground, in whole metres, from 0 to 45 m here. Two of the model's zoom-10 quadkey tiles cover the whole city; this is those two mosaicked and clipped to where the catalog's region box and those tiles overlap, as one cloud-optimized GeoTIFF. Nodata is 255, converted from the source tiles' own validity mask. The imagery behind it was acquired between 2019-04-10 and 2020-03-30, which makes this the catalog's pre-tornado canopy baseline: it predates the May 2025 tornado, so differencing a later vintage against it measures tree loss. Not city data and not a tree inventory — environment/city-trees is the Forestry Division's record of individual planting sites, while this is a model's measurement of canopy height everywhere, including private land, parks and the vegetation no inventory lists.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/canopy-height-2020.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/canopy-height-2020/collection.json
+- **Direct GeoTIFF:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/canopy-height-2020/canopy-height-2020.tif
+- **GDAL inspect:** `gdalinfo /vsicurl/https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/canopy-height-2020/canopy-height-2020.tif`
+
+### City Trees (Planting Sites) (`city-trees`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 135,241 · **File size:** 11.5 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Forestry · **License:** other
+- **Keywords:** Forestry
+- **Description:** All mapped planting sites within the city for tree plantings managed by the Forestry Division. Street tree planting sites are re-used, while park tree sites tend not to be. This data contains vacant sites, as well.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/city-trees.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/city-trees/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/city-trees/city-trees.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/city-trees/city-trees.parquet') LIMIT 10;`
+
+### Forest Park Trees (`forest-park-trees`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 15,183 · **File size:** 1.4 MB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Forestry · **License:** other
+- **Keywords:** forest park, forestry, trees, Forestry
+- **Description:** Forest Park Trees data
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/forest-park-trees.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/forest-park-trees/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/forest-park-trees/forest-park-trees.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/forest-park-trees/forest-park-trees.parquet') LIMIT 10;`
+
+### Overture Land (`overture-land`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 69,028 · **File size:** 6.0 MB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** ODbL-1.0
+- **Keywords:** overture, Overture Maps Foundation, base, land
+- **Description:** Land features from the Overture base theme: representations of physical land surfaces, sourced from OpenStreetMap — global land derived from the inverse of OSM coastlines, plus translations of OSM natural tags (forests, grass, sand, wetlands, peaks, and more), classified by subtype and class. Overture documents this data well: the base theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of its feature type — land. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0, and the map tiles reference Overture's own global PMTiles for that same release — the tiles behind explore.overturemaps.org.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-land.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/overture-land/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-land/overture-land.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-land/overture-land.parquet') LIMIT 10;`
+
+### Overture Land Cover (`overture-land-cover`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 921 · **File size:** 644.9 KB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** ODbL-1.0
+- **Keywords:** overture, Overture Maps Foundation, base, land cover
+- **Description:** Land cover features from the Overture base theme: the primary natural or artificial surface material covering a land area — vegetation like forests and crops, built environments, and natural surfaces like wetlands or barren ground. Derived from ESA WorldCover, high-resolution optical Earth observation data. Land cover is the physical thing covering the land, while land use is the human use the land is put to. Overture documents this data well: the base theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of its feature type — land_cover. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0, and the map tiles reference Overture's own global PMTiles for that same release — the tiles behind explore.overturemaps.org.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-land-cover.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/overture-land-cover/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-land-cover/overture-land-cover.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-land-cover/overture-land-cover.parquet') LIMIT 10;`
+
+### Overture Land Use (`overture-land-use`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 23,168 · **File size:** 6.2 MB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** ODbL-1.0
+- **Keywords:** overture, Overture Maps Foundation, base, land use
+- **Description:** Land use features from the Overture base theme: the predominant human use of an area of land — commercial activity, recreation, farming, housing, education, or military use. Overture's land use data is a translation of the landuse tag from OpenStreetMap, classified by subtype and class. Overture documents this data well: the base theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of its feature type — land_use. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0, and the map tiles reference Overture's own global PMTiles for that same release — the tiles behind explore.overturemaps.org.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-land-use.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/overture-land-use/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/overture-land-use/overture-land-use.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/overture-land-use/overture-land-use.parquet') LIMIT 10;`
+
+### Overture Water (`overture-water`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 1,194 · **File size:** 486.4 KB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** ODbL-1.0
+- **Keywords:** overture, Overture Maps Foundation, base, water
+- **Description:** Water features from the Overture base theme: ocean and inland water bodies, sourced from OpenStreetMap by translating its natural and waterway tags. For St. Louis that is above all the Mississippi River, plus the River des Peres, park lakes, and ponds, classified by subtype and class. Overture documents this data well: the base theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of its feature type — water. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0, and the map tiles reference Overture's own global PMTiles for that same release — the tiles behind explore.overturemaps.org.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-water.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/overture-water/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-water/overture-water.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-water/overture-water.parquet') LIMIT 10;`
+
+### FEMA Flood Hazard Areas (`stlouis-county-flood-hazard`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 4,120 · **File size:** 31.9 MB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County GIS Service Center · **License:** other
+- **Description:** FEMA flood hazard areas in St. Louis County, Missouri, from the county's adopted Flood Insurance Rate Map: Special Flood Hazard Areas subject to a 1% annual chance of flooding, areas of 0.2% annual chance, and the regulatory floodway.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-flood-hazard.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/stlouis-county-flood-hazard/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/natural-disaster-and-environmental/flood-hazard/flood-hazard.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/natural-disaster-and-environmental/flood-hazard/flood-hazard.parquet') LIMIT 10;`
+
+### FEMA National Flood Hazard Layer (Missouri) (`fema-nfhl-mo`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4269
+- **Records:** 3,529,407 · **File size:** 35.0 MB · **Updated:** 2026-12-12
+- **Published by:** Federal Emergency Management Agency (FEMA) · **License:** CC-PDM-1.0
+- **Keywords:** NFHL, FEMA, flood, flood zones, FIRM, flood hazard, floodplain, GeoParquet, Missouri, St. Louis
+- **Description:** FEMA's flood zones (National Flood Hazard Layer layer S_FLD_HAZ_AR) for Missouri: 220,053 zones in 3,529,407 pieces, from the 97 county-wide deliveries FEMA publishes for the state, as GeoParquet 2.0 with a bbox covering. A row is a piece of a zone, cut to at most 100 vertices so a point lookup tests a small polygon, not a whole zone — piece_id = 0 counts zones. FEMA's attributes are kept (flood_zone, zone_subtype, sfha, static_bfe, dual_zone) and a plain-language risk reading of the zone and subtype is added. Geometry is NAD83 lon/lat (EPSG:4269), as FEMA delivers it. 314maps holds no bytes of this data. The files are hosted by Geomermaids at parquetry.geomermaids.com and are read in place over HTTPS or through the anonymous S3 endpoint s3.geomermaids.com; this collection is metadata only, describing the state=MO partition of the upstream national collection. The five deliveries that cover the St. Louis region — St. Louis, St. Charles, Jefferson, Franklin and Lincoln counties — are listed as data assets; partition:glob and the index asset reach all 97. Public domain, FEMA. Not a FEMA product and not the effective Flood Insurance Rate Map: do not use it for flood zone determinations, insurance rating, regulatory or legal purposes; use the FEMA Flood Map Service Center for those. FEMA has not reviewed, approved or endorsed this redistribution.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/fema-nfhl-mo.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/fema-nfhl-mo/collection.json
+- **Direct Parquet:** https://parquetry.geomermaids.com/nfhl/latest/state=MO/29189C.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://parquetry.geomermaids.com/nfhl/latest/state=MO/29189C.parquet') LIMIT 10;`
+
+### FEMA National Risk Index (Counties) (`fema-nri`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 3,232 · **File size:** 126.4 MB · **Updated:** 2026-12-12
+- **Published by:** Federal Emergency Management Agency (FEMA) · **License:** CC-PDM-1.0
+- **Keywords:** FEMA, National Risk Index, NRI, natural hazards, risk score, expected annual loss, social vulnerability, community resilience, counties, GeoParquet, Missouri, St. Louis
+- **Description:** FEMA's National Risk Index, version 1.20 (December 2025), at county level: 3,232 rows keyed by STCOFIPS, one per US county or county equivalent, including the independent city of St. Louis (STCOFIPS 29510) alongside St. Louis County (29189). The composite risk, expected annual loss, social vulnerability and community resilience scores and ratings, and each of the 18 hazards' values, scores and ratings, columns as FEMA names them. Lon/lat geometry, Hilbert-sorted, as one national GeoParquet 2.0 file read in place over HTTPS or the anonymous S3 endpoint s3.geomermaids.com, plus a PMTiles archive. 314maps holds no bytes of this data: the file is hosted by Geomermaids at parquetry.geomermaids.com; this collection describes that single national table in full, because the NRI is not partitioned by state. Scores are national percentiles among communities of the same level (compare counties with counties, not with tracts); ratings classify that percentile into five classes, Very Low to Very High. The NRI is a screening tool, not a property-level assessment. Public domain, FEMA.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/fema-nri.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/fema-nri/collection.json
+- **Direct Parquet:** https://parquetry.geomermaids.com/nri/v1.20/counties.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://parquetry.geomermaids.com/nri/v1.20/counties.parquet') LIMIT 10;`
+
+### USA Structures (Missouri) (`usa-structures-mo`)
+- **Topic:** Environment & Risk
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 3,684,221 · **File size:** 455.3 MB · **Updated:** 2026-12-12
+- **Published by:** Oak Ridge National Laboratory (ORNL) · **License:** CC-PDM-1.0
+- **Keywords:** USA Structures, ORNL, FEMA, building footprints, occupancy, building height, modeled population, GeoParquet, Missouri, St. Louis
+- **Description:** ORNL/FEMA USA Structures building footprints for Missouri: 3,684,221 footprints in 348 row groups, one state-wide GeoParquet file out of the 56-state, 146,381,550-footprint national collection. Each footprint carries its occupancy classification (OCC_CLS, PRIM_OCC), height from LiDAR (HEIGHT, metres), footprint area (SQFEET), the census tract it sits in (CENSUSCODE), and ORNL's modelled residential population (POP_MEDIAN, with POP_CI95_LOWER/UPPER); the population estimate is present on 99.8% of Missouri's residential footprints. Missouri's delivery is vintage 2025-09-13 (Deliverable20250913MO.zip). Geometry is MultiPolygon, lon/lat (OGC:CRS84). Structures over 450 square feet only. 314maps holds no bytes of this data: the file is hosted by Geomermaids at parquetry.geomermaids.com and read in place over HTTPS or the anonymous S3 endpoint s3.geomermaids.com; this collection is metadata only, describing the state=MO partition of the upstream national collection. ORNL's population estimates are modelled residents per residential building from block-group household sizes and occupancy, not a census count. Public domain, FEMA/ORNL. Not an official FEMA or ORNL product; not reviewed or endorsed by either for this redistribution.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/usa-structures-mo.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/usa-structures-mo/collection.json
+- **Direct Parquet:** https://parquetry.geomermaids.com/structures/latest/state=MO/structures.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://parquetry.geomermaids.com/structures/latest/state=MO/structures.parquet') LIMIT 10;`
+
+### FEMA Disaster Declarations (`fema-disaster-declarations`)
+- **Topic:** Environment & Risk
+- **Format:** Data table (Parquet)
+- **Records:** 70,702 · **File size:** 3.7 MB · **Updated:** 2026-12-12
+- **Published by:** Federal Emergency Management Agency · **License:** CC-PDM-1.0
+- **Keywords:** FEMA, disaster declarations, OpenFEMA, emergency management, hazards, Stafford Act, Missouri, St. Louis
+- **Description:** FEMA's OpenFEMA Disaster Declarations Summaries (v2): 70,702 rows, 5,299 distinct disaster numbers, declaration dates 1953-05-02 to 2026-12-02, one row per designated area of a declaration (major disaster, emergency, or fire-management assistance). Missouri's FIPS state code is 29; St. Louis County is designated area code 189 and the independent city of St. Louis is code 510 (both also take statewide declarations, fips_county_code = '000'). No geometry: join fips_state_code + fips_county_code (county_geoid) to TIGER/Line county boundaries, or read the upstream collection's derived county-rollup asset, which already carries that join. 314maps holds no bytes of this data: the file is hosted by Source Cooperative's mirror at data.source.coop/portolan-mirrors/us-federal-data, and read in place over HTTPS; this collection describes that single national table in full, because FEMA does not publish disaster declarations one state at a time. Public domain, FEMA; OpenFEMA citation requested.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/fema-disaster-declarations.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/environment-and-risk/fema-disaster-declarations/collection.json
+- **Direct Parquet:** https://data.source.coop/portolan-mirrors/us-federal-data/hazards/fema_disaster_declarations/fema_disaster_declarations.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/portolan-mirrors/us-federal-data/hazards/fema_disaster_declarations/fema_disaster_declarations.parquet') LIMIT 10;`
+
+## Economy & Business (8 datasets)
+
+Business licenses, the development-incentive geographies that shape where investment lands — community improvement districts, special business districts, TIF districts, qualified opportunity zones, tax sales, the Port Authority district — and the Overture places extract of businesses and points of interest.
+
+### Business Licenses (`business-licenses`)
+- **Topic:** Economy & Business
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 6,239 · **File size:** 787.3 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** business, licenses, sldc, St. Louis Development Corporation
+- **Description:** Business licenses as of October 2025, from SLDC.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/business-licenses.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/economy-and-business/business-licenses/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/business-licenses/business-licenses.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/business-licenses/business-licenses.parquet') LIMIT 10;`
+
+### Community Improvement Districts (CIDs) (`community-improvement-districts`)
+- **Topic:** Economy & Business
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 98 · **File size:** 74.8 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** cid, taxing districts, St. Louis Development Corporation
+- **Description:** Community improvement districts (CIDs) within the City of Saint Louis. CIDs are established by the section of Missouri statute known as the "Community Improvement District Act". More info: http://revisor.mo.gov/main/OneSection.aspx?section=67.1401&bid=3019&hl=
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/community-improvement-districts.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/economy-and-business/community-improvement-districts/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/community-improvement-districts/community-improvement-districts.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/community-improvement-districts/community-improvement-districts.parquet') LIMIT 10;`
+
+### Special Business Districts (SBDs) (`special-business-districts`)
+- **Topic:** Economy & Business
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 22 · **File size:** 28.1 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** sbd, taxing districts, St. Louis Development Corporation
+- **Description:** Special business districts (SBDs) within the City of Saint Louis. SBDs are established by Missouri statute. More Info: http://revisor.mo.gov/main/OneChapter.aspx?chapter=67
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/special-business-districts.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/economy-and-business/special-business-districts/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/special-business-districts/special-business-districts.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/special-business-districts/special-business-districts.parquet') LIMIT 10;`
+
+### Tax Increment Financing (TIF) Districts (`tif-districts`)
+- **Topic:** Economy & Business
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 199 · **File size:** 81.1 KB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** planning, sldc, st. louis development corporation, tax increment financing, tif, St. Louis Development Corporation
+- **Description:** Tax Increment Financing is a development tool designed to help finance certain eligible improvements to property in designated redevelopment areas (TIF Districts) by utilizing the new, or incremental, tax revenues generated by the project after completion. For more info, contact Andrew Knop: knopa@stlouis-mo.gov
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/tif-districts.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/economy-and-business/tif-districts/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tif-districts/tif-districts.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tif-districts/tif-districts.parquet') LIMIT 10;`
+
+### Qualified Opportunity Zones (`opportunity-zones`)
+- **Topic:** Economy & Business
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 16 · **File size:** 66.6 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** federal, irs, opportunity zones, planning, sldc, st. louis development corporation, treasury, St. Louis Development Corporation
+- **Description:** Qualified Opportunity Zones (QOZs) within the City of Saint Louis. Qualified Opportunity Zones are nominated for that designation by the state and that nomination has been certified by the Secretary of the U.S. Treasury via his delegation authority to the Internal Revenue Service. More Info: https://www.irs.gov/newsroom/opportunity-zones-frequently-asked-questions https://www.cdfifund.gov/Pages/Opportunity-Zones.aspx
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/opportunity-zones.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/economy-and-business/opportunity-zones/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/opportunity-zones/opportunity-zones.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/opportunity-zones/opportunity-zones.parquet') LIMIT 10;`
+
+### Tax Sales (`tax-sales`)
+- **Topic:** Economy & Business
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 2,200 · **File size:** 396.9 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** tax sale, sldc, St. Louis Development Corporation
+- **Description:** Tax sale parcels from SLDC.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/tax-sales.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/economy-and-business/tax-sales/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tax-sales/tax-sales.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tax-sales/tax-sales.parquet') LIMIT 10;`
+
+### Port Authority District (`port-authority-district`)
+- **Topic:** Economy & Business
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 1 · **File size:** 16.5 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — St. Louis Development Corporation · **License:** other
+- **Keywords:** port authority, sldc, St. Louis Development Corporation
+- **Description:** This feature represents the District boundary for the St. Louis Port Authority. It was created from Section One text in Ordinance 71179 from May 15, 2020.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/port-authority-district.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/economy-and-business/port-authority-district/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/port-authority-district/port-authority-district.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/port-authority-district/port-authority-district.parquet') LIMIT 10;`
+
+### Overture Places (`overture-places`)
+- **Topic:** Economy & Business
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 26,147 · **File size:** 4.2 MB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** other
+- **Keywords:** overture, Overture Maps Foundation, places, place
+- **Description:** Point representations of real-world entities from the Overture places theme: schools, businesses, hospitals, religious organizations, landmarks, and much more. Overture defines a place as a concrete, physically identifiable, stationary destination in a publicly observable space. The theme is published under the CDLA Permissive 2.0 and Apache 2.0 licenses, contains no OpenStreetMap data, and carries none of the share-alike obligations of the ODbL. Each place has a category from Overture's taxonomy and a confidence score for how certain Overture is that the place exists and is current. Overture documents this data well: the places theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of its feature type — place. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0, and the map tiles reference Overture's own global PMTiles for that same release — the tiles behind explore.overturemaps.org.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-places.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/economy-and-business/overture-places/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/overture-places/overture-places.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/overture-places/overture-places.parquet') LIMIT 10;`
+
+## Civic & Boundaries (14 datasets)
+
+The administrative geography of the region: city and county boundaries, neighborhoods, wards past and present, ZIP codes, election precincts, polling places and November 2024 results, county council districts, tax code boundaries, and the 88 municipalities of St. Louis County.
+
+### City Boundary (`city-boundary`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 1 · **File size:** 16.3 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Information Technology Services Agency · **License:** other
+- **Keywords:** boundary, limit, Information Technology Services Agency
+- **Description:** St. Louis City limits
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/city-boundary.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/city-boundary/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-boundary/city-boundary.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-boundary/city-boundary.parquet') LIMIT 10;`
+
+### Neighborhood Boundaries (`neighborhoods`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 88 · **File size:** 46.2 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Planning and Urban Design · **License:** other
+- **Keywords:** neighborhoods, Planning and Urban Design
+- **Description:** ESRI shapefiles for city neighborhoods
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/neighborhoods.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/neighborhoods/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet') LIMIT 10;`
+
+### Ward Boundaries (2020) (`wards`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 14 · **File size:** 161.9 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Planning and Urban Design · **License:** other
+- **Keywords:** Planning and Urban Design
+- **Description:** Boundaries of City of St. Louis wards
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/wards.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/wards/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/wards/wards.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/wards/wards.parquet') LIMIT 10;`
+
+### Ward Boundaries (2010) (`wards-2010`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 28 · **File size:** 80.8 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Planning and Urban Design · **License:** other
+- **Keywords:** wards, boundaries, Planning and Urban Design
+- **Description:** Boundaries of City of St. Louis wards
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/wards-2010.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/wards-2010/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/wards-2010/wards-2010.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/wards-2010/wards-2010.parquet') LIMIT 10;`
+
+### ZIP Codes (`zip-codes`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 30 · **File size:** 28.4 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Information Technology Services Agency · **License:** other
+- **Keywords:** boundaries, zip codes, Information Technology Services Agency
+- **Description:** ZIP code areas from the city's boundaries map service.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/zip-codes.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/zip-codes/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/zip-codes/zip-codes.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/zip-codes/zip-codes.parquet') LIMIT 10;`
+
+### Election Wards & Precincts (`election-precincts`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 209 · **File size:** 269.5 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Board of Election Commissioners · **License:** other
+- **Keywords:** board of elections, precincts, wards, Board of Election Commissioners
+- **Description:** Wards & current election precincts for the City of St. Louis.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/election-precincts.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/election-precincts/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/election-precincts/election-precincts.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/election-precincts/election-precincts.parquet') LIMIT 10;`
+
+### November 2024 Election Results by Precinct (`election-results-nov-2024`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 24,030 · **File size:** 318.9 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Board of Election Commissioners · **License:** other
+- **Keywords:** elections, voting, precincts, Board of Election Commissioners
+- **Description:** This is the detailed vote extract (dve) from the November 5, 2024, General Municipal Election for the City of St. Louis.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/election-results-nov-2024.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/election-results-nov-2024/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/election-results-nov-2024/election-results-nov-2024.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/election-results-nov-2024/election-results-nov-2024.parquet') LIMIT 10;`
+
+### Polling Centers (`polling-places`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 152 · **File size:** 21.0 KB · **Updated:** 2026-12-09
+- **Published by:** City of St. Louis — Board of Election Commissioners · **License:** other
+- **Keywords:** polling centers, elections, Board of Election Commissioners
+- **Description:** Polling Centers
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/polling-places.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/polling-places/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/polling-places/polling-places.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/polling-places/polling-places.parquet') LIMIT 10;`
+
+### Overture Divisions (`overture-divisions`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 283 · **File size:** 166.2 KB · **Updated:** 2026-12-12
+- **Published by:** Overture Maps Foundation · **License:** ODbL-1.0
+- **Keywords:** overture, Overture Maps Foundation, divisions, division, division area, division boundary
+- **Description:** Point, line, and polygon representations of human settlements from the Overture divisions theme: recognized areas for governance, culture, or organization, from countries and regions down to counties, cities, and neighborhoods. Three feature types are merged here with an overture_type column: division (label points with population and hierarchy), division_area (the land or maritime polygon belonging to a division), and division_boundary (shared borders between divisions). For the St. Louis box that means the city itself, surrounding counties and municipalities on both sides of the river, and Overture's neighborhood set. Overture documents this data well: the divisions theme guide covers what the theme models, how Overture builds it, and how to query it, and the schema reference gives every field of the feature types merged here — division, division_area, division_boundary. Unlike everything else in this catalog, this is not City of St. Louis data: it comes from the Overture Maps Foundation, a collaborative project building open, interoperable map data for the world. This collection is a St. Louis extract of that global dataset — everything inside the city's bounding box, which also takes in the Illinois shore of the Mississippi (East St. Louis, Cahokia Heights) — included here to demonstrate how a city's open-data catalog can blend in other St. Louis-relevant open data alongside the city's own. The GeoParquet was extracted from Overture release 2026-11-18.0, and the map tiles reference Overture's own global PMTiles for that same release — the tiles behind explore.overturemaps.org.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/overture-divisions.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/overture-divisions/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/overture-divisions/overture-divisions.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/overture-divisions/overture-divisions.parquet') LIMIT 10;`
+
+### County Boundary (`county-boundary`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 1 · **File size:** 107.2 KB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County GIS Service Center · **License:** other
+- **Description:** The outer boundary of St. Louis County, Missouri, as one polygon.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/county-boundary.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/county-boundary/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/county-boundary/county-boundary.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/county-boundary/county-boundary.parquet') LIMIT 10;`
+
+### Municipal Boundaries (`municipal-boundaries`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 126 · **File size:** 845.4 KB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County GIS Service Center · **License:** other
+- **Description:** Municipal boundaries within St. Louis County, Missouri. Polygons tagged UNINCORPORATED are the parts of the county that belong to no municipality and are governed directly by the County.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/municipal-boundaries.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/municipal-boundaries/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/municipal-boundaries/municipal-boundaries.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/municipal-boundaries/municipal-boundaries.parquet') LIMIT 10;`
+
+### County Council Districts (2022 Plan) (`council-districts`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 7 · **File size:** 122.0 KB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County GIS Service Center · **License:** other
+- **Description:** The seven St. Louis County Council districts as adopted in the 2022 redistricting plan.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/council-districts.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/council-districts/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/county-services/council-districts/council-districts.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/county-services/council-districts/council-districts.parquet') LIMIT 10;`
+
+### Tax Code Boundaries (`tax-code-boundaries`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 126 · **File size:** 856.9 KB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County GIS Service Center · **License:** other
+- **Description:** Tax code areas in St. Louis County, Missouri. A tax code is the combination of taxing districts that applies to a property.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/tax-code-boundaries.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/tax-code-boundaries/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/county-services/tax-code-boundaries/tax-code-boundaries.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/county-services/tax-code-boundaries/tax-code-boundaries.parquet') LIMIT 10;`
+
+### ZIP Codes (`stlouis-county-zip-codes`)
+- **Topic:** Civic & Boundaries
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 51 · **File size:** 313.2 KB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County GIS Service Center · **License:** other
+- **Description:** ZIP code areas covering St. Louis County, Missouri.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-zip-codes.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/civic-and-boundaries/stlouis-county-zip-codes/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/county-services/zip-codes/zip-codes.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/county-services/zip-codes/zip-codes.parquet') LIMIT 10;`
+
+## Community & Culture (7 datasets)
+
+Schools, city and county parks, local and national historic districts, individual historic landmarks, and the registered neighborhood organizations that represent St. Louis neighborhoods.
+
+### City Public Schools (`schools`)
+- **Topic:** Community & Culture
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 133 · **File size:** 37.2 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Planning and Urban Design · **License:** other
+- **Keywords:** schools, education, Planning and Urban Design
+- **Description:** City of St. Louis public school information including school name, school address, grades, and ages.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/schools.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/community-and-culture/schools/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/schools/schools.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/schools/schools.parquet') LIMIT 10;`
+
+### Area Schools — Public and Private, with Grade Levels (NCES) (`area-schools`)
+- **Topic:** Community & Culture
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 533 · **File size:** 40.3 KB · **Updated:** 2026-12-13
+- **Published by:** National Center for Education Statistics (NCES), Institute of Education Sciences, U.S. Department of Education · **License:** other
+- **Keywords:** National Center for Education Statistics (NCES)
+- **Description:** Every NCES-recognized public and private K-12 school in the City of St. Louis and St. Louis County, with its grade span. Public schools are the 2024-25 Public School Characteristics file (NCES EDGE program, built on the Common Core of Data); private schools are the 2023-24 Private School Universe Survey (PSS, Institute of Education Sciences), collected every two years. Each record carries the school's lowest and highest grade (PK through 12), a level derived from that span — elementary, middle, high, prekindergarten, or combined, the last common among parochial K-8 schools — enrollment, and point location. Unlike the city's own schools layer (facility locations only, with no grade data), this collection covers every NCES-recognized school regardless of operator or county, derived rather than mirrored verbatim: see AGENTS.md for the exact classification rule.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/area-schools.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/community-and-culture/area-schools/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/area-schools/area-schools.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/area-schools/area-schools.parquet') LIMIT 10;`
+
+### City Parks (`parks`)
+- **Topic:** Community & Culture
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 117 · **File size:** 55.9 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Parks · **License:** other
+- **Keywords:** asset-prcl, neighborhood, park details, parks, property address, Parks
+- **Description:** A database containing information on city parks, park amenities, and amenity attributes
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/parks.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/community-and-culture/parks/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/leisure-and-culture/parks/parks.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/leisure-and-culture/parks/parks.parquet') LIMIT 10;`
+
+### Historic Districts (`historic-districts`)
+- **Topic:** Community & Culture
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 109 · **File size:** 61.0 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Planning and Urban Design · **License:** other
+- **Keywords:** Planning and Urban Design
+- **Description:** Data on St. Louis certified local historic districts
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/historic-districts.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/community-and-culture/historic-districts/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/historic-districts/historic-districts.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/historic-districts/historic-districts.parquet') LIMIT 10;`
+
+### Historic Landmarks (`historic-landmarks`)
+- **Topic:** Community & Culture
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 512 · **File size:** 74.2 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Planning and Urban Design · **License:** other
+- **Keywords:** landmarks, history, Planning and Urban Design
+- **Description:** Historic sites and landmarks from the city's Historic Landmarks map service.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/historic-landmarks.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/community-and-culture/historic-landmarks/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/historic-landmarks/historic-landmarks.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/historic-landmarks/historic-landmarks.parquet') LIMIT 10;`
+
+### Neighborhood Organizations (`neighborhood-organizations`)
+- **Topic:** Community & Culture
+- **Format:** Interactive map (GeoParquet + PMTiles)
+- **Records:** 103 · **File size:** 78.5 KB · **Updated:** 2026-08-05
+- **Published by:** City of St. Louis — Neighborhood Stabilization / CSB · **License:** other
+- **Keywords:** neighborhoods, Neighborhood Stabilization / CSB
+- **Description:** Neighborhood Organizations as exported 6-20-20
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/neighborhood-organizations.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/community-and-culture/neighborhood-organizations/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-open-data-mirror/community/neighborhood-organizations/neighborhood-organizations.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/community/neighborhood-organizations/neighborhood-organizations.parquet') LIMIT 10;`
+
+### County Park Boundaries (`county-parks`)
+- **Topic:** Community & Culture
+- **Format:** Interactive map (GeoParquet + PMTiles) · CRS: EPSG:4326
+- **Records:** 70 · **File size:** 164.7 KB · **Updated:** 2026-12-09
+- **Published by:** St. Louis County — St. Louis County Parks and Recreation · **License:** other
+- **Description:** Boundaries of the parks operated by St. Louis County Parks and Recreation.
+- **Static page:** https://research.taylorgeospatial.org/314maps/datasets/county-parks.html
+- **Interactive browser:** https://research.taylorgeospatial.org/314maps/#/community-and-culture/county-parks/collection.json
+- **Direct Parquet:** https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/parks/county-parks/county-parks.parquet
+- **DuckDB SQL:** `SELECT * FROM read_parquet('https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/parks/county-parks/county-parks.parquet') LIMIT 10;`

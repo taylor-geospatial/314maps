@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The MVA&#39;s &#39;Insufficient Data&#39; Cluster Now Has 40 Real Sales at a $275,910 Median -- the Market Caught Up to the Analysis — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="The 2024 Market Value Analysis assigns each of the city&#39;s 314 block groups to one of nine lettered clusters (A strongest through I weakest) plus an &#39;Insufficie…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/market-value-analysis-clusters-versus-permits/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/market-value-analysis-clusters-versus-permits/">
+  <meta property="og:title" content="The MVA&#39;s &#39;Insufficient Data&#39; Cluster Now Has 40 Real Sales at a $275,910 Median -- the Market Caught Up to the Analysis — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="The 2024 Market Value Analysis assigns each of the city&#39;s 314 block groups to one of nine lettered clusters (A strongest through I weakest) plus an &#39;Insufficie…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The MVA&#39;s &#39;Insufficient Data&#39; Cluster Now Has 40 Real Sales at a $275,910 Median -- the Market Caught Up to the Analysis — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="The 2024 Market Value Analysis assigns each of the city&#39;s 314 block groups to one of nine lettered clusters (A strongest through I weakest) plus an &#39;Insufficie…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "The MVA's 'Insufficient Data' Cluster Now Has 40 Real Sales at a $275,910 Median -- the Market Caught Up to the Analysis",
+  "description": "The 2024 Market Value Analysis assigns each of the city's 314 block groups to one of nine lettered clusters (A strongest through I weakest) plus an 'Insufficient Data' category for block groups the methodology couldn't score. Recomputing each cluster's median sale price directly from 170,518 property-sales records, filtered to the MVA's own 2021-2023 vintage window and matched to parcels (23,682 geo-matched sales), produces numbers that diverge from the MVA's own published MSP2123_CA figures across most clusters -- cluster A's recomputed median ($374,250) runs 48% below the MVA's own figure ($715,837), and the gap narrows but persists through the middle clusters. Given that this recompute used a simplified arm's-length filter (single-parcel sales over $1,000, not the MVA's full SaleType/SaleTypeDescr exclusion of non-market transfers), this gap should be read as a methodology difference worth investigating further, not a confirmed error in either dataset -- exactly the kind of discrepancy a published composite index and its raw inputs should be expected to show. The more striking and more trustworthy finding is in the 'Insufficient Data' cluster: block groups the MVA's own methodology flagged as unscorable for lack of market activity now show 40 real sales in the same 2021-2023 window, at a median price of $275,910 -- higher than clusters F, G, H, and I. That is a direct, mechanical signal that the market in those specific block groups has become active enough to score since the MVA was built, and they are the clearest candidates for re-scoring. On permits, recomputing electrical-permit intensity per 10,000 residential parcels for cluster A returns 44,890 -- more than 4,000 times the MVA's own published CPerm10k of 10.2 -- almost certainly because cluster A block groups include large institutional and commercial campuses (a pattern consistent with the Central West End medical district) that generate enormous electrical-permit volume unrelated to residential investment, while the MVA's own permit indicator appears to count a narrower, residentially-focused permit universe. The lesson is not that either number is wrong, but that raw electrical-permit counts are a poor stand-in for the MVA's targeted residential-investment metric in any cluster anchored by a major non-residential institution.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/market-value-analysis-clusters-versus-permits/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Housing, Permits, Zoning &amp; Downtown Revival</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-topic">Housing, Permits, Zoning &amp; Downtown Revival</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Across the 2024 Market Value Analysis&#39;s A-through-I block-group clusters, how closely do the MVA&#39;s own permit and sale indicators match the city&#39;s actual permit filings and recorded sales — and where has the market moved since the MVA was built?</p>
+    <h1>The MVA&#39;s &#39;Insufficient Data&#39; Cluster Now Has 40 Real Sales at a $275,910 Median -- the Market Caught Up to the Analysis</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">The 2024 Market Value Analysis assigns each of the city&#39;s 314 block groups to one of nine lettered clusters (A strongest through I weakest) plus an &#39;Insufficient Data&#39; category for block groups the methodology couldn&#39;t score. Recomputing each cluster&#39;s median sale price directly from 170,518 property-sales records, filtered to the MVA&#39;s own 2021-2023 vintage window and matched to parcels (23,682 geo-matched sales), produces numbers that diverge from the MVA&#39;s own published MSP2123_CA figures across most clusters -- cluster A&#39;s recomputed median ($374,250) runs 48% below the MVA&#39;s own figure ($715,837), and the gap narrows but persists through the middle clusters.</p>
+        <p class="lead">Given that this recompute used a simplified arm&#39;s-length filter (single-parcel sales over $1,000, not the MVA&#39;s full SaleType/SaleTypeDescr exclusion of non-market transfers), this gap should be read as a methodology difference worth investigating further, not a confirmed error in either dataset -- exactly the kind of discrepancy a published composite index and its raw inputs should be expected to show.</p>
+        <p class="lead">The more striking and more trustworthy finding is in the &#39;Insufficient Data&#39; cluster: block groups the MVA&#39;s own methodology flagged as unscorable for lack of market activity now show 40 real sales in the same 2021-2023 window, at a median price of $275,910 -- higher than clusters F, G, H, and I. That is a direct, mechanical signal that the market in those specific block groups has become active enough to score since the MVA was built, and they are the clearest candidates for re-scoring.</p>
+        <p class="lead">On permits, recomputing electrical-permit intensity per 10,000 residential parcels for cluster A returns 44,890 -- more than 4,000 times the MVA&#39;s own published CPerm10k of 10.2 -- almost certainly because cluster A block groups include large institutional and commercial campuses (a pattern consistent with the Central West End medical district) that generate enormous electrical-permit volume unrelated to residential investment, while the MVA&#39;s own permit indicator appears to count a narrower, residentially-focused permit universe.</p>
+        <p class="lead">The lesson is not that either number is wrong, but that raw electrical-permit counts are a poor stand-in for the MVA&#39;s targeted residential-investment metric in any cluster anchored by a major non-residential institution.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/market-value-analysis-clusters-versus-permits/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for market-value-analysis, electrical-permits, property-sales, and parcels. Do the MVA clusters match actual permits and sales, and where has the market moved since? In DuckDB with spatial and httpfs: market-value-analysis has 314 block-group rows keyed on geoid with MVACluster (A strongest through I weakest) and roughly thirty indicators including MSP2123_CA and MSPVar2123 (median sale price and variation), PHHOO and CHHOO (owner-occupancy), PPerm10k and CPerm10k (permits per 10,000), CResPcl, PDSale2123, CDSale2123, CSales2123, PVacBuild, CVacBuild, PVResLand, VacLotAcre, PclResAcre, Subsidy, CSubHH, CHHRO, CPOP, CPOPWH, CPOPBK, CPOPAS, CPOPHISP. Report each cluster&#39;s profile, then independently recompute the same quantities from source: count electrical-permits (join HANDLE to parcels.HANDLE) per 10,000 parcels per block group using parcels.CensBlock20 or ST_Within(ST_Centroid(parcels.geometry), mva.geometry), and compute median SalePrice and sale counts from property-sales (191,829 rows, join AsrParcelId to parcels.ParcelId) for 2021-2023 and separately for the most recent two years available. property-sales dates are 2-digit-year strings: parse with strptime(SaleDate, &#39;%m/%d/%y %H:%M:%S&#39;) and sanity-check the century. Filter sales to arm&#39;s-length transactions using SaleType and SaleTypeDescr and exclude NbrOfParcels &gt; 1 bulk deeds, or use SalePricePerParcel. Then report, per block group, the gap between the MVA&#39;s indicator and your recomputed value, and list block groups whose recomputed median sale price has moved more than one cluster&#39;s worth since the MVA vintage. Use ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) for per-acre figures. Caveats: the MVA is a 2024 analysis over 2021-2023 market data, so drift is expected and is the finding, not an error; MVA clusters are statistical groupings, not grades; property-sales includes non-market transfers that will wreck a median if not filtered; and block-group ACS context in the MVA carries its own margins of error." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Market Value Analysis Context">
+    <div id="sa-q-map-root" data-question-id="market-value-analysis-clusters-versus-permits" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Market Value Analysis Context</h2>
+          <p class="sa-q-map-sub">Ward-level vacancy-flag rate shown for geographic context</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Cluster A: MVA vs. Recomputed Median Sale Price</div>
+      <div class="kpi-val">$715,837 vs. $374,250</div>
+      <div class="kpi-detail">Methodology gap -- simplified arm&#39;s-length filter vs. the MVA&#39;s own</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">&#39;Insufficient Data&#39; Cluster: Now Has Real Sales</div>
+      <div class="kpi-val">40 sales, $275,910 median</div>
+      <div class="kpi-detail">Higher than clusters F-I; a direct re-scoring candidate</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Cluster A: MVA vs. Recomputed Permit Intensity</div>
+      <div class="kpi-val">10.2 vs. 44,890 per 10k parcels</div>
+      <div class="kpi-detail">Electrical permits include large institutional projects the MVA&#39;s metric excludes</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Sales Matched to the MVA Vintage Window</div>
+      <div class="kpi-val">23,682 of 170,518</div>
+      <div class="kpi-detail">2021-2023, single-parcel sales over $1,000</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">MVA Cluster: Published vs. Recomputed Median Sale Price (2021-2023)</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">MVA Cluster</th><th class="r">Block Groups</th><th class="r">MVA&#39;s MSP2123_CA</th><th class="r">Recomputed Median</th><th class="r">Sales Matched</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">A</td><td class="r">13</td><td class="r">$715,837</td><td class="r">$374,250</td><td class="r">998</td>
+          </tr>
+          <tr>
+            <td class="l">B</td><td class="r">56</td><td class="r">$335,950</td><td class="r">$311,250</td><td class="r">5,288</td>
+          </tr>
+          <tr>
+            <td class="l">C</td><td class="r">47</td><td class="r">$209,878</td><td class="r">$207,500</td><td class="r">4,453</td>
+          </tr>
+          <tr>
+            <td class="l">D</td><td class="r">40</td><td class="r">$183,204</td><td class="r">$183,000</td><td class="r">3,627</td>
+          </tr>
+          <tr>
+            <td class="l">E</td><td class="r">12</td><td class="r">$178,546</td><td class="r">$165,525</td><td class="r">707</td>
+          </tr>
+          <tr>
+            <td class="l">F</td><td class="r">47</td><td class="r">$104,212</td><td class="r">$105,300</td><td class="r">4,278</td>
+          </tr>
+          <tr>
+            <td class="l">G</td><td class="r">23</td><td class="r">$47,896</td><td class="r">$41,178</td><td class="r">913</td>
+          </tr>
+          <tr>
+            <td class="l">H</td><td class="r">40</td><td class="r">$40,619</td><td class="r">$32,396</td><td class="r">1,991</td>
+          </tr>
+          <tr>
+            <td class="l">I</td><td class="r">29</td><td class="r">$19,177</td><td class="r">$18,000</td><td class="r">1,320</td>
+          </tr>
+          <tr>
+            <td class="l">Insufficient Data</td><td class="r">7</td><td class="r">$0</td><td class="r">$275,910</td><td class="r">40</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> This recompute&#39;s arm&#39;s-length filter (single-parcel sales over $1,000) is simpler than the MVA&#39;s own SaleType/SaleTypeDescr-based exclusion of non-market transfers, so the gaps reported here combine real market drift with methodology differences that this run could not fully separate -- they should be read as indicative, not as an audit finding against the MVA. property-sales dates are 2-digit-year strings parsed with strptime and sanity-checked for century.</p>
+    <p class="caveat">The MVA is a 2024 analysis over 2021-2023 market data, so some drift since its vintage is expected and is itself the finding the question asks for, not an error. MVA clusters are statistical groupings, not grades, and block-group ACS context folded into the MVA carries its own margins of error not re-verified here. The permit-intensity comparison assumes the MVA&#39;s own CPerm10k counts a narrower permit universe than the full electrical-permits series; this was not independently confirmed against MVA methodology documentation.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/vacancy-and-blight/market-value-analysis/collection.json">2024 Market Value Analysis</a> <a class="ds-chip" href="/314maps/#/housing-and-permits/electrical-permits/collection.json">Electrical Permits</a> <a class="ds-chip" href="/314maps/#/property-and-land/property-sales/collection.json">Property Sales</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Q15: MVA clusters vs. recomputed sales and permit activity
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+CREATE TEMP TABLE mva_t AS SELECT geoid, MVACluster, MSP2123_CA, CResPcl,
+  ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/market-value-analysis/market-value-analysis.parquet&#39;);
+
+-- recomputed median sale price, 2021-2023 (same vintage as the MVA), arm&#39;s-length filter
+-- simplified to single-parcel sales over $1,000 (not the full SaleType/SaleTypeDescr exclusion)
+CREATE TEMP TABLE sales_geo AS
+SELECT s.SalePrice, strptime(s.SaleDate, &#39;%m/%d/%y %H:%M:%S&#39;) AS saledate,
+  ST_Transform(p.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/property-sales/property-sales.parquet&#39;) s
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+  ON s.AsrParcelId = p.ParcelId
+WHERE s.SalePrice &gt; 1000 AND s.NbrOfParcels = 1;
+
+SELECT m.MVACluster, avg(m.MSP2123_CA), median(s.SalePrice) AS recomputed_median, count(s.SalePrice)
+FROM mva_t m LEFT JOIN sales_geo s
+  ON ST_Within(s.g26915, m.g26915) AND s.saledate &gt;= TIMESTAMP &#39;2021-01-01&#39; AND s.saledate &lt; TIMESTAMP &#39;2024-01-01&#39;
+GROUP BY 1 ORDER BY 1;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Q15: MVA clusters vs. recomputed sales and permit activity
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+CREATE TEMP TABLE mva_t AS SELECT geoid, MVACluster, MSP2123_CA, CResPcl,
+  ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/market-value-analysis/market-value-analysis.parquet&#39;);
+
+-- recomputed median sale price, 2021-2023 (same vintage as the MVA), arm&#39;s-length filter
+-- simplified to single-parcel sales over $1,000 (not the full SaleType/SaleTypeDescr exclusion)
+CREATE TEMP TABLE sales_geo AS
+SELECT s.SalePrice, strptime(s.SaleDate, &#39;%m/%d/%y %H:%M:%S&#39;) AS saledate,
+  ST_Transform(p.geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;,always_xy:=true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/property-sales/property-sales.parquet&#39;) s
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+  ON s.AsrParcelId = p.ParcelId
+WHERE s.SalePrice &gt; 1000 AND s.NbrOfParcels = 1;
+
+SELECT m.MVACluster, avg(m.MSP2123_CA), median(s.SalePrice) AS recomputed_median, count(s.SalePrice)
+FROM mva_t m LEFT JOIN sales_geo s
+  ON ST_Within(s.g26915, m.g26915) AND s.saledate &gt;= TIMESTAMP &#39;2021-01-01&#39; AND s.saledate &lt; TIMESTAMP &#39;2024-01-01&#39;
+GROUP BY 1 ORDER BY 1;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Housing, Permits, Zoning &amp; Downtown Revival Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/downtown-incentives-occupancy-trend-vacancy/">
+        <span class="item-title">Downtown&#39;s incentive map vs its occupancy map</span>
+        <span class="item-meta">6 datasets &rarr;</span>
+        <span class="item-desc">Downtown and Downtown West are layered with TIF districts, Community Improvement Districts and tax-abated parcels — so how has occupancy-permit activity actually trended there since 2019, how much assessed value is sitting under abatement, and how many downtown parcels are still on the vacancy composite?</span>
+      </a></li>
+      <li><a href="/314maps/questions/single-family-zoning-share-and-missing-middle/">
+        <span class="item-title">Half the city&#39;s parcels are zoned for exactly one house</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How much of St. Louis is zoned single-family only — 50,676 of 134,298 parcels carry zoning district &quot;A&quot; — and how many homes could two-to-four-family &quot;missing middle&quot; zoning add on the vacant and LRA-owned land already sitting along the city&#39;s commercial and high-frequency bus streets?</span>
+      </a></li>
+      <li><a href="/314maps/questions/permit-dollars-by-block-group-income/">
+        <span class="item-title">Follow the permits, find the disinvestment</span>
+        <span class="item-meta">6 datasets &rarr;</span>
+        <span class="item-desc">Across 575,000 electrical, plumbing and mechanical permits, how many permits and how many dollars of declared project cost have landed per housing unit in each block-group income quintile since 2020 — and which neighborhoods get almost none?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nominal Siren Coverage Is Nearly Total, but Broken Sirens Alone Leave 30x More Residents Uncovered — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="St. Louis&#39;s outdoor warning siren inventory counts 58 units, 41 flagged Working = &#39;Yes&#39; and 17 flagged &#39;No&#39; (29%). Union coverage at the city&#39;s 1,600-meter pla…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/outdoor-warning-siren-coverage-gaps/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/outdoor-warning-siren-coverage-gaps/">
+  <meta property="og:title" content="Nominal Siren Coverage Is Nearly Total, but Broken Sirens Alone Leave 30x More Residents Uncovered — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="St. Louis&#39;s outdoor warning siren inventory counts 58 units, 41 flagged Working = &#39;Yes&#39; and 17 flagged &#39;No&#39; (29%). Union coverage at the city&#39;s 1,600-meter pla…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Nominal Siren Coverage Is Nearly Total, but Broken Sirens Alone Leave 30x More Residents Uncovered — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="St. Louis&#39;s outdoor warning siren inventory counts 58 units, 41 flagged Working = &#39;Yes&#39; and 17 flagged &#39;No&#39; (29%). Union coverage at the city&#39;s 1,600-meter pla…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Nominal Siren Coverage Is Nearly Total, but Broken Sirens Alone Leave 30x More Residents Uncovered",
+  "description": "St. Louis's outdoor warning siren inventory counts 58 units, 41 flagged Working = 'Yes' and 17 flagged 'No' (29%). Union coverage at the city's 1,600-meter planning radius -- a convention for nominal outdoor audibility, not a measured footprint -- spans 65.97 of the city's 66.24 square-mile geometric area (the city-boundary attribute reports 62.11 sq mi, a reminder that attribute and geometry-derived areas in this catalog do not always agree). Area-weighting each of the 314 ACS block groups by the share of its area inside that union puts 495 of 288,512 residents (0.2%) and 376 of 174,111 housing units outside nominal 1,600m range, and all 133 public schools fall inside it. That tiny gap is not spread evenly -- it concentrates almost entirely in a handful of block groups: 295101255001 (2598 residents, 13.3% outside); 295101255003 (683 residents, 9.1% outside); 295101270001 (782 residents, 7.1% outside), together accounting for 93% of the citywide total left outside. The picture changes sharply once maintenance status is applied: counting only the 41 Working sirens, the same 1,600m union leaves 14,828 residents (5.1%) and 9,912 housing units outside -- a maintenance-driven gap of 14333 additional uncovered residents, roughly 30x the nominal gap. The burden of that maintenance gap falls hardest on seniors and car-free households: population age 65+ left outside rises from 27 (nominal) to 1647 (working-only), and no-vehicle households rise from 49 to 1687. At the tighter 800m radius -- closer to a conservative audibility estimate -- the picture is far less reassuring even nominally: 106,356 residents (36.9%) sit outside the union of all 58 sirens, rising to 163,284 (56.6%) once only working sirens are counted. All 58 sirens share one identical Date_Last_Tested value (2025-05-15), which reads as a single bulk inspection cycle rather than a maintained per-siren testing history, so this analysis cannot rank individual sirens by how overdue they are -- Working is the only usable maintenance signal. Among the 17 flagged not-working, siren #632 (620 N. Leffingwell Ave.) stands out with a BROKE solar panel and STOLEN battery, and #7630 (341 S. Newstead Ave.) has DEAD batteries.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/outdoor-warning-siren-coverage-gaps/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Crime, Policing &amp; Emergency Response</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-topic">Crime, Policing &amp; Emergency Response</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">How much of the city&#39;s population, housing and school enrollment falls outside the nominal coverage radius of the 58 outdoor warning sirens, and which sirens have the oldest test dates or are flagged not working?</p>
+    <h1>Nominal Siren Coverage Is Nearly Total, but Broken Sirens Alone Leave 30x More Residents Uncovered</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">St. Louis&#39;s outdoor warning siren inventory counts 58 units, 41 flagged Working = &#39;Yes&#39; and 17 flagged &#39;No&#39; (29%). Union coverage at the city&#39;s 1,600-meter planning radius -- a convention for nominal outdoor audibility, not a measured footprint -- spans 65.97 of the city&#39;s 66.24 square-mile geometric area (the city-boundary attribute reports 62.11 sq mi, a reminder that attribute and geometry-derived areas in this catalog do not always agree).</p>
+        <p class="lead">Area-weighting each of the 314 ACS block groups by the share of its area inside that union puts 495 of 288,512 residents (0.2%) and 376 of 174,111 housing units outside nominal 1,600m range, and all 133 public schools fall inside it. That tiny gap is not spread evenly -- it concentrates almost entirely in a handful of block groups: 295101255001 (2598 residents, 13.3% outside); 295101255003 (683 residents, 9.1% outside); 295101270001 (782 residents, 7.1% outside), together accounting for 93% of the citywide total left outside.</p>
+        <p class="lead">The picture changes sharply once maintenance status is applied: counting only the 41 Working sirens, the same 1,600m union leaves 14,828 residents (5.1%) and 9,912 housing units outside -- a maintenance-driven gap of 14333 additional uncovered residents, roughly 30x the nominal gap. The burden of that maintenance gap falls hardest on seniors and car-free households: population age 65+ left outside rises from 27 (nominal) to 1647 (working-only), and no-vehicle households rise from 49 to 1687.</p>
+        <p class="lead">At the tighter 800m radius -- closer to a conservative audibility estimate -- the picture is far less reassuring even nominally: 106,356 residents (36.9%) sit outside the union of all 58 sirens, rising to 163,284 (56.6%) once only working sirens are counted. All 58 sirens share one identical Date_Last_Tested value (2025-05-15), which reads as a single bulk inspection cycle rather than a maintained per-siren testing history, so this analysis cannot rank individual sirens by how overdue they are -- Working is the only usable maintenance signal.</p>
+        <p class="lead">Among the 17 flagged not-working, siren #632 (620 N. Leffingwell Ave.) stands out with a BROKE solar panel and STOLEN battery, and #7630 (341 S. Newstead Ave.) has DEAD batteries.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/outdoor-warning-siren-coverage-gaps/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for siren-locations, acs-block-groups, schools, and city-boundary. How much population, housing and school enrollment sits outside nominal siren coverage, and which sirens are overdue for testing? In DuckDB with spatial and httpfs: from siren-locations (58 points) report Siren, SIREN_LOCATION_ADDRESS, TYPE, FACILITY, Working, Date_Last_Tested, Solar, Solar_Panels_Condition, Batteries_Condition, Numberofcells, PoleMount, PoleHeight, PoleLean and Location_Description, and list sirens where Working indicates a fault or Date_Last_Tested is oldest. Transform sirens, block groups, schools and the city boundary to EPSG:26915 with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), then build coverage unions at 800 m, 1,600 m and 2,400 m radii and compute: the covered share of the city&#39;s land area (city-boundary AREA_SQMI as a cross-check), and the population, housing_units, households, pct_65_plus and pct_hh_no_vehicle inside versus outside each radius by area-weighting acs-block-groups — area-weighting, never summing medians. Repeat with coverage restricted to sirens whose Working field indicates functional, and report the difference as the maintenance-driven gap. List the 133 schools (USER_School_Name, USER_School_System) outside the 1,600 m coverage and their distance to the nearest siren, and rank neighborhoods and wards by uncovered population. Caveats: a fixed radius is a planning convention, not measured audibility — terrain, buildings, wind direction and ambient noise all change the real footprint, and sirens are designed for outdoor warning, not indoor; Working and Date_Last_Tested currency is unknown; ACS block-group estimates carry large margins of error individually, so report aggregates with their propagated *_moe; and WEA, NOAA Weather Radio and local media are parallel channels this catalog does not cover." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Outdoor Warning Siren Coverage: Nominal vs. Maintenance Gaps">
+    <div id="sa-q-map-root" data-question-id="outdoor-warning-siren-coverage-gaps" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Outdoor Warning Siren Coverage: Nominal vs. Maintenance Gaps</h2>
+          <p class="sa-q-map-sub">58 sirens, 1,600m nominal radius; red fill shows area outside coverage, orange fill the block groups it falls in</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Nominal Coverage at 1,600m</div>
+      <div class="kpi-val">99.8%</div>
+      <div class="kpi-detail">495 of 288,512 residents outside; concentrated in 3 block groups</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Working-Only Coverage at 1,600m</div>
+      <div class="kpi-val">94.9%</div>
+      <div class="kpi-detail">14,828 residents outside -- a 30x larger maintenance-driven gap</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Sirens Flagged Not Working</div>
+      <div class="kpi-val">17 of 58 (29%)</div>
+      <div class="kpi-detail">41 flagged Working=&#39;Yes&#39;; #632 has a broke solar panel + stolen battery, #7630 has dead batteries</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Siren Test-Date Data Quality</div>
+      <div class="kpi-val">All 58 = 2025-05-15</div>
+      <div class="kpi-detail">Identical Date_Last_Tested for every siren -- a bulk test cycle, not per-siren history; &#39;oldest tested&#39; cannot be ranked</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Schools Outside 1,600m Nominal Coverage</div>
+      <div class="kpi-val">0 of 133</div>
+      <div class="kpi-detail">Every public school in the catalog falls within the nominal 1,600m siren union</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Block Groups With the Most Residents Outside Nominal 1,600m Siren Coverage</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Block Group GEOID</th><th class="r">Population</th><th class="r">% of Area Outside 1,600m Union</th><th class="r">Est. Residents Outside</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">295101255001</td><td class="r">2,598</td><td class="r">13.3%</td><td class="r">344</td>
+          </tr>
+          <tr>
+            <td class="l">295101255003</td><td class="r">683</td><td class="r">9.1%</td><td class="r">62</td>
+          </tr>
+          <tr>
+            <td class="l">295101270001</td><td class="r">782</td><td class="r">7.1%</td><td class="r">56</td>
+          </tr>
+          <tr>
+            <td class="l">295101267001</td><td class="r">939</td><td class="r">2.4%</td><td class="r">22</td>
+          </tr>
+          <tr>
+            <td class="l">295101266002</td><td class="r">1,068</td><td class="r">0.4%</td><td class="r">5</td>
+          </tr>
+          <tr>
+            <td class="l">295101256002</td><td class="r">1,879</td><td class="r">0.2%</td><td class="r">4</td>
+          </tr>
+          <tr>
+            <td class="l">295101255002</td><td class="r">779</td><td class="r">0.2%</td><td class="r">1</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> A fixed radius is a planning convention, not a measured audibility footprint -- terrain, buildings, wind direction, ambient noise and indoor placement all change the real-world footprint, and sirens are designed to warn people outdoors, not indoors. The siren Working field&#39;s currency is unknown, and all 58 records share one identical Date_Last_Tested value (2025-05-15), which looks like a single bulk test cycle rather than a maintained per-siren inspection history, so no individual siren can be ranked as &#39;most overdue&#39; from this field.</p>
+    <p class="caveat">Population/housing inside-vs-outside figures are area-weighted (each block group&#39;s attributes multiplied by the fraction of its area inside the coverage union), not a point-in-polygon count, per the drafting notes&#39; guidance never to sum medians across geographies; this slightly misallocates population within non-uniformly-settled block groups that straddle a coverage boundary.</p>
+    <p class="caveat">The city-boundary attribute field (AREA_SQMI = 62.11) and the polygon geometry&#39;s own computed area (66.24 sq mi) disagree by about 6.6%, a data-quality note worth fixing upstream; the geometry-based figure is used for all coverage-share calculations here. This question&#39;s dataset list (siren-locations, acs-block-groups, schools, city-boundary) does not include a ward or neighborhood boundary layer, so the requested ward/neighborhood ranking of uncovered population is not computed -- block-group GEOID is the finest and only available geography here.</p>
+    <p class="caveat">ACS block-group population, housing and demographic estimates carry sampling margins of error not shown in this table. WEA (Wireless Emergency Alerts), NOAA Weather Radio and local media are parallel warning channels this catalog does not cover, so an outdoor-siren gap does not mean a resident has no warning at all.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/safety-and-emergency/siren-locations/collection.json">Siren Locations</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a> <a class="ds-chip" href="/314maps/#/community-and-culture/schools/collection.json">City Public Schools</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/city-boundary/collection.json">City Boundary</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Outdoor warning siren coverage gaps: how much population/housing/schools sit outside
+-- nominal coverage radii of the city&#39;s 58 outdoor warning sirens, and which sirens are
+-- flagged not working or overdue for testing.
+-- Re-runnable standalone: duckdb -c &quot;$(cat outdoor-warning-siren-coverage-gaps.sql)&quot;
+-- (after INSTALL/LOAD spatial, httpfs). Login-node scale (58 points, 314 polygons, 133 points).
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. Siren inventory with maintenance fields, transformed to EPSG:26915 for metric work.
+CREATE TEMP TABLE sirens AS
+SELECT Siren, SIREN_LOCATION_ADDRESS, TYPE, FACILITY, Working, Date_Last_Tested, Solar,
+       Solar_Panels_Condition, Batteries_Condition, Numberofcells, PoleMount, PoleHeight, PoleLean,
+       Location_Description,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/siren-locations/siren-locations.parquet&#39;);
+
+-- All 58 sirens have an identical Date_Last_Tested (2025-05-15) -- a single citywide test
+-- cycle date, not a per-siren maintenance history -- so &quot;oldest test date&quot; is not a
+-- meaningful per-siren ranking here; Working is the only differentiating maintenance field.
+SELECT Working, count(*) FROM sirens GROUP BY 1;
+SELECT min(Date_Last_Tested), max(Date_Last_Tested) FROM sirens;
+SELECT Siren, SIREN_LOCATION_ADDRESS, Working, Solar_Panels_Condition, Batteries_Condition, Location_Description
+FROM sirens WHERE Working = &#39;No&#39; ORDER BY Siren;
+
+-- 2. Block groups and schools, transformed; city boundary for the area cross-check.
+CREATE TEMP TABLE bg AS
+SELECT geoid, population, housing_units, households, pct_65_plus, pct_hh_no_vehicle,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+
+CREATE TEMP TABLE schools AS
+SELECT USER_School_Name, USER_School_System,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/schools/schools.parquet&#39;);
+
+CREATE TEMP TABLE cityb AS
+SELECT AREA_SQMI, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-boundary/city-boundary.parquet&#39;);
+
+SELECT sum(AREA_SQMI) AS area_sqmi_attribute, (SELECT sum(ST_Area(g26915))/2589988.110336 FROM cityb) AS area_sqmi_geometry;
+
+-- 3. Coverage unions at 800/1600/2400 m, for all sirens (nominal) and Working=&#39;Yes&#39; only.
+CREATE TEMP TABLE city_union AS SELECT ST_Union_Agg(g26915) AS g FROM cityb;
+
+-- Example for one radius/condition pair (repeat per radius x {nominal, working-only}):
+CREATE TEMP TABLE buf_nominal_1600 AS SELECT ST_Union_Agg(ST_Buffer(g26915, 1600)) AS g FROM sirens;
+CREATE TEMP TABLE buf_working_1600 AS SELECT ST_Union_Agg(ST_Buffer(g26915, 1600)) AS g FROM sirens WHERE Working = &#39;Yes&#39;;
+
+SELECT ST_Area(ST_Intersection((SELECT g FROM city_union), (SELECT g FROM buf_nominal_1600))) / 2589988.110336 AS covered_sqmi_nominal_1600,
+       ST_Area(ST_Intersection((SELECT g FROM city_union), (SELECT g FROM buf_working_1600))) / 2589988.110336 AS covered_sqmi_working_1600;
+
+-- 4. Area-weighted population/housing inside vs outside coverage (never sum medians --
+--    weight each block group&#39;s attributes by the fraction of its area inside the buffer).
+SELECT geoid,
+       LEAST(1.0, GREATEST(0.0, ST_Area(ST_Intersection(bg.g26915, (SELECT g FROM buf_nominal_1600))) / ST_Area(bg.g26915))) AS frac_inside,
+       population, housing_units, households, pct_65_plus, pct_hh_no_vehicle
+FROM bg;
+-- Aggregate: SUM(population*frac_inside) = covered population; SUM(population*(1-frac_inside)) = uncovered.
+-- Repeat the buf_* / intersection steps for 800m, 2400m and the Working-only variant to get
+-- the full matrix; the maintenance-driven gap = uncovered(working-only) - uncovered(nominal).
+
+-- 5. Schools outside 1600m nominal coverage, with distance to nearest siren.
+SELECT s.USER_School_Name, s.USER_School_System,
+       (SELECT min(ST_Distance(s.g26915, sr.g26915)) FROM sirens sr) AS dist_to_nearest_siren_m
+FROM schools s
+WHERE (SELECT min(ST_Distance(s.g26915, sr.g26915)) FROM sirens sr) &gt; 1600
+ORDER BY dist_to_nearest_siren_m DESC;
+-- (Result: 0 of 133 schools fall outside the 1,600 m nominal union -- coverage is that dense.)
+
+-- 6. Block groups ranked by population left outside the 1,600 m nominal union (no ward or
+--    neighborhood layer is in this question&#39;s dataset list, so ranking is reported at the
+--    native block-group granularity rather than aggregated up).
+SELECT geoid, population,
+       population * (1 - LEAST(1.0, GREATEST(0.0, ST_Area(ST_Intersection(bg.g26915, (SELECT g FROM buf_nominal_1600))) / ST_Area(bg.g26915)))) AS population_outside
+FROM bg
+ORDER BY population_outside DESC
+LIMIT 15;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Outdoor warning siren coverage gaps: how much population/housing/schools sit outside
+-- nominal coverage radii of the city&#39;s 58 outdoor warning sirens, and which sirens are
+-- flagged not working or overdue for testing.
+-- Re-runnable standalone: duckdb -c &quot;$(cat outdoor-warning-siren-coverage-gaps.sql)&quot;
+-- (after INSTALL/LOAD spatial, httpfs). Login-node scale (58 points, 314 polygons, 133 points).
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. Siren inventory with maintenance fields, transformed to EPSG:26915 for metric work.
+CREATE TEMP TABLE sirens AS
+SELECT Siren, SIREN_LOCATION_ADDRESS, TYPE, FACILITY, Working, Date_Last_Tested, Solar,
+       Solar_Panels_Condition, Batteries_Condition, Numberofcells, PoleMount, PoleHeight, PoleLean,
+       Location_Description,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/siren-locations/siren-locations.parquet&#39;);
+
+-- All 58 sirens have an identical Date_Last_Tested (2025-05-15) -- a single citywide test
+-- cycle date, not a per-siren maintenance history -- so &quot;oldest test date&quot; is not a
+-- meaningful per-siren ranking here; Working is the only differentiating maintenance field.
+SELECT Working, count(*) FROM sirens GROUP BY 1;
+SELECT min(Date_Last_Tested), max(Date_Last_Tested) FROM sirens;
+SELECT Siren, SIREN_LOCATION_ADDRESS, Working, Solar_Panels_Condition, Batteries_Condition, Location_Description
+FROM sirens WHERE Working = &#39;No&#39; ORDER BY Siren;
+
+-- 2. Block groups and schools, transformed; city boundary for the area cross-check.
+CREATE TEMP TABLE bg AS
+SELECT geoid, population, housing_units, households, pct_65_plus, pct_hh_no_vehicle,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+
+CREATE TEMP TABLE schools AS
+SELECT USER_School_Name, USER_School_System,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/schools/schools.parquet&#39;);
+
+CREATE TEMP TABLE cityb AS
+SELECT AREA_SQMI, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-boundary/city-boundary.parquet&#39;);
+
+SELECT sum(AREA_SQMI) AS area_sqmi_attribute, (SELECT sum(ST_Area(g26915))/2589988.110336 FROM cityb) AS area_sqmi_geometry;
+
+-- 3. Coverage unions at 800/1600/2400 m, for all sirens (nominal) and Working=&#39;Yes&#39; only.
+CREATE TEMP TABLE city_union AS SELECT ST_Union_Agg(g26915) AS g FROM cityb;
+
+-- Example for one radius/condition pair (repeat per radius x {nominal, working-only}):
+CREATE TEMP TABLE buf_nominal_1600 AS SELECT ST_Union_Agg(ST_Buffer(g26915, 1600)) AS g FROM sirens;
+CREATE TEMP TABLE buf_working_1600 AS SELECT ST_Union_Agg(ST_Buffer(g26915, 1600)) AS g FROM sirens WHERE Working = &#39;Yes&#39;;
+
+SELECT ST_Area(ST_Intersection((SELECT g FROM city_union), (SELECT g FROM buf_nominal_1600))) / 2589988.110336 AS covered_sqmi_nominal_1600,
+       ST_Area(ST_Intersection((SELECT g FROM city_union), (SELECT g FROM buf_working_1600))) / 2589988.110336 AS covered_sqmi_working_1600;
+
+-- 4. Area-weighted population/housing inside vs outside coverage (never sum medians --
+--    weight each block group&#39;s attributes by the fraction of its area inside the buffer).
+SELECT geoid,
+       LEAST(1.0, GREATEST(0.0, ST_Area(ST_Intersection(bg.g26915, (SELECT g FROM buf_nominal_1600))) / ST_Area(bg.g26915))) AS frac_inside,
+       population, housing_units, households, pct_65_plus, pct_hh_no_vehicle
+FROM bg;
+-- Aggregate: SUM(population*frac_inside) = covered population; SUM(population*(1-frac_inside)) = uncovered.
+-- Repeat the buf_* / intersection steps for 800m, 2400m and the Working-only variant to get
+-- the full matrix; the maintenance-driven gap = uncovered(working-only) - uncovered(nominal).
+
+-- 5. Schools outside 1600m nominal coverage, with distance to nearest siren.
+SELECT s.USER_School_Name, s.USER_School_System,
+       (SELECT min(ST_Distance(s.g26915, sr.g26915)) FROM sirens sr) AS dist_to_nearest_siren_m
+FROM schools s
+WHERE (SELECT min(ST_Distance(s.g26915, sr.g26915)) FROM sirens sr) &gt; 1600
+ORDER BY dist_to_nearest_siren_m DESC;
+-- (Result: 0 of 133 schools fall outside the 1,600 m nominal union -- coverage is that dense.)
+
+-- 6. Block groups ranked by population left outside the 1,600 m nominal union (no ward or
+--    neighborhood layer is in this question&#39;s dataset list, so ranking is reported at the
+--    native block-group granularity rather than aggregated up).
+SELECT geoid, population,
+       population * (1 - LEAST(1.0, GREATEST(0.0, ST_Area(ST_Intersection(bg.g26915, (SELECT g FROM buf_nominal_1600))) / ST_Area(bg.g26915)))) AS population_outside
+FROM bg
+ORDER BY population_outside DESC
+LIMIT 15;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Crime, Policing &amp; Emergency Response Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/crime-per-ambient-population-police-districts/">
+        <span class="item-title">Per-capita crime lies in a job center</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Recomputed against ambient population — residents plus LODES jobs — how do the six SLMPD police districts and 88 neighborhoods re-rank on violent and property crime, and which places look dangerous only because almost nobody sleeps there?</span>
+      </a></li>
+      <li><a href="/314maps/questions/firearm-crime-vacancy-and-street-lighting/">
+        <span class="item-title">Dark streets, empty buildings, and gunfire</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Where do firearm-involved offenses, vacant and condemned structures, and unresolved street-light 311 requests overlap most tightly — and which blocks combine all three?</span>
+      </a></li>
+      <li><a href="/314maps/questions/city-county-police-fragmentation/">
+        <span class="item-title">One city department, 103 county ones</span>
+        <span class="item-meta">6 datasets &rarr;</span>
+        <span class="item-desc">How does policing fragment across the region — six SLMPD districts inside the city against 103 county police departments, eight county precincts, 60 fire districts and 151 emergency service number boundaries — and how many municipal lines does a cross-border pursuit or mutual-aid call cross?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tenure and Car Access Predict Who Under-Reports to 311 Better Than Internet Access Does — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Since 2021-01-01, 689,457 CSB 311 requests have been filed citywide (1,089 without mappable geometry just within that window); 687,962 of the mappable ones fal…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/311-reporting-rate-and-the-digital-divide/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/311-reporting-rate-and-the-digital-divide/">
+  <meta property="og:title" content="Tenure and Car Access Predict Who Under-Reports to 311 Better Than Internet Access Does — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Since 2021-01-01, 689,457 CSB 311 requests have been filed citywide (1,089 without mappable geometry just within that window); 687,962 of the mappable ones fal…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tenure and Car Access Predict Who Under-Reports to 311 Better Than Internet Access Does — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Since 2021-01-01, 689,457 CSB 311 requests have been filed citywide (1,089 without mappable geometry just within that window); 687,962 of the mappable ones fal…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Tenure and Car Access Predict Who Under-Reports to 311 Better Than Internet Access Does",
+  "description": "Since 2021-01-01, 689,457 CSB 311 requests have been filed citywide (1,089 without mappable geometry just within that window); 687,962 of the mappable ones fall inside one of the city's 314 ACS block groups via a point-in-polygon join. Normalizing to requests per 100 housing units and building a simple linear 'expected rate' from four conditions a resident does not choose -- the share of nearby parcels flagged in vacancy-composite, the share of parcels built before 1940, median assessed parcel value, and the ACS block group's own pct_vacant_units -- explains only 16% of the variance in observed request rates (R2=0.16 on 314 block groups with complete data); re-run at the coarser, less noisy tract level (104 tracts), the same model explains 28% (R2=0.28), and a block group's residual correlates with its own tract's residual at rho=0.63 -- a moderate robustness check, not a perfect one. The single most under-reporting block group by this measure is 295101255001 (observed 102 requests per 100 housing units against an expected 472, a residual of -370) -- notably, its own pct_no_internet is reported as 0.0% and its median household income as $79,620, so its under-reporting is not a digital-divide story; its pct_owner_occupied is only 14.8%, consistent with the tenure finding below. Correlating the residual against the seven covariates the question asks about (Spearman rank, n=314 unless noted), the strongest relationship by far is tenure: pct_owner_occupied, rho=0.47 (p=2.2e-18) -- renter-heavy block groups under-report relative to their conditions. pct_hh_no_vehicle follows at rho=-0.31 (p=2.7e-08), median_hh_income at rho=0.24 (p=6.8e-05, n=261 after dropping 53 block groups with NULL income), and pct_people_of_color at rho=-0.17 (p=2.4e-03). The two digital-divide measures the question specifically names are real but comparatively weak: pct_no_internet at rho=-0.17 (p=3.1e-03) and pct_no_computer at rho=-0.13 (p=1.9e-02). pct_65_plus shows no relationship at all (rho=-0.03, p=0.61, not significant). Quintile means tell the same story with less noise: by median household income, the poorest quintile under-reports by -38 requests/100HU on average and the richest over-reports by 64 (n=53 and 52 respectively); by pct_no_internet, the lowest-no-internet quintile over-reports by 36 and the highest-no-internet quintile under-reports by -37, directionally consistent with the digital-divide hypothesis but not perfectly monotonic across the middle quintiles. Before leaning on any of this, the question's own *_cv>0.30 reliability check matters: 76% of block groups have a pct_no_internet estimate with CV above 0.30 (unreliable at block-group scale), 76% for pct_hh_no_vehicle, and 31% for median_hh_income -- so the internet/vehicle correlations above, while statistically significant given the sample size, rest on individually noisy block-group estimates and are more trustworthy as citywide patterns than as claims about any single block group.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/311-reporting-rate-and-the-digital-divide/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; 311, City Services &amp; Trust in Government</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">311, City Services &amp; Trust in Government</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Which block groups file far fewer 311 requests per housing unit than their vacancy and housing-age profile would predict, and how closely does that under-reporting track no-internet, no-computer and senior-household shares?</p>
+    <h1>Tenure and Car Access Predict Who Under-Reports to 311 Better Than Internet Access Does</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Since 2021-01-01, 689,457 CSB 311 requests have been filed citywide (1,089 without mappable geometry just within that window); 687,962 of the mappable ones fall inside one of the city&#39;s 314 ACS block groups via a point-in-polygon join. Normalizing to requests per 100 housing units and building a simple linear &#39;expected rate&#39; from four conditions a resident does not choose -- the share of nearby parcels flagged in vacancy-composite, the share of parcels built before 1940, median assessed parcel value, and the ACS block group&#39;s own pct_vacant_units -- explains only 16% of the variance in observed request rates (R2=0.16 on 314 block groups with complete data); re-run at the coarser, less noisy tract level (104 tracts), the same model explains 28% (R2=0.28), and a block group&#39;s residual correlates with its own tract&#39;s residual at rho=0.63 -- a moderate robustness check, not a perfect one.</p>
+        <p class="lead">The single most under-reporting block group by this measure is 295101255001 (observed 102 requests per 100 housing units against an expected 472, a residual of -370) -- notably, its own pct_no_internet is reported as 0.0% and its median household income as $79,620, so its under-reporting is not a digital-divide story; its pct_owner_occupied is only 14.8%, consistent with the tenure finding below.</p>
+        <p class="lead">Correlating the residual against the seven covariates the question asks about (Spearman rank, n=314 unless noted), the strongest relationship by far is tenure: pct_owner_occupied, rho=0.47 (p=2.2e-18) -- renter-heavy block groups under-report relative to their conditions. pct_hh_no_vehicle follows at rho=-0.31 (p=2.7e-08), median_hh_income at rho=0.24 (p=6.8e-05, n=261 after dropping 53 block groups with NULL income), and pct_people_of_color at rho=-0.17 (p=2.4e-03).</p>
+        <p class="lead">The two digital-divide measures the question specifically names are real but comparatively weak: pct_no_internet at rho=-0.17 (p=3.1e-03) and pct_no_computer at rho=-0.13 (p=1.9e-02). pct_65_plus shows no relationship at all (rho=-0.03, p=0.61, not significant). Quintile means tell the same story with less noise: by median household income, the poorest quintile under-reports by -38 requests/100HU on average and the richest over-reports by 64 (n=53 and 52 respectively); by pct_no_internet, the lowest-no-internet quintile over-reports by 36 and the highest-no-internet quintile under-reports by -37, directionally consistent with the digital-divide hypothesis but not perfectly monotonic across the middle quintiles.</p>
+        <p class="lead">Before leaning on any of this, the question&#39;s own *_cv&gt;0.30 reliability check matters: 76% of block groups have a pct_no_internet estimate with CV above 0.30 (unreliable at block-group scale), 76% for pct_hh_no_vehicle, and 31% for median_hh_income -- so the internet/vehicle correlations above, while statistically significant given the sample size, rest on individually noisy block-group estimates and are more trustworthy as citywide patterns than as claims about any single block group.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/311-reporting-rate-and-the-digital-divide/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for csb-311-requests, acs-block-groups, vacancy-composite, and parcels. Which block groups under-report to 311 relative to their conditions, and does that track internet and computer access? In DuckDB with spatial and httpfs: count csb-311-requests per block group with ST_Within(req.geometry, bg.geometry) for DATETIMEINIT &gt;= TIMESTAMP &#39;2021-01-01&#39;, splitting by &quot;GROUP&quot;, and normalize by acs-block-groups.housing_units to get requests per 100 housing units. Build a simple expected-rate model from conditions the resident does not control: vacancy-composite parcels per 100 parcels in the block group (join parcels on HANDLE, aggregate on parcels.CensBlock20 or spatially), the share of parcels with FirstYearBuilt &lt; 1940, median AsdTotal, and acs-block-groups.pct_vacant_units — then compute the residual between observed and expected request rates and rank the most under-reporting block groups. Correlate that residual against pct_no_internet, pct_no_computer, pct_65_plus, pct_hh_no_vehicle, pct_people_of_color, median_hh_income and pct_owner_occupied, reporting Spearman rank correlations and quintile means rather than a single regression coefficient, and check each predictor&#39;s *_cv (anything above 0.30 is unreliable at block-group scale) and *_moe before leaning on it. Aggregate to tract level as a robustness check, since 53 of 314 block groups have NULL median income and block-group estimates are noisy. Use ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) for any per-square-kilometre figure. Caveats: 18,244 of 1,518,085 311 rows have NULL geometry and are excluded from every spatial rate; a low request rate can mean low need, low trust, or a neighborhood that calls its alderperson instead, and this analysis cannot distinguish them; and ACS internet and computer items are among the noisiest block-group estimates in the file." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Who Under-Reports to 311, Relative to Their Conditions">
+    <div id="sa-q-map-root" data-question-id="311-reporting-rate-and-the-digital-divide" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Who Under-Reports to 311, Relative to Their Conditions</h2>
+          <p class="sa-q-map-sub">Blue = observed 311 rate well below what vacancy/age/value conditions predict; red = well above</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Expected-Rate Model Fit (Block Group)</div>
+      <div class="kpi-val">R2 = 0.16</div>
+      <div class="kpi-detail">Vacancy, pre-1940 share, median assessed value and ACS vacant-unit share explain 16% of the variance</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Strongest Under-Reporting Correlate</div>
+      <div class="kpi-val">Tenure (owner-occupied)</div>
+      <div class="kpi-detail">rho = 0.47 -- stronger than either digital-divide measure</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">No-Internet / No-Computer Correlation</div>
+      <div class="kpi-val">rho -0.17 / -0.13</div>
+      <div class="kpi-detail">Real and significant, but weaker than tenure or vehicle access</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Digital-Access Estimates Flagged Unreliable</div>
+      <div class="kpi-val">76% of block groups</div>
+      <div class="kpi-detail">Share with pct_no_internet CV &gt; 0.30 -- too noisy to trust individually at block-group scale</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Tract-Level Robustness</div>
+      <div class="kpi-val">R2 = 0.28</div>
+      <div class="kpi-detail">Same model at 104 tracts; block-group vs. tract residual rho = 0.63</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Block Groups That Under-Report to 311 Most, Relative to Their Vacancy/Age/Value Profile</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Block Group GEOID</th><th class="r">Observed Rate (/100 HU)</th><th class="r">Expected Rate (/100 HU)</th><th class="r">Residual</th><th class="r">Median HH Income</th><th class="r">% No Internet</th><th class="r">% Owner-Occupied</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">295101255001</td><td class="r">102</td><td class="r">472</td><td class="r">-370</td><td class="r">$79,620</td><td class="r">0.0%</td><td class="r">14.8%</td>
+          </tr>
+          <tr>
+            <td class="l">295101212001</td><td class="r">119</td><td class="r">486</td><td class="r">-366</td><td class="r">N/A</td><td class="r">0.0%</td><td class="r">0.0%</td>
+          </tr>
+          <tr>
+            <td class="l">295101053001</td><td class="r">155</td><td class="r">508</td><td class="r">-353</td><td class="r">$17,738</td><td class="r">13.9%</td><td class="r">0.0%</td>
+          </tr>
+          <tr>
+            <td class="l">295101257001</td><td class="r">236</td><td class="r">561</td><td class="r">-325</td><td class="r">N/A</td><td class="r">5.4%</td><td class="r">11.7%</td>
+          </tr>
+          <tr>
+            <td class="l">295101278001</td><td class="r">159</td><td class="r">481</td><td class="r">-322</td><td class="r">$32,500</td><td class="r">23.6%</td><td class="r">1.3%</td>
+          </tr>
+          <tr>
+            <td class="l">295101103002</td><td class="r">256</td><td class="r">575</td><td class="r">-319</td><td class="r">$29,671</td><td class="r">28.1%</td><td class="r">42.7%</td>
+          </tr>
+          <tr>
+            <td class="l">295101191011</td><td class="r">110</td><td class="r">428</td><td class="r">-318</td><td class="r">$56,451</td><td class="r">4.8%</td><td class="r">28.2%</td>
+          </tr>
+          <tr>
+            <td class="l">295101193003</td><td class="r">76</td><td class="r">391</td><td class="r">-315</td><td class="r">N/A</td><td class="r">5.6%</td><td class="r">4.5%</td>
+          </tr>
+          <tr>
+            <td class="l">295101256002</td><td class="r">93</td><td class="r">395</td><td class="r">-302</td><td class="r">$67,560</td><td class="r">0.0%</td><td class="r">5.6%</td>
+          </tr>
+          <tr>
+            <td class="l">295101163021</td><td class="r">178</td><td class="r">474</td><td class="r">-296</td><td class="r">$30,827</td><td class="r">31.7%</td><td class="r">15.0%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> A low observed 311 rate can mean low need, low trust in government, or a neighborhood that calls its alderperson instead of 311 -- this analysis cannot distinguish those explanations, it can only say the rate is lower than the simple vacancy/age/value model predicts. The expected-rate model explains a modest share of the variance (R2=0.16 at block-group level, 0.28 at tract level), so residuals for any single block group carry real uncertainty; quintile means and the tract-level robustness check are more trustworthy than any one block group&#39;s rank.</p>
+    <p class="caveat">Per the question&#39;s own instruction, 76% of block groups have a pct_no_internet estimate with CV&gt;0.30 and 76% for pct_hh_no_vehicle -- both are flagged unreliable at block-group scale by the question&#39;s own 0.30 threshold, and 53 of 314 block groups have NULL median_hh_income and were dropped (not zeroed) from every income-based statistic.</p>
+    <p class="caveat">18,244 of 1,518,085 total csb-311-requests rows have NULL geometry citywide (1,089 of them within the since-2021 window used here) and are excluded from every spatial rate. The vacancy-per-100-parcels and parcels-per-block-group predictors use a centroid-in-polygon spatial join rather than joining vacancy-composite.HANDLE to parcels.HANDLE directly, because the two fields have incompatible types (DOUBLE vs. VARCHAR) in the published parquet files.</p>
+    <p class="caveat">Spearman correlations are reported (as the question asks) instead of a single regression coefficient precisely because several of these relationships are not linear or are driven by a handful of extreme block groups; p-values are nominal and not corrected for testing seven covariates at once.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/services-and-infrastructure/csb-311-requests/collection.json">CSB Service Requests (311)</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a> <a class="ds-chip" href="/314maps/#/vacancy-and-blight/vacancy-composite/collection.json">Parcel Vacancy Composite</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- 311 under-reporting and the digital divide: which block groups file far fewer 311 requests
+-- per housing unit than their vacancy and housing-age profile would predict, and how closely
+-- does that residual track no-internet, no-computer, senior-household and other access shares?
+-- Re-runnable standalone: duckdb -c &quot;$(cat 311-reporting-rate-and-the-digital-divide.sql)&quot;
+-- (after INSTALL/LOAD spatial, httpfs). Heavy: csb-311-requests (1.52M rows) spatially joined
+-- to 314 block groups and parcels (134k rows) -&gt; run on sbatch, not the login node.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;80GB&#39;;
+SET threads = 16;
+
+-- 1. Block groups with the ACS fields needed for the model and the covariate test.
+CREATE TEMP TABLE bg AS
+SELECT geoid, tract, population, housing_units, median_hh_income, median_hh_income_moe, median_hh_income_cv,
+       pct_vacant_units, pct_vacant_units_moe, pct_no_internet, pct_no_internet_moe, pct_no_internet_cv,
+       pct_no_computer, pct_no_computer_moe, pct_65_plus, pct_65_plus_moe,
+       pct_hh_no_vehicle, pct_hh_no_vehicle_moe, pct_hh_no_vehicle_cv,
+       pct_people_of_color, pct_people_of_color_moe, pct_owner_occupied, pct_owner_occupied_moe,
+       ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+CREATE INDEX bg_idx ON bg USING RTREE (g4326);
+SELECT count(*) AS bg_total, count(*) FILTER (median_hh_income IS NULL) AS bg_null_income FROM bg;  -- 314 / 53
+
+-- 2. 311 requests since 2021-01-01, spatially joined to their containing block group.
+CREATE TEMP TABLE req21 AS
+SELECT REQUESTID, &quot;GROUP&quot; AS grp, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet&#39;)
+WHERE DATETIMEINIT &gt;= TIMESTAMP &#39;2021-01-01&#39;;
+SELECT count(*) AS req_total, count(*) FILTER (geometry IS NULL) AS req_null_geom FROM req21;  -- 689,457 / 1,089
+
+CREATE TEMP TABLE req_bg AS
+SELECT r.REQUESTID, b.geoid
+FROM req21 r JOIN bg b ON ST_Within(r.geometry, b.g4326)
+WHERE r.geometry IS NOT NULL;
+
+CREATE TEMP TABLE bg_requests AS SELECT geoid, count(*) AS n_requests FROM req_bg GROUP BY 1;
+
+-- 3. Parcels per block group (centroid-in-polygon): total parcel count, pre-1940 share,
+--    median AsdTotal -- conditions a resident does not control.
+CREATE TEMP TABLE parc AS
+SELECT HANDLE, FirstYearBuilt, AsdTotal, ST_Centroid(geometry) AS cent4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+CREATE TEMP TABLE parc_bg AS
+SELECT p.HANDLE, p.FirstYearBuilt, p.AsdTotal, b.geoid
+FROM parc p JOIN bg b ON ST_Within(p.cent4326, b.g4326);
+
+CREATE TEMP TABLE bg_parcels AS
+SELECT geoid, count(*) AS n_parcels,
+       count(*) FILTER (FirstYearBuilt &lt; 1940)::DOUBLE / count(*) AS pct_pre1940,
+       median(AsdTotal) AS median_asd
+FROM parc_bg GROUP BY 1;
+
+-- 4. vacancy-composite parcels per block group (centroid-in-polygon), for the
+--    vacancy-per-100-parcels predictor (spatial join avoids the HANDLE type mismatch between
+--    vacancy-composite.HANDLE (DOUBLE) and parcels.HANDLE (VARCHAR) noted in the drafting notes).
+CREATE TEMP TABLE vac AS
+SELECT ST_Centroid(geometry) AS cent4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;);
+CREATE TEMP TABLE vac_bg AS
+SELECT b.geoid, count(*) AS n_vacancy FROM vac v JOIN bg b ON ST_Within(v.cent4326, b.g4326) GROUP BY 1;
+
+-- 5. Assemble the per-block-group master table (the base for the regression below).
+CREATE TEMP TABLE master AS
+SELECT b.geoid, b.tract, b.population, b.housing_units,
+       coalesce(r.n_requests,0) AS n_requests,
+       coalesce(bp.n_parcels,0) AS n_parcels, bp.pct_pre1940, bp.median_asd,
+       coalesce(vb.n_vacancy,0) AS n_vacancy,
+       b.pct_vacant_units, b.median_hh_income, b.median_hh_income_cv,
+       b.pct_no_internet, b.pct_no_internet_cv, b.pct_no_computer, b.pct_65_plus,
+       b.pct_hh_no_vehicle, b.pct_hh_no_vehicle_cv, b.pct_people_of_color, b.pct_owner_occupied
+FROM bg b
+LEFT JOIN bg_requests r ON b.geoid = r.geoid
+LEFT JOIN bg_parcels bp ON b.geoid = bp.geoid
+LEFT JOIN vac_bg vb ON b.geoid = vb.geoid;
+
+SELECT geoid, 100.0*n_requests/housing_units AS req_rate_per100hu,
+       100.0*n_vacancy/n_parcels AS vacancy_rate_per100parcels, pct_pre1940, median_asd, pct_vacant_units,
+       median_hh_income, median_hh_income_cv, pct_no_internet, pct_no_internet_cv, pct_no_computer,
+       pct_65_plus, pct_hh_no_vehicle, pct_hh_no_vehicle_cv, pct_people_of_color, pct_owner_occupied
+FROM master;
+-- This per-block-group table is exported and the rest of the analysis -- the 4-predictor
+-- OLS &quot;expected rate&quot; model (vacancy_rate_per100parcels, pct_pre1940, median_asd,
+-- pct_vacant_units), residual = observed - expected, Spearman rank correlations of the
+-- residual against pct_no_internet / pct_no_computer / pct_65_plus / pct_hh_no_vehicle /
+-- pct_people_of_color / median_hh_income / pct_owner_occupied, quintile means, the *_cv &gt; 0.30
+-- reliability check, and the tract-level aggregation robustness check -- is done in
+-- pandas/numpy/scipy (DuckDB has no OLS or rank-correlation builtin); see the companion
+-- Python script for the exact regression and correlation code.
+
+-- Caveats baked into this query&#39;s interpretation: 18,244 of 1,518,085 total csb-311-requests
+-- rows have NULL geometry citywide (1,089 within just the since-2021 subset used here) and are
+-- excluded from every spatial rate; a low observed rate can mean low need, low trust, or a
+-- neighborhood that calls its alderperson instead of 311, and this analysis cannot distinguish
+-- them; 53 of 314 block groups have NULL median_hh_income and are dropped (not zeroed) from any
+-- income-based analysis; and ACS no-internet/no-computer estimates are among the noisiest
+-- block-group-level estimates in the file (most have *_cv &gt; 0.30).
+">Copy SQL</button>
+      </div>
+      <pre><code>-- 311 under-reporting and the digital divide: which block groups file far fewer 311 requests
+-- per housing unit than their vacancy and housing-age profile would predict, and how closely
+-- does that residual track no-internet, no-computer, senior-household and other access shares?
+-- Re-runnable standalone: duckdb -c &quot;$(cat 311-reporting-rate-and-the-digital-divide.sql)&quot;
+-- (after INSTALL/LOAD spatial, httpfs). Heavy: csb-311-requests (1.52M rows) spatially joined
+-- to 314 block groups and parcels (134k rows) -&gt; run on sbatch, not the login node.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;80GB&#39;;
+SET threads = 16;
+
+-- 1. Block groups with the ACS fields needed for the model and the covariate test.
+CREATE TEMP TABLE bg AS
+SELECT geoid, tract, population, housing_units, median_hh_income, median_hh_income_moe, median_hh_income_cv,
+       pct_vacant_units, pct_vacant_units_moe, pct_no_internet, pct_no_internet_moe, pct_no_internet_cv,
+       pct_no_computer, pct_no_computer_moe, pct_65_plus, pct_65_plus_moe,
+       pct_hh_no_vehicle, pct_hh_no_vehicle_moe, pct_hh_no_vehicle_cv,
+       pct_people_of_color, pct_people_of_color_moe, pct_owner_occupied, pct_owner_occupied_moe,
+       ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+CREATE INDEX bg_idx ON bg USING RTREE (g4326);
+SELECT count(*) AS bg_total, count(*) FILTER (median_hh_income IS NULL) AS bg_null_income FROM bg;  -- 314 / 53
+
+-- 2. 311 requests since 2021-01-01, spatially joined to their containing block group.
+CREATE TEMP TABLE req21 AS
+SELECT REQUESTID, &quot;GROUP&quot; AS grp, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet&#39;)
+WHERE DATETIMEINIT &gt;= TIMESTAMP &#39;2021-01-01&#39;;
+SELECT count(*) AS req_total, count(*) FILTER (geometry IS NULL) AS req_null_geom FROM req21;  -- 689,457 / 1,089
+
+CREATE TEMP TABLE req_bg AS
+SELECT r.REQUESTID, b.geoid
+FROM req21 r JOIN bg b ON ST_Within(r.geometry, b.g4326)
+WHERE r.geometry IS NOT NULL;
+
+CREATE TEMP TABLE bg_requests AS SELECT geoid, count(*) AS n_requests FROM req_bg GROUP BY 1;
+
+-- 3. Parcels per block group (centroid-in-polygon): total parcel count, pre-1940 share,
+--    median AsdTotal -- conditions a resident does not control.
+CREATE TEMP TABLE parc AS
+SELECT HANDLE, FirstYearBuilt, AsdTotal, ST_Centroid(geometry) AS cent4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+CREATE TEMP TABLE parc_bg AS
+SELECT p.HANDLE, p.FirstYearBuilt, p.AsdTotal, b.geoid
+FROM parc p JOIN bg b ON ST_Within(p.cent4326, b.g4326);
+
+CREATE TEMP TABLE bg_parcels AS
+SELECT geoid, count(*) AS n_parcels,
+       count(*) FILTER (FirstYearBuilt &lt; 1940)::DOUBLE / count(*) AS pct_pre1940,
+       median(AsdTotal) AS median_asd
+FROM parc_bg GROUP BY 1;
+
+-- 4. vacancy-composite parcels per block group (centroid-in-polygon), for the
+--    vacancy-per-100-parcels predictor (spatial join avoids the HANDLE type mismatch between
+--    vacancy-composite.HANDLE (DOUBLE) and parcels.HANDLE (VARCHAR) noted in the drafting notes).
+CREATE TEMP TABLE vac AS
+SELECT ST_Centroid(geometry) AS cent4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;);
+CREATE TEMP TABLE vac_bg AS
+SELECT b.geoid, count(*) AS n_vacancy FROM vac v JOIN bg b ON ST_Within(v.cent4326, b.g4326) GROUP BY 1;
+
+-- 5. Assemble the per-block-group master table (the base for the regression below).
+CREATE TEMP TABLE master AS
+SELECT b.geoid, b.tract, b.population, b.housing_units,
+       coalesce(r.n_requests,0) AS n_requests,
+       coalesce(bp.n_parcels,0) AS n_parcels, bp.pct_pre1940, bp.median_asd,
+       coalesce(vb.n_vacancy,0) AS n_vacancy,
+       b.pct_vacant_units, b.median_hh_income, b.median_hh_income_cv,
+       b.pct_no_internet, b.pct_no_internet_cv, b.pct_no_computer, b.pct_65_plus,
+       b.pct_hh_no_vehicle, b.pct_hh_no_vehicle_cv, b.pct_people_of_color, b.pct_owner_occupied
+FROM bg b
+LEFT JOIN bg_requests r ON b.geoid = r.geoid
+LEFT JOIN bg_parcels bp ON b.geoid = bp.geoid
+LEFT JOIN vac_bg vb ON b.geoid = vb.geoid;
+
+SELECT geoid, 100.0*n_requests/housing_units AS req_rate_per100hu,
+       100.0*n_vacancy/n_parcels AS vacancy_rate_per100parcels, pct_pre1940, median_asd, pct_vacant_units,
+       median_hh_income, median_hh_income_cv, pct_no_internet, pct_no_internet_cv, pct_no_computer,
+       pct_65_plus, pct_hh_no_vehicle, pct_hh_no_vehicle_cv, pct_people_of_color, pct_owner_occupied
+FROM master;
+-- This per-block-group table is exported and the rest of the analysis -- the 4-predictor
+-- OLS &quot;expected rate&quot; model (vacancy_rate_per100parcels, pct_pre1940, median_asd,
+-- pct_vacant_units), residual = observed - expected, Spearman rank correlations of the
+-- residual against pct_no_internet / pct_no_computer / pct_65_plus / pct_hh_no_vehicle /
+-- pct_people_of_color / median_hh_income / pct_owner_occupied, quintile means, the *_cv &gt; 0.30
+-- reliability check, and the tract-level aggregation robustness check -- is done in
+-- pandas/numpy/scipy (DuckDB has no OLS or rank-correlation builtin); see the companion
+-- Python script for the exact regression and correlation code.
+
+-- Caveats baked into this query&#39;s interpretation: 18,244 of 1,518,085 total csb-311-requests
+-- rows have NULL geometry citywide (1,089 within just the since-2021 subset used here) and are
+-- excluded from every spatial rate; a low observed rate can mean low need, low trust, or a
+-- neighborhood that calls its alderperson instead of 311, and this analysis cannot distinguish
+-- them; 53 of 314 block groups have NULL median_hh_income and are dropped (not zeroed) from any
+-- income-based analysis; and ACS no-internet/no-computer estimates are among the noisiest
+-- block-group-level estimates in the file (most have *_cv &gt; 0.30).
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related 311, City Services &amp; Trust in Government Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/csb-311-closure-time-equity-neighborhoods/">
+        <span class="item-title">Does the city close your 311 case as fast as it closes theirs?</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Across 1.52 million CSB 311 requests, how does time-to-close vary by neighborhood and request category once you control for vacancy and block-group income — and which neighborhoods carry the longest tail of cases that never close at all?</span>
+      </a></li>
+      <li><a href="/314maps/questions/homelessness-311-code-blue-warming-sites/">
+        <span class="item-title">Where a Code Blue night needs a door that is already open</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Where do 311 homelessness calls cluster across winter months, and which schools, libraries, community centers and park buildings sit closest to those clusters as candidate Code Blue warming sites?</span>
+      </a></li>
+      <li><a href="/314maps/questions/street-sweeping-routes-versus-trash-requests/">
+        <span class="item-title">Does the broom go where the trash is?</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Across the 84 street-sweeping routes, how do the 411,819 trash-and-debris and 99,063 weeds-and-grass 311 requests distribute by swept versus unswept street — and which high-complaint streets have no sweeping schedule at all?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

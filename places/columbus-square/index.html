@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Columbus Square — Neighborhood Summary | 314maps</title>
+  <meta name="description" content="Columbus Square in St. Louis contains 190 matched parcel rows across 80.4 ac, with median single-family market value $11,800.">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/places/columbus-square/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/places/columbus-square/">
+  <meta property="og:title" content="Columbus Square · St. Louis | 314maps">
+  <meta property="og:description" content="Columbus Square in St. Louis contains 190 matched parcel rows across 80.4 ac, with median single-family market value $11,800.">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Columbus Square · St. Louis | 314maps">
+  <meta name="twitter:description" content="Columbus Square in St. Louis contains 190 matched parcel rows across 80.4 ac, with median single-family market value $11,800.">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+</style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Place",
+  "name": "Columbus Square, St. Louis, MO",
+  "url": "https://research.taylorgeospatial.org/314maps/places/columbus-square/",
+  "sameAs": "https://research.taylorgeospatial.org/314maps/#/?at=38.6373,-90.1905&place=Columbus+Square",
+  "description": "Columbus Square in St. Louis contains 190 matched parcel rows across 80.4 ac, with median single-family market value $11,800.",
+  "containedInPlace": {
+    "@type": "AdministrativeArea",
+    "name": "St. Louis, Missouri, USA"
+  },
+  "geo": {
+    "@type": "GeoCoordinates",
+    "latitude": 38.6373,
+    "longitude": -90.1905
+  },
+  "additionalProperty": [
+    {
+      "@type": "PropertyValue",
+      "name": "Total Parcels",
+      "value": 190
+    },
+    {
+      "@type": "PropertyValue",
+      "name": "Median Residential Market Value (USD)",
+      "value": 11800
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <nav class="crumb" aria-label="Breadcrumb">
+    <a href="/314maps/">314maps</a> &rsaquo;
+    <a href="/314maps/places/">Places</a> &rsaquo;
+    <span>Columbus Square</span>
+  </nav>
+
+  <article class="card">
+    <div class="pills">
+      <span class="pill pill-map">Neighborhood</span>
+      <span class="pill pill-topic">St. Louis, MO</span>
+      
+    </div>
+    <h1>Columbus Square</h1>
+    <p class="lead">Columbus Square in St. Louis contains 190 matched parcel rows across 80.4 ac, with median single-family market value $11,800.</p>
+
+    <div class="actions">
+      <a class="btn-primary" href="/314maps/#/?at=38.6373,-90.1905&amp;place=Columbus+Square">Explore Columbus Square on 314maps &rarr;</a>
+      <a class="btn-secondary" href="/314maps/datasets/parcels.html">Parcels Dataset</a>
+      <a class="btn-secondary" href="/314maps/datasets/floodplain.html">Floodplain</a>
+      <a class="btn-secondary" href="/314maps/llms.txt">Query Guide (llms.txt)</a>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <div class="meta-k">City &amp; FIPS</div>
+        <div class="meta-v">City of St. Louis (FIPS 29510)</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-k">Jurisdiction</div>
+        <div class="meta-v">St. Louis</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-k">Total Parcels</div>
+        <div class="meta-v">190</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-k">Buildings Mapped</div>
+        <div class="meta-v">139</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-k">Median Home Market Value</div>
+        <div class="meta-v">$11,800</div>
+      </div>
+      
+      
+      
+      
+      
+      
+      <div class="meta-item">
+        <div class="meta-k">Coordinates</div>
+        <div class="meta-v">38.6373&deg; N, 90.1905&deg; W</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-k">Updated</div>
+        <div class="meta-v">2026-12-13</div>
+      </div>
+    </div>
+
+    <h2>Query Directly in DuckDB</h2>
+    <pre><code>INSTALL httpfs; LOAD httpfs;
+
+-- Summarize City of St. Louis assessor parcels in Columbus Square (neighborhood #62)
+SELECT
+  count(*) AS total_parcels,
+  count(*) FILTER (WHERE NbrOfBldgsRes &gt;= 1) AS residential_parcels,
+  round(median(AsdTotal) FILTER (WHERE NbrOfBldgsRes &gt;= 1 AND AsdTotal &gt; 0), 0) AS median_res_asd_value,
+  round(median(AsdTotal) FILTER (WHERE AsdTotal &gt; 0), 0) AS median_all_asd_value
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;)
+WHERE NBRHD = 62;</code></pre>
+  </article>
+
+  
+  <section class="card" aria-labelledby="related-places-heading">
+  <h2 id="related-places-heading" style="margin-top:0;">More St. Louis Places</h2>
+  <ul class="list">
+    <li><a href="/314maps/places/academy/">
+      <span class="item-title">Academy</span>
+      <span class="item-meta">Neighborhood</span>
+    </a></li>
+    <li><a href="/314maps/places/baden/">
+      <span class="item-title">Baden</span>
+      <span class="item-meta">Neighborhood</span>
+    </a></li>
+    <li><a href="/314maps/places/bellefontaine-calvary-cemetery/">
+      <span class="item-title">Bellefontaine/Calvary Cemetery</span>
+      <span class="item-meta">Neighborhood</span>
+    </a></li>
+    <li><a href="/314maps/places/benton-park/">
+      <span class="item-title">Benton Park</span>
+      <span class="item-meta">Neighborhood</span>
+    </a></li>
+    <li><a href="/314maps/places/benton-park-west/">
+      <span class="item-title">Benton Park West</span>
+      <span class="item-meta">Neighborhood</span>
+    </a></li>
+    <li><a href="/314maps/places/bevo-mill/">
+      <span class="item-title">Bevo Mill</span>
+      <span class="item-meta">Neighborhood</span>
+    </a></li>
+  </ul>
+</section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+</body>
+</html>

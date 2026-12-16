@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>District 4&#39;s Crime Rate Falls From Worst to Middle-of-the-Pack Once Daytime Workers Are Counted — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Across the 110,067 distinct NIBRS incidents recorded citywide from 2023 through 2025 (207,498 offense rows, 44,507 of them firearm-involved), SLMPD District 4…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/crime-per-ambient-population-police-districts/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/crime-per-ambient-population-police-districts/">
+  <meta property="og:title" content="District 4&#39;s Crime Rate Falls From Worst to Middle-of-the-Pack Once Daytime Workers Are Counted — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Across the 110,067 distinct NIBRS incidents recorded citywide from 2023 through 2025 (207,498 offense rows, 44,507 of them firearm-involved), SLMPD District 4…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="District 4&#39;s Crime Rate Falls From Worst to Middle-of-the-Pack Once Daytime Workers Are Counted — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Across the 110,067 distinct NIBRS incidents recorded citywide from 2023 through 2025 (207,498 offense rows, 44,507 of them firearm-involved), SLMPD District 4…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "District 4's Crime Rate Falls From Worst to Middle-of-the-Pack Once Daytime Workers Are Counted",
+  "description": "Across the 110,067 distinct NIBRS incidents recorded citywide from 2023 through 2025 (207,498 offense rows, 44,507 of them firearm-involved), SLMPD District 4 -- downtown and the Central West End corridor -- posts the highest resident-population crime rate in the city at 786.4 incidents per 1,000 residents, built on just 30,006 residents against 88,453 LODES jobs. Recomputed against an ambient denominator of residents plus jobs (118,459), District 4's rate falls to 199.2 per 1,000, the second-lowest of the six districts, and its rank drops from #1 to #4. District 1 shows the inverse distortion: a resident rate of 297.5 per 1,000 (rank #5, looking comparatively safe) rises to 257.4 per 1,000 ambient (rank #2) once its small daytime workforce is added back in. District 6 is high on both measures (501.6 resident / 359.6 ambient, rank #1 ambient) and carries the heaviest firearm involvement of any district (12,135 firearm offenses). Citywide, 40 of the city's 314 ACS block groups have more LODES jobs than resident population, led by block group 295101186001 (1,807 residents, 20,228 jobs, an 11.2x ratio).",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/crime-per-ambient-population-police-districts/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Crime, Policing &amp; Emergency Response</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-topic">Crime, Policing &amp; Emergency Response</span>
+      <span class="pill pill-table">5 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Recomputed against ambient population — residents plus LODES jobs — how do the six SLMPD police districts and 88 neighborhoods re-rank on violent and property crime, and which places look dangerous only because almost nobody sleeps there?</p>
+    <h1>District 4&#39;s Crime Rate Falls From Worst to Middle-of-the-Pack Once Daytime Workers Are Counted</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Across the 110,067 distinct NIBRS incidents recorded citywide from 2023 through 2025 (207,498 offense rows, 44,507 of them firearm-involved), SLMPD District 4 -- downtown and the Central West End corridor -- posts the highest resident-population crime rate in the city at 786.4 incidents per 1,000 residents, built on just 30,006 residents against 88,453 LODES jobs.</p>
+        <p class="lead">Recomputed against an ambient denominator of residents plus jobs (118,459), District 4&#39;s rate falls to 199.2 per 1,000, the second-lowest of the six districts, and its rank drops from #1 to #4. District 1 shows the inverse distortion: a resident rate of 297.5 per 1,000 (rank #5, looking comparatively safe) rises to 257.4 per 1,000 ambient (rank #2) once its small daytime workforce is added back in.</p>
+        <p class="lead">District 6 is high on both measures (501.6 resident / 359.6 ambient, rank #1 ambient) and carries the heaviest firearm involvement of any district (12,135 firearm offenses). Citywide, 40 of the city&#39;s 314 ACS block groups have more LODES jobs than resident population, led by block group 295101186001 (1,807 residents, 20,228 jobs, an 11.2x ratio).</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/crime-per-ambient-population-police-districts/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for crime, police-districts, lodes-jobs, acs-block-groups, and neighborhoods. Recomputed against ambient population (residents plus LODES jobs), how do the six SLMPD police districts and 88 neighborhoods re-rank on violent and property crime? In DuckDB with spatial and httpfs: from crime (389,454 offense rows) take the most recent three full calendar years of IncidentDate and split by CrimeAgainst (&#39;Person&#39;, &#39;Property&#39;, &#39;Society&#39;) and NIBRSCategory (&#39;Aggravated Assault&#39; 30,379, &#39;Motor Vehicle Theft&#39; 32,611, &#39;Destruction/Damage/Vandalism of Property&#39; 52,027, &#39;Weapons Law Violations&#39; 39,339, &#39;Burglary/Breaking and Entering&#39; 14,683). Rows are offenses, not incidents: count DISTINCT IncidentNum for incident-level figures, or filter IncidentTopSRS_UCR for the hierarchy-rule top offense, and keep only geometry IS NOT NULL (6,413 rows have keep = false and NULL geometry). Build the denominator by joining acs-block-groups to lodes-jobs USING (geoid) and defining ambient = population + jobs_total; LODES is zero-filled administrative data with no margins of error, while ACS population carries population_moe, so report both. Aggregate crimes into block groups with ST_Within(crime.geometry, bg.geometry), then roll block groups up to police districts (crime.District = police-districts.DISTNO) and neighborhoods (crime.NbhdNum = neighborhoods.NHD_NUM), and present per-1,000-resident alongside per-1,000-ambient rates with the rank change between them. Flag every block group where jobs_total exceeds population — those are the job centers the per-capita map libels — and compute firearm involvement separately with count(*) FILTER (FirearmUsed IS NOT NULL). Use ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) for any area-normalized rate per square kilometre. Caveats: SLMPD posts one CSV per month and a month&#39;s file can carry late-reported incidents from years earlier, so the newest months are undercounted; LODES jobs are a weekday-daytime proxy and say nothing about nightlife or event crowds; and ambient rates do not tell you where victims live." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Police District Crime Rate: Resident vs. Ambient Population">
+    <div id="sa-q-map-root" data-question-id="crime-per-ambient-population-police-districts" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Police District Crime Rate: Resident vs. Ambient Population</h2>
+          <p class="sa-q-map-sub">Districts colored by ambient-population rate; circles mark block groups where daytime jobs outnumber residents</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">District 4 Rank Flip</div>
+      <div class="kpi-val">#1 to #4</div>
+      <div class="kpi-detail">786.4/1k residents vs. 199.2/1k ambient (30,006 residents, 88,453 jobs)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">District 1 Rank Flip</div>
+      <div class="kpi-val">#5 to #2</div>
+      <div class="kpi-detail">297.5/1k resident looked comparatively safe; 257.4/1k ambient says otherwise</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Block Groups Where Jobs Outnumber Residents</div>
+      <div class="kpi-val">40 of 314</div>
+      <div class="kpi-detail">Max 11.2x at block group 295101186001 (1,807 residents, 20,228 jobs)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">3-Year Incidents &amp; Firearm Share</div>
+      <div class="kpi-val">110,067 incidents</div>
+      <div class="kpi-detail">207,498 offense rows 2023-2025; 44,507 (21.5%) firearm-involved</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">SLMPD Police Districts: Resident-Rate vs. Ambient-Population Crime Rank (2023-2025)</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">District</th><th class="r">Residents</th><th class="r">LODES Jobs</th><th class="r">Ambient Pop.</th><th class="r">Incidents (3yr)</th><th class="r">Rate /1k Resident</th><th class="r">Rank (Resident)</th><th class="r">Rate /1k Ambient</th><th class="r">Rank (Ambient)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">1</td><td class="r">58,028</td><td class="r">9,050</td><td class="r">67,078</td><td class="r">17,263</td><td class="r">297.49</td><td class="r">5</td><td class="r">257.36</td><td class="r">2</td>
+          </tr>
+          <tr>
+            <td class="l">2</td><td class="r">73,124</td><td class="r">36,109</td><td class="r">109,233</td><td class="r">17,747</td><td class="r">242.7</td><td class="r">6</td><td class="r">162.47</td><td class="r">6</td>
+          </tr>
+          <tr>
+            <td class="l">3</td><td class="r">44,575</td><td class="r">29,154</td><td class="r">73,729</td><td class="r">17,220</td><td class="r">386.32</td><td class="r">3</td><td class="r">233.56</td><td class="r">3</td>
+          </tr>
+          <tr>
+            <td class="l">4</td><td class="r">30,006</td><td class="r">88,453</td><td class="r">118,459</td><td class="r">23,598</td><td class="r">786.44</td><td class="r">1</td><td class="r">199.21</td><td class="r">4</td>
+          </tr>
+          <tr>
+            <td class="l">5</td><td class="r">50,760</td><td class="r">53,961</td><td class="r">104,721</td><td class="r">18,204</td><td class="r">358.63</td><td class="r">4</td><td class="r">173.83</td><td class="r">5</td>
+          </tr>
+          <tr>
+            <td class="l">6</td><td class="r">32,019</td><td class="r">12,652</td><td class="r">44,671</td><td class="r">16,062</td><td class="r">501.64</td><td class="r">2</td><td class="r">359.56</td><td class="r">1</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> District and NbhdNum values of &#39;0&#39; or NULL on crime rows (unassigned incidents) are excluded from the six-district rollup, so per-district incident sums (110,094) run slightly above the citywide distinct-incident total (110,067) -- a small number of incidents carry offense rows tagged to more than one district, not a double-count error.</p>
+    <p class="caveat">Ambient population = ACS block-group residents + LODES total jobs; LODES is zero-filled 2022-vintage administrative data with no margin of error, while ACS residency estimates do carry one (omitted here for space). This is a weekday-daytime workplace proxy, not a true 24-hour population, so it says nothing about nightlife or event crowds, and ambient rates describe where crime happens, not where victims live.</p>
+    <p class="caveat">6,977 of 389,454 crime rows have NULL geometry and were excluded from any spatial step, though the District attribute used for this rollup comes directly from the crime rows, not a geometry join. 2026 was excluded as a partial year (data runs through November 2026); &#39;three full calendar years&#39; = 2023-2025. SLMPD posts one CSV per month and a given month&#39;s file can carry late-reported incidents from prior years, so the newest months in the source files are undercounted.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/safety-and-emergency/crime/collection.json">Crime (NIBRS)</a> <a class="ds-chip" href="/314maps/#/safety-and-emergency/police-districts/collection.json">Police District Boundaries</a> <a class="ds-chip" href="/314maps/#/people-and-equity/lodes-jobs/collection.json">LODES Jobs</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/neighborhoods/collection.json">Neighborhood Boundaries</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Crime recomputed against ambient population (ACS residents + LODES jobs)
+-- Re-runnable standalone: duckdb -c &quot;$(cat q7_sql.sql)&quot;  (after INSTALL/LOAD spatial, httpfs)
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+WITH ambient_bg AS (
+  SELECT b.geoid, b.population, j.jobs_total,
+         (b.population + j.jobs_total) AS ambient,
+         ST_Transform(b.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS geom26915
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;) b
+  JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-jobs/lodes-jobs.parquet&#39;) j USING (geoid)
+),
+bg_district AS (
+  SELECT a.geoid, a.population, a.jobs_total, a.ambient, d.DISTNO
+  FROM ambient_bg a
+  LEFT JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/police-districts/police-districts.parquet&#39;) d
+    ON ST_Within(ST_Centroid(a.geom26915), ST_Transform(d.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true))
+),
+crime3y AS (
+  SELECT *, date_part(&#39;year&#39;, IncidentDate) AS yr
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/crime/crime.parquet&#39;)
+  WHERE geometry IS NOT NULL AND date_part(&#39;year&#39;, IncidentDate) IN (2023, 2024, 2025)
+),
+district_ambient AS (
+  SELECT DISTNO, SUM(population) AS pop, SUM(jobs_total) AS jobs, SUM(ambient) AS ambient
+  FROM bg_district WHERE DISTNO IS NOT NULL GROUP BY 1
+),
+district_crime AS (
+  SELECT District AS DISTNO,
+         COUNT(*) AS offenses,
+         COUNT(DISTINCT IncidentNum) AS incidents,
+         COUNT(*) FILTER (CrimeAgainst = &#39;Person&#39;) AS against_person,
+         COUNT(*) FILTER (CrimeAgainst = &#39;Property&#39;) AS against_property,
+         COUNT(*) FILTER (FirearmUsed = &#39;Yes&#39;) AS firearm_offenses
+  FROM crime3y
+  WHERE District IN (&#39;1&#39;, &#39;2&#39;, &#39;3&#39;, &#39;4&#39;, &#39;5&#39;, &#39;6&#39;)
+  GROUP BY 1
+)
+SELECT da.DISTNO AS district, da.pop AS population, da.jobs AS jobs_total, da.ambient AS ambient_population,
+       dc.offenses, dc.incidents AS incidents_2023_2025, dc.against_person, dc.against_property, dc.firearm_offenses,
+       ROUND(1000.0 * dc.incidents / da.pop, 2) AS rate_per1k_resident,
+       ROUND(1000.0 * dc.incidents / da.ambient, 2) AS rate_per1k_ambient,
+       RANK() OVER (ORDER BY 1000.0 * dc.incidents / da.pop DESC) AS rank_resident,
+       RANK() OVER (ORDER BY 1000.0 * dc.incidents / da.ambient DESC) AS rank_ambient
+FROM district_ambient da JOIN district_crime dc USING (DISTNO)
+ORDER BY da.DISTNO;
+
+-- Supplementary: block groups where daytime jobs exceed resident population (job centers)
+-- SELECT geoid, population, jobs_total, ROUND(jobs_total*1.0/GREATEST(population,1),1) AS job_pop_ratio
+-- FROM ambient_bg WHERE jobs_total &gt; population ORDER BY job_pop_ratio DESC;
+-- (40 of 314 block groups qualify; max ratio 11.2x at geoid 295101186001: 1,807 residents vs 20,228 jobs)">Copy SQL</button>
+      </div>
+      <pre><code>-- Crime recomputed against ambient population (ACS residents + LODES jobs)
+-- Re-runnable standalone: duckdb -c &quot;$(cat q7_sql.sql)&quot;  (after INSTALL/LOAD spatial, httpfs)
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+WITH ambient_bg AS (
+  SELECT b.geoid, b.population, j.jobs_total,
+         (b.population + j.jobs_total) AS ambient,
+         ST_Transform(b.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS geom26915
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;) b
+  JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/lodes-jobs/lodes-jobs.parquet&#39;) j USING (geoid)
+),
+bg_district AS (
+  SELECT a.geoid, a.population, a.jobs_total, a.ambient, d.DISTNO
+  FROM ambient_bg a
+  LEFT JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/police-districts/police-districts.parquet&#39;) d
+    ON ST_Within(ST_Centroid(a.geom26915), ST_Transform(d.geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true))
+),
+crime3y AS (
+  SELECT *, date_part(&#39;year&#39;, IncidentDate) AS yr
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/crime/crime.parquet&#39;)
+  WHERE geometry IS NOT NULL AND date_part(&#39;year&#39;, IncidentDate) IN (2023, 2024, 2025)
+),
+district_ambient AS (
+  SELECT DISTNO, SUM(population) AS pop, SUM(jobs_total) AS jobs, SUM(ambient) AS ambient
+  FROM bg_district WHERE DISTNO IS NOT NULL GROUP BY 1
+),
+district_crime AS (
+  SELECT District AS DISTNO,
+         COUNT(*) AS offenses,
+         COUNT(DISTINCT IncidentNum) AS incidents,
+         COUNT(*) FILTER (CrimeAgainst = &#39;Person&#39;) AS against_person,
+         COUNT(*) FILTER (CrimeAgainst = &#39;Property&#39;) AS against_property,
+         COUNT(*) FILTER (FirearmUsed = &#39;Yes&#39;) AS firearm_offenses
+  FROM crime3y
+  WHERE District IN (&#39;1&#39;, &#39;2&#39;, &#39;3&#39;, &#39;4&#39;, &#39;5&#39;, &#39;6&#39;)
+  GROUP BY 1
+)
+SELECT da.DISTNO AS district, da.pop AS population, da.jobs AS jobs_total, da.ambient AS ambient_population,
+       dc.offenses, dc.incidents AS incidents_2023_2025, dc.against_person, dc.against_property, dc.firearm_offenses,
+       ROUND(1000.0 * dc.incidents / da.pop, 2) AS rate_per1k_resident,
+       ROUND(1000.0 * dc.incidents / da.ambient, 2) AS rate_per1k_ambient,
+       RANK() OVER (ORDER BY 1000.0 * dc.incidents / da.pop DESC) AS rank_resident,
+       RANK() OVER (ORDER BY 1000.0 * dc.incidents / da.ambient DESC) AS rank_ambient
+FROM district_ambient da JOIN district_crime dc USING (DISTNO)
+ORDER BY da.DISTNO;
+
+-- Supplementary: block groups where daytime jobs exceed resident population (job centers)
+-- SELECT geoid, population, jobs_total, ROUND(jobs_total*1.0/GREATEST(population,1),1) AS job_pop_ratio
+-- FROM ambient_bg WHERE jobs_total &gt; population ORDER BY job_pop_ratio DESC;
+-- (40 of 314 block groups qualify; max ratio 11.2x at geoid 295101186001: 1,807 residents vs 20,228 jobs)</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Crime, Policing &amp; Emergency Response Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/firearm-crime-vacancy-and-street-lighting/">
+        <span class="item-title">Dark streets, empty buildings, and gunfire</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Where do firearm-involved offenses, vacant and condemned structures, and unresolved street-light 311 requests overlap most tightly — and which blocks combine all three?</span>
+      </a></li>
+      <li><a href="/314maps/questions/outdoor-warning-siren-coverage-gaps/">
+        <span class="item-title">Fifty-eight sirens for 300,000 people</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">How much of the city&#39;s population, housing and school enrollment falls outside the nominal coverage radius of the 58 outdoor warning sirens, and which sirens have the oldest test dates or are flagged not working?</span>
+      </a></li>
+      <li><a href="/314maps/questions/city-county-police-fragmentation/">
+        <span class="item-title">One city department, 103 county ones</span>
+        <span class="item-meta">6 datasets &rarr;</span>
+        <span class="item-desc">How does policing fragment across the region — six SLMPD districts inside the city against 103 county police departments, eight county precincts, 60 fire districts and 151 emergency service number boundaries — and how many municipal lines does a cross-border pursuit or mutual-aid call cross?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

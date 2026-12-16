@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Missing Data, Not a Smooth Transition, Is the Real Story at the City-County Line — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="This analysis segments the city boundary (a single 66.6km ring, 171.6 sq km of city area) into 1km inside/outside bands and into 133 discrete 500m sample point…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/city-county-zoning-at-the-municipal-line/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/city-county-zoning-at-the-municipal-line/">
+  <meta property="og:title" content="Missing Data, Not a Smooth Transition, Is the Real Story at the City-County Line — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="This analysis segments the city boundary (a single 66.6km ring, 171.6 sq km of city area) into 1km inside/outside bands and into 133 discrete 500m sample point…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Missing Data, Not a Smooth Transition, Is the Real Story at the City-County Line — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="This analysis segments the city boundary (a single 66.6km ring, 171.6 sq km of city area) into 1km inside/outside bands and into 133 discrete 500m sample point…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Missing Data, Not a Smooth Transition, Is the Real Story at the City-County Line",
+  "description": "This analysis segments the city boundary (a single 66.6km ring, 171.6 sq km of city area) into 1km inside/outside bands and into 133 discrete 500m sample points for a street-level walk of the line. The central and most important finding is a coverage gap, not a zoning pattern: the St. Louis County zoning layer (2,605 polygons) covers unincorporated county land only, and 126 municipalities administer and publish their own zoning that is not mirrored in this catalog. Within 1km of the city line, only 14.4 of 69.5 sq km (20.8%) on the county side carries any zoning code at all; the rest sits inside one of at least 18 incorporated municipalities that border the city within that band (Jennings 3.66 sq km, Maplewood 2.28, Bellefontaine Neighbors 2.19, Wellston 2.13, Shrewsbury 2.09, Riverview 1.87, University City 1.86, Pine Lawn 1.59, Richmond Heights 1.58, Clayton 1.43, and eight smaller municipalities) whose zoning is simply absent from this comparison, and must be reported as missing, not as 'unzoned' or defaulted to any value. The 500m boundary walk confirms this at finer grain: of 133 sample points, 27 (20.3%) border unincorporated county land with a mapped zoning code, 44 (33.1%) border an incorporated municipality with no zoning data, and 62 (46.6%) have no adjacent county-side feature at all in either layer -- almost entirely the Mississippi riverfront, where there is no 'county side' to compare, plus a handful of small polygon-coverage gaps. Where comparison IS possible (the 23 sample points with a mapped zoning intensity on both sides, using an intensity scale built for this analysis -- 0 non-urban/public, 1 single-family, 2 two-family/low-density, 3 multi-family, 4 commercial, 5 industrial, applied separately to each catalog's own codes since the two systems do not share a crosswalk), the county side skews toward multi-family zoning (R5, the single largest category at 5.97 of 14.4 sq km of covered county area) immediately outside city blocks that are often zoned single-family (LAYER A) -- a real intensity step-up across several crossings, concentrated around Patch, Boulevard Heights, Willmore Park and Skinker DeBaliviere. Street-centerline density is cleanly comparable without any code crosswalk: the city side of the 1km band carries 593.1 km of city streets over 55.9 sq km (10.61 km/km2), versus 446.0 km of county streets over 69.5 sq km (6.41 km/km2) on the county side -- the city street grid runs about 65% denser than the adjacent county area within a kilometer of the line.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/city-county-zoning-at-the-municipal-line/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; The Region, Elections, History &amp; Economy</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">The Region, Elections, History &amp; Economy</span>
+      <span class="pill pill-table">6 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">How do zoning, street density and land use change at the city-county line — city districts A through L against the county&#39;s unincorporated zoning and 126 municipalities — and which crossings are the sharpest?</p>
+    <h1>Missing Data, Not a Smooth Transition, Is the Real Story at the City-County Line</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">This analysis segments the city boundary (a single 66.6km ring, 171.6 sq km of city area) into 1km inside/outside bands and into 133 discrete 500m sample points for a street-level walk of the line. The central and most important finding is a coverage gap, not a zoning pattern: the St. Louis County zoning layer (2,605 polygons) covers unincorporated county land only, and 126 municipalities administer and publish their own zoning that is not mirrored in this catalog.</p>
+        <p class="lead">Within 1km of the city line, only 14.4 of 69.5 sq km (20.8%) on the county side carries any zoning code at all; the rest sits inside one of at least 18 incorporated municipalities that border the city within that band (Jennings 3.66 sq km, Maplewood 2.28, Bellefontaine Neighbors 2.19, Wellston 2.13, Shrewsbury 2.09, Riverview 1.87, University City 1.86, Pine Lawn 1.59, Richmond Heights 1.58, Clayton 1.43, and eight smaller municipalities) whose zoning is simply absent from this comparison, and must be reported as missing, not as &#39;unzoned&#39; or defaulted to any value.</p>
+        <p class="lead">The 500m boundary walk confirms this at finer grain: of 133 sample points, 27 (20.3%) border unincorporated county land with a mapped zoning code, 44 (33.1%) border an incorporated municipality with no zoning data, and 62 (46.6%) have no adjacent county-side feature at all in either layer -- almost entirely the Mississippi riverfront, where there is no &#39;county side&#39; to compare, plus a handful of small polygon-coverage gaps.</p>
+        <p class="lead">Where comparison IS possible (the 23 sample points with a mapped zoning intensity on both sides, using an intensity scale built for this analysis -- 0 non-urban/public, 1 single-family, 2 two-family/low-density, 3 multi-family, 4 commercial, 5 industrial, applied separately to each catalog&#39;s own codes since the two systems do not share a crosswalk), the county side skews toward multi-family zoning (R5, the single largest category at 5.97 of 14.4 sq km of covered county area) immediately outside city blocks that are often zoned single-family (LAYER A) -- a real intensity step-up across several crossings, concentrated around Patch, Boulevard Heights, Willmore Park and Skinker DeBaliviere.</p>
+        <p class="lead">Street-centerline density is cleanly comparable without any code crosswalk: the city side of the 1km band carries 593.1 km of city streets over 55.9 sq km (10.61 km/km2), versus 446.0 km of county streets over 69.5 sq km (6.41 km/km2) on the county side -- the city street grid runs about 65% denser than the adjacent county area within a kilometer of the line.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/city-county-zoning-at-the-municipal-line/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for zoning, streets, and city-boundary, and pair them with the St. Louis County catalog. How do zoning, street density and land use change at the city-county line? In DuckDB with spatial and httpfs: read the county layers in place from https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/zoning/zoning.parquet (OBJECTID, ZONING; 2,605 polygons covering unincorporated areas only), .../urban-planning/municipal-boundaries/municipal-boundaries.parquet (MUNICIPALITY, MUNI, MUNICODE, SQ_MILES; 126 polygons) and .../transportation/streets/streets.parquet (FULL_NAME, STRNAME, HWYCLASS, CITYLEFT, CITYRIGHT, ZIPLEFT, ZIPRIGHT, STATUS; 81,361 segments). Transform everything to EPSG:26915 with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) before any area or length computation. Build 1 km bands on each side of city-boundary and report, per band: the city&#39;s zoning mix by LAYER (A Single-Family Residential Dwelling District, B Two-Family, C/D/E Multiple-Family, F Neighborhood Commercial, G Local Commercial and Office, H Area Commercial, I Central Business, J Industrial, K Unrestricted, L Jefferson Memorial) as a share of area, the county&#39;s ZONING mix where unincorporated coverage exists, which municipalities the county band falls in, and street centerline kilometres per square kilometre from city streets versus county streets. Then walk the line: segment the boundary into 500 m stretches and for each one compute the dominant zoning class on either side, the street-density ratio, and a discontinuity score; list the ten sharpest and the ten smoothest crossings with their municipality and city neighborhood names. Caveats: the county zoning layer covers unincorporated St. Louis County only — each of the 126 municipalities administers its own zoning and those codes are not in this catalog, so most of the county side of the line has no zoning data at all and must be reported as missing rather than as unzoned; the two catalogs are independent mirrors with different vintages and attribute schemas; city zoning overlay districts are not mirrored; and the two street networks use different classification fields, so compare density, not class names." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Zoning Intensity and Data Coverage at the City-County Line">
+    <div id="sa-q-map-root" data-question-id="city-county-zoning-at-the-municipal-line" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Zoning Intensity and Data Coverage at the City-County Line</h2>
+          <p class="sa-q-map-sub">County zoning (outside 1km band, covered area only) shaded by a shared 0-5 intensity scale; gaps in the shading are municipalities with no zoning data in this catalog. Points show data availability every 500m along the boundary</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">County-Side Zoning Coverage Within 1km of the Line</div>
+      <div class="kpi-val">14.4 of 69.5 sq km (20.8%)</div>
+      <div class="kpi-detail">The rest sits inside 18+ municipalities whose own zoning is not mirrored in this catalog -- reported as missing, not unzoned</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">500m Boundary Points by Data Availability</div>
+      <div class="kpi-val">27 zoned / 44 municipal-no-data / 62 no feature</div>
+      <div class="kpi-detail">Of 133 points sampled every 500m along the 66.6km boundary; the 62 &#39;no feature&#39; points are mostly Mississippi riverfront</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Street Density, City vs. County (1km band)</div>
+      <div class="kpi-val">10.61 vs. 6.41 km/km2</div>
+      <div class="kpi-detail">593.1 km of city streets over 55.9 sq km vs. 446.0 km of county streets over 69.5 sq km -- directly comparable, no code crosswalk needed</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Dominant County Zoning Where Mapped</div>
+      <div class="kpi-val">R5 multi-family (41% of covered area)</div>
+      <div class="kpi-detail">5.97 of 14.4 sq km of zoned county land within 1km of the line is R5; often adjacent to single-family (LAYER A) city blocks</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Ten Sharpest and Ten Smoothest City-County Crossings (Among the 23 of 133 Points With Mapped Zoning on Both Sides)</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Type</th><th class="l">City Neighborhood</th><th class="l">County Side</th><th class="l">City LAYER</th><th class="l">County ZONING</th><th class="r">Street Density Ratio (City:County)</th><th class="r">Discontinuity Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Patch</td><td class="l">UNINCORPORATED</td><td class="l">K</td><td class="l">FPNU</td><td class="r">0.06</td><td class="r">1.94</td>
+          </tr>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Boulevard Heights</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">M1</td><td class="r">3.42</td><td class="r">1.21</td>
+          </tr>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Riverview</td><td class="l">UNINCORPORATED</td><td class="l">H</td><td class="l">FPM3</td><td class="r">0.05</td><td class="r">1.2</td>
+          </tr>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Willmore Park</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">NU</td><td class="r">47</td><td class="r">1.2</td>
+          </tr>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Willmore Park</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R5</td><td class="r">0.4</td><td class="r">0.71</td>
+          </tr>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Patch</td><td class="l">UNINCORPORATED</td><td class="l">K</td><td class="l">FPM2</td><td class="r">0.13</td><td class="r">0.69</td>
+          </tr>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Willmore Park</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R5</td><td class="r">0.5</td><td class="r">0.63</td>
+          </tr>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Boulevard Heights</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R5</td><td class="r">0.55</td><td class="r">0.6</td>
+          </tr>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Skinker DeBaliviere</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R6</td><td class="r">0.56</td><td class="r">0.59</td>
+          </tr>
+          <tr>
+            <td class="l">Sharpest</td><td class="l">Willmore Park</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R5</td><td class="r">1.77</td><td class="r">0.59</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">St. Louis Hills</td><td class="l">UNINCORPORATED</td><td class="l">F</td><td class="l">R5</td><td class="r">1.21</td><td class="r">0.26</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">Riverview</td><td class="l">UNINCORPORATED</td><td class="l">H</td><td class="l">FPM3</td><td class="r">1.5</td><td class="r">0.34</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">Riverview</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R2</td><td class="r">1.8</td><td class="r">0.4</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">Riverview</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R5</td><td class="r">1.03</td><td class="r">0.41</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">Riverview</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R5</td><td class="r">1.05</td><td class="r">0.42</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">Boulevard Heights</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R5</td><td class="r">1.25</td><td class="r">0.47</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">Boulevard Heights</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R5</td><td class="r">1.28</td><td class="r">0.48</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">Riverview</td><td class="l">UNINCORPORATED</td><td class="l">H</td><td class="l">FPR4</td><td class="r">2.38</td><td class="r">0.49</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">Riverview</td><td class="l">RIVERVIEW</td><td class="l">A</td><td class="l">R5</td><td class="r">1.34</td><td class="r">0.5</td>
+          </tr>
+          <tr>
+            <td class="l">Smoothest</td><td class="l">St. Louis Hills</td><td class="l">UNINCORPORATED</td><td class="l">A</td><td class="l">R5</td><td class="r">0.74</td><td class="r">0.5</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> The county zoning layer covers unincorporated St. Louis County only (2,605 polygons); each of the 126 municipalities administers its own zoning and those codes are not in this catalog, so 79.2% of the land within 1km of the city line on the county side has no zoning data at all in this analysis -- that is reported explicitly as missing coverage, never as &#39;unzoned&#39; or defaulted to a value.</p>
+    <p class="caveat">The two catalogs are independent mirrors with different vintages and attribute schemas; city zoning overlay districts (e.g. form-based or conservation overlays) are not mirrored here at all. The two street networks (city FULLNAME/Class vs. county STRNAME/HWYCLASS) use different classification fields entirely, so this analysis compares street-centerline density (km per sq km), never street class names, between the two sides.</p>
+    <p class="caveat">Comparing city LAYER codes to county ZONING codes required building a one-off, coarse 0-5 &#39;zoning intensity&#39; scale for this analysis alone (0 non-urban/public, 1 single-family, 2 two-family, 3 multi-family, 4 commercial, 5 industrial); it is not an official crosswalk between the two jurisdictions&#39; codes and collapses real distinctions within each tier (e.g. all of city LAYER I/J/K map to the same tier as county M1-M3).</p>
+    <p class="caveat">The 500m boundary walk uses 250m-radius probe circles split by the city polygon at each sample point, which is an efficient way to isolate the inside/outside area at each point without computing a boundary-normal vector, but it means a probe can be dominated by whichever polygon happens to cover the most area within 250m, not necessarily the parcel immediately touching the line.</p>
+    <p class="caveat">The city boundary&#39;s riverfront stretches (the Mississippi River along the city&#39;s eastern and southern edge) have no county-side land feature to compare at all, which accounts for most of the 62 of 133 points with neither zoning nor a municipality match; a small number of those 62 points may instead reflect genuine gaps between adjacent county municipal-boundary polygons.</p>
+    <p class="caveat">The &#39;discontinuity score&#39; combines the zoning-intensity difference and a log-scaled street-density ratio into a single number for ranking purposes only, is specific to this analysis, and is not a standard planning metric.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/property-and-land/zoning/collection.json">Zoning</a> <a class="ds-chip" href="/314maps/#/property-and-land/stlouis-county-zoning/collection.json">County Zoning (Unincorporated)</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/municipal-boundaries/collection.json">County Municipal Boundaries</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/stlouis-county-streets/collection.json">County Street Centerlines</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/streets/collection.json">City Streets</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/city-boundary/collection.json">City Boundary</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- City-county zoning, street density, and land use at the municipal line.
+-- The county zoning layer covers unincorporated county land only -- most of the county
+-- side of the line has no zoning data in this catalog, which is the central finding.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE city_poly AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-boundary/city-boundary.parquet&#39;);
+
+-- 1km bands on each side of the boundary.
+CREATE TEMP TABLE bands AS
+SELECT
+  ST_Difference(g, ST_Buffer(g, -1000)) AS inside_band,
+  ST_Difference(ST_Buffer(g, 1000), g) AS outside_band
+FROM city_poly;
+
+SELECT ST_Area((SELECT inside_band FROM bands)) / 1e6 AS inside_km2,
+       ST_Area((SELECT outside_band FROM bands)) / 1e6 AS outside_km2;
+
+-- City zoning mix inside the 1km band, by area share (LAYER: A single-family ... L Jefferson Memorial).
+CREATE TEMP TABLE city_zoning AS
+SELECT LAYER,
+  CASE LAYER WHEN &#39;A&#39; THEN 1 WHEN &#39;B&#39; THEN 2 WHEN &#39;C&#39; THEN 3 WHEN &#39;D&#39; THEN 3 WHEN &#39;E&#39; THEN 3
+    WHEN &#39;F&#39; THEN 4 WHEN &#39;G&#39; THEN 4 WHEN &#39;H&#39; THEN 4 WHEN &#39;I&#39; THEN 5 WHEN &#39;J&#39; THEN 5 WHEN &#39;K&#39; THEN 5
+    ELSE 0 END AS intensity,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/zoning/zoning.parquet&#39;);
+
+SELECT cz.LAYER, sum(ST_Area(ST_Intersection(cz.g, b.inside_band))) / 1e6 AS area_km2
+FROM city_zoning cz, bands b
+WHERE ST_Intersects(cz.g, b.inside_band)
+GROUP BY cz.LAYER ORDER BY area_km2 DESC;
+
+-- County zoning mix outside the 1km band (strip the &quot;FP&quot; floodplain-overlay prefix first);
+-- this covers unincorporated county land only.
+CREATE TEMP TABLE county_zoning AS
+SELECT ZONING, regexp_replace(ZONING, &#39;^FP&#39;, &#39;&#39;) AS base_zone,
+  CASE regexp_replace(ZONING, &#39;^FP&#39;, &#39;&#39;)
+    WHEN &#39;NU&#39; THEN 0 WHEN &#39;PS&#39; THEN 0 WHEN &#39;&#39; THEN 0
+    WHEN &#39;R1&#39; THEN 1 WHEN &#39;R1A&#39; THEN 1 WHEN &#39;R2&#39; THEN 2 WHEN &#39;R3&#39; THEN 2
+    WHEN &#39;R4&#39; THEN 3 WHEN &#39;R5&#39; THEN 3 WHEN &#39;R6&#39; THEN 3 WHEN &#39;R6A&#39; THEN 3 WHEN &#39;R6AA&#39; THEN 3 WHEN &#39;R7&#39; THEN 3 WHEN &#39;R8&#39; THEN 3
+    WHEN &#39;C1&#39; THEN 4 WHEN &#39;C2&#39; THEN 4 WHEN &#39;C3&#39; THEN 4 WHEN &#39;C4&#39; THEN 4 WHEN &#39;C5&#39; THEN 4 WHEN &#39;C6&#39; THEN 4 WHEN &#39;C7&#39; THEN 4 WHEN &#39;C8&#39; THEN 4 WHEN &#39;MXD&#39; THEN 4
+    WHEN &#39;M1&#39; THEN 5 WHEN &#39;M2&#39; THEN 5 WHEN &#39;M3&#39; THEN 5
+    ELSE 0 END AS intensity,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/zoning/zoning.parquet&#39;);
+
+SELECT coz.ZONING, sum(ST_Area(ST_Intersection(coz.g, b.outside_band))) / 1e6 AS area_km2
+FROM county_zoning coz, bands b
+WHERE ST_Intersects(coz.g, b.outside_band)
+GROUP BY coz.ZONING ORDER BY area_km2 DESC;
+
+-- The central finding: how much of the county-side 1km band has ANY zoning data at all.
+SELECT
+  (SELECT ST_Area(ST_Union_Agg(ST_Intersection(coz.g, b.outside_band))) / 1e6
+   FROM county_zoning coz, bands b WHERE ST_Intersects(coz.g, b.outside_band)) AS covered_km2,
+  (SELECT ST_Area(outside_band) / 1e6 FROM bands) AS total_outside_km2;
+
+-- Municipalities overlapping the outside band, by overlap area.
+CREATE TEMP TABLE muni_t AS
+SELECT MUNICIPALITY, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/municipal-boundaries/municipal-boundaries.parquet&#39;);
+
+SELECT m.MUNICIPALITY, round(sum(ST_Area(ST_Intersection(m.g, b.outside_band))) / 1e6, 3) AS area_km2
+FROM muni_t m, bands b
+WHERE ST_Intersects(m.g, b.outside_band)
+GROUP BY m.MUNICIPALITY ORDER BY area_km2 DESC;
+
+-- Street-centerline density: city streets in the inside band vs. county streets in the
+-- outside band. This is directly comparable (km per sq km) without any class-name crosswalk.
+CREATE TEMP TABLE city_streets_t AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet&#39;);
+
+CREATE TEMP TABLE county_streets_t AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/transportation/streets/streets.parquet&#39;);
+
+SELECT
+  (SELECT sum(ST_Length(ST_Intersection(cs.g, b.inside_band))) / 1000.0
+   FROM city_streets_t cs, bands b WHERE ST_Intersects(cs.g, b.inside_band)) AS city_len_km,
+  (SELECT sum(ST_Length(ST_Intersection(cos.g, b.outside_band))) / 1000.0
+   FROM county_streets_t cos, bands b WHERE ST_Intersects(cos.g, b.outside_band)) AS county_len_km,
+  (SELECT ST_Area(inside_band) / 1e6 FROM bands) AS inside_km2,
+  (SELECT ST_Area(outside_band) / 1e6 FROM bands) AS outside_km2;
+
+-- Walk the line: segment the boundary ring into 500m stretches and probe each side with a
+-- 250m-radius circle split by the city polygon (ST_Intersection / ST_Difference isolates the
+-- inside/outside area at each point without computing a boundary-normal vector).
+CREATE TEMP TABLE boundary_line AS
+SELECT ST_Boundary(g) AS line, ST_Length(ST_Boundary(g)) AS total_len FROM city_poly;
+
+CREATE TEMP TABLE segs AS
+SELECT i AS seg_id,
+  ST_LineInterpolatePoint((SELECT line FROM boundary_line), i * 500.0 / (SELECT total_len FROM boundary_line)) AS pt
+FROM range(0, CAST((SELECT total_len FROM boundary_line) / 500.0 AS INT)) t(i);
+
+CREATE TEMP TABLE segs_probe AS
+SELECT s.seg_id, s.pt, ST_X(s.pt) AS x, ST_Y(s.pt) AS y,
+  ST_Intersection(ST_Buffer(s.pt, 250), c.g) AS inside_probe,
+  ST_Difference(ST_Buffer(s.pt, 250), c.g) AS outside_probe
+FROM segs s, city_poly c;
+
+CREATE TEMP TABLE nbhd_t AS
+SELECT NHD_NAME, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;);
+
+-- Dominant city zoning / county zoning / municipality / neighborhood per probe (by overlap area).
+CREATE TEMP TABLE inside_dom AS
+SELECT seg_id, LAYER, intensity FROM (
+  SELECT sp.seg_id, cz.LAYER, cz.intensity,
+    row_number() OVER (PARTITION BY sp.seg_id ORDER BY ST_Area(ST_Intersection(sp.inside_probe, cz.g)) DESC) AS rk
+  FROM segs_probe sp JOIN city_zoning cz ON ST_Intersects(sp.inside_probe, cz.g)
+  WHERE ST_Area(sp.inside_probe) &gt; 100
+) t WHERE rk = 1;
+
+CREATE TEMP TABLE outside_dom AS
+SELECT seg_id, ZONING, intensity FROM (
+  SELECT sp.seg_id, coz.ZONING, coz.intensity,
+    row_number() OVER (PARTITION BY sp.seg_id ORDER BY ST_Area(ST_Intersection(sp.outside_probe, coz.g)) DESC) AS rk
+  FROM segs_probe sp JOIN county_zoning coz ON ST_Intersects(sp.outside_probe, coz.g)
+  WHERE ST_Area(sp.outside_probe) &gt; 100
+) t WHERE rk = 1;
+
+CREATE TEMP TABLE outside_muni AS
+SELECT seg_id, MUNICIPALITY FROM (
+  SELECT sp.seg_id, m.MUNICIPALITY,
+    row_number() OVER (PARTITION BY sp.seg_id ORDER BY ST_Area(ST_Intersection(sp.outside_probe, m.g)) DESC) AS rk
+  FROM segs_probe sp JOIN muni_t m ON ST_Intersects(sp.outside_probe, m.g)
+) t WHERE rk = 1;
+
+CREATE TEMP TABLE inside_nbhd AS
+SELECT seg_id, NHD_NAME FROM (
+  SELECT sp.seg_id, n.NHD_NAME,
+    row_number() OVER (PARTITION BY sp.seg_id ORDER BY ST_Area(ST_Intersection(sp.inside_probe, n.g)) DESC) AS rk
+  FROM segs_probe sp JOIN nbhd_t n ON ST_Intersects(sp.inside_probe, n.g)
+) t WHERE rk = 1;
+
+CREATE TEMP TABLE inside_street_len AS
+SELECT sp.seg_id, sum(ST_Length(ST_Intersection(sp.inside_probe, cs.g))) / 1000.0 AS len_km, ST_Area(sp.inside_probe) / 1e6 AS area_km2
+FROM segs_probe sp JOIN city_streets_t cs ON ST_Intersects(sp.inside_probe, cs.g)
+GROUP BY sp.seg_id, ST_Area(sp.inside_probe);
+
+CREATE TEMP TABLE outside_street_len AS
+SELECT sp.seg_id, sum(ST_Length(ST_Intersection(sp.outside_probe, cos.g))) / 1000.0 AS len_km, ST_Area(sp.outside_probe) / 1e6 AS area_km2
+FROM segs_probe sp JOIN county_streets_t cos ON ST_Intersects(sp.outside_probe, cos.g)
+GROUP BY sp.seg_id, ST_Area(sp.outside_probe);
+
+CREATE TEMP TABLE master AS
+SELECT s.seg_id, sp.x, sp.y,
+  idm.LAYER AS city_layer, idm.intensity AS city_intensity,
+  odm.ZONING AS county_zoning, odm.intensity AS county_intensity,
+  om.MUNICIPALITY, inb.NHD_NAME,
+  coalesce(isl.len_km / isl.area_km2, 0) AS inside_density,
+  coalesce(osl.len_km / osl.area_km2, 0) AS outside_density
+FROM segs s
+JOIN segs_probe sp ON s.seg_id = sp.seg_id
+LEFT JOIN inside_dom idm ON s.seg_id = idm.seg_id
+LEFT JOIN outside_dom odm ON s.seg_id = odm.seg_id
+LEFT JOIN outside_muni om ON s.seg_id = om.seg_id
+LEFT JOIN inside_nbhd inb ON s.seg_id = inb.seg_id
+LEFT JOIN inside_street_len isl ON s.seg_id = isl.seg_id
+LEFT JOIN outside_street_len osl ON s.seg_id = osl.seg_id;
+
+-- Data-availability breakdown of the 133 sample points (the headline finding).
+SELECT count(*) AS total,
+  count(*) FILTER (county_zoning IS NOT NULL) AS unincorporated_with_zoning,
+  count(*) FILTER (county_zoning IS NULL AND MUNICIPALITY IS NOT NULL AND MUNICIPALITY &lt;&gt; &#39;UNINCORPORATED&#39;) AS municipality_no_zoning,
+  count(*) FILTER (county_zoning IS NULL AND (MUNICIPALITY IS NULL OR MUNICIPALITY = &#39;UNINCORPORATED&#39;) AND MUNICIPALITY IS NULL) AS no_feature_river_or_gap
+FROM master;
+
+-- Sharpest/smoothest crossings: a one-off 0-5 zoning-intensity scale (not an official
+-- crosswalk) combined with a log-scaled street-density ratio into a discontinuity score,
+-- computed in the calling script from this table&#39;s output (DuckDB has no built-in ln/0
+-- guard convenient for SQL-only use here; see build_zc.py for the score formula).
+SELECT seg_id, x, y, city_layer, city_intensity, county_zoning, county_intensity,
+  MUNICIPALITY, NHD_NAME, inside_density, outside_density
+FROM master
+ORDER BY seg_id;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- City-county zoning, street density, and land use at the municipal line.
+-- The county zoning layer covers unincorporated county land only -- most of the county
+-- side of the line has no zoning data in this catalog, which is the central finding.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE city_poly AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/city-boundary/city-boundary.parquet&#39;);
+
+-- 1km bands on each side of the boundary.
+CREATE TEMP TABLE bands AS
+SELECT
+  ST_Difference(g, ST_Buffer(g, -1000)) AS inside_band,
+  ST_Difference(ST_Buffer(g, 1000), g) AS outside_band
+FROM city_poly;
+
+SELECT ST_Area((SELECT inside_band FROM bands)) / 1e6 AS inside_km2,
+       ST_Area((SELECT outside_band FROM bands)) / 1e6 AS outside_km2;
+
+-- City zoning mix inside the 1km band, by area share (LAYER: A single-family ... L Jefferson Memorial).
+CREATE TEMP TABLE city_zoning AS
+SELECT LAYER,
+  CASE LAYER WHEN &#39;A&#39; THEN 1 WHEN &#39;B&#39; THEN 2 WHEN &#39;C&#39; THEN 3 WHEN &#39;D&#39; THEN 3 WHEN &#39;E&#39; THEN 3
+    WHEN &#39;F&#39; THEN 4 WHEN &#39;G&#39; THEN 4 WHEN &#39;H&#39; THEN 4 WHEN &#39;I&#39; THEN 5 WHEN &#39;J&#39; THEN 5 WHEN &#39;K&#39; THEN 5
+    ELSE 0 END AS intensity,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/zoning/zoning.parquet&#39;);
+
+SELECT cz.LAYER, sum(ST_Area(ST_Intersection(cz.g, b.inside_band))) / 1e6 AS area_km2
+FROM city_zoning cz, bands b
+WHERE ST_Intersects(cz.g, b.inside_band)
+GROUP BY cz.LAYER ORDER BY area_km2 DESC;
+
+-- County zoning mix outside the 1km band (strip the &quot;FP&quot; floodplain-overlay prefix first);
+-- this covers unincorporated county land only.
+CREATE TEMP TABLE county_zoning AS
+SELECT ZONING, regexp_replace(ZONING, &#39;^FP&#39;, &#39;&#39;) AS base_zone,
+  CASE regexp_replace(ZONING, &#39;^FP&#39;, &#39;&#39;)
+    WHEN &#39;NU&#39; THEN 0 WHEN &#39;PS&#39; THEN 0 WHEN &#39;&#39; THEN 0
+    WHEN &#39;R1&#39; THEN 1 WHEN &#39;R1A&#39; THEN 1 WHEN &#39;R2&#39; THEN 2 WHEN &#39;R3&#39; THEN 2
+    WHEN &#39;R4&#39; THEN 3 WHEN &#39;R5&#39; THEN 3 WHEN &#39;R6&#39; THEN 3 WHEN &#39;R6A&#39; THEN 3 WHEN &#39;R6AA&#39; THEN 3 WHEN &#39;R7&#39; THEN 3 WHEN &#39;R8&#39; THEN 3
+    WHEN &#39;C1&#39; THEN 4 WHEN &#39;C2&#39; THEN 4 WHEN &#39;C3&#39; THEN 4 WHEN &#39;C4&#39; THEN 4 WHEN &#39;C5&#39; THEN 4 WHEN &#39;C6&#39; THEN 4 WHEN &#39;C7&#39; THEN 4 WHEN &#39;C8&#39; THEN 4 WHEN &#39;MXD&#39; THEN 4
+    WHEN &#39;M1&#39; THEN 5 WHEN &#39;M2&#39; THEN 5 WHEN &#39;M3&#39; THEN 5
+    ELSE 0 END AS intensity,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/zoning/zoning.parquet&#39;);
+
+SELECT coz.ZONING, sum(ST_Area(ST_Intersection(coz.g, b.outside_band))) / 1e6 AS area_km2
+FROM county_zoning coz, bands b
+WHERE ST_Intersects(coz.g, b.outside_band)
+GROUP BY coz.ZONING ORDER BY area_km2 DESC;
+
+-- The central finding: how much of the county-side 1km band has ANY zoning data at all.
+SELECT
+  (SELECT ST_Area(ST_Union_Agg(ST_Intersection(coz.g, b.outside_band))) / 1e6
+   FROM county_zoning coz, bands b WHERE ST_Intersects(coz.g, b.outside_band)) AS covered_km2,
+  (SELECT ST_Area(outside_band) / 1e6 FROM bands) AS total_outside_km2;
+
+-- Municipalities overlapping the outside band, by overlap area.
+CREATE TEMP TABLE muni_t AS
+SELECT MUNICIPALITY, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/urban-planning/municipal-boundaries/municipal-boundaries.parquet&#39;);
+
+SELECT m.MUNICIPALITY, round(sum(ST_Area(ST_Intersection(m.g, b.outside_band))) / 1e6, 3) AS area_km2
+FROM muni_t m, bands b
+WHERE ST_Intersects(m.g, b.outside_band)
+GROUP BY m.MUNICIPALITY ORDER BY area_km2 DESC;
+
+-- Street-centerline density: city streets in the inside band vs. county streets in the
+-- outside band. This is directly comparable (km per sq km) without any class-name crosswalk.
+CREATE TEMP TABLE city_streets_t AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet&#39;);
+
+CREATE TEMP TABLE county_streets_t AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/transportation/streets/streets.parquet&#39;);
+
+SELECT
+  (SELECT sum(ST_Length(ST_Intersection(cs.g, b.inside_band))) / 1000.0
+   FROM city_streets_t cs, bands b WHERE ST_Intersects(cs.g, b.inside_band)) AS city_len_km,
+  (SELECT sum(ST_Length(ST_Intersection(cos.g, b.outside_band))) / 1000.0
+   FROM county_streets_t cos, bands b WHERE ST_Intersects(cos.g, b.outside_band)) AS county_len_km,
+  (SELECT ST_Area(inside_band) / 1e6 FROM bands) AS inside_km2,
+  (SELECT ST_Area(outside_band) / 1e6 FROM bands) AS outside_km2;
+
+-- Walk the line: segment the boundary ring into 500m stretches and probe each side with a
+-- 250m-radius circle split by the city polygon (ST_Intersection / ST_Difference isolates the
+-- inside/outside area at each point without computing a boundary-normal vector).
+CREATE TEMP TABLE boundary_line AS
+SELECT ST_Boundary(g) AS line, ST_Length(ST_Boundary(g)) AS total_len FROM city_poly;
+
+CREATE TEMP TABLE segs AS
+SELECT i AS seg_id,
+  ST_LineInterpolatePoint((SELECT line FROM boundary_line), i * 500.0 / (SELECT total_len FROM boundary_line)) AS pt
+FROM range(0, CAST((SELECT total_len FROM boundary_line) / 500.0 AS INT)) t(i);
+
+CREATE TEMP TABLE segs_probe AS
+SELECT s.seg_id, s.pt, ST_X(s.pt) AS x, ST_Y(s.pt) AS y,
+  ST_Intersection(ST_Buffer(s.pt, 250), c.g) AS inside_probe,
+  ST_Difference(ST_Buffer(s.pt, 250), c.g) AS outside_probe
+FROM segs s, city_poly c;
+
+CREATE TEMP TABLE nbhd_t AS
+SELECT NHD_NAME, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;);
+
+-- Dominant city zoning / county zoning / municipality / neighborhood per probe (by overlap area).
+CREATE TEMP TABLE inside_dom AS
+SELECT seg_id, LAYER, intensity FROM (
+  SELECT sp.seg_id, cz.LAYER, cz.intensity,
+    row_number() OVER (PARTITION BY sp.seg_id ORDER BY ST_Area(ST_Intersection(sp.inside_probe, cz.g)) DESC) AS rk
+  FROM segs_probe sp JOIN city_zoning cz ON ST_Intersects(sp.inside_probe, cz.g)
+  WHERE ST_Area(sp.inside_probe) &gt; 100
+) t WHERE rk = 1;
+
+CREATE TEMP TABLE outside_dom AS
+SELECT seg_id, ZONING, intensity FROM (
+  SELECT sp.seg_id, coz.ZONING, coz.intensity,
+    row_number() OVER (PARTITION BY sp.seg_id ORDER BY ST_Area(ST_Intersection(sp.outside_probe, coz.g)) DESC) AS rk
+  FROM segs_probe sp JOIN county_zoning coz ON ST_Intersects(sp.outside_probe, coz.g)
+  WHERE ST_Area(sp.outside_probe) &gt; 100
+) t WHERE rk = 1;
+
+CREATE TEMP TABLE outside_muni AS
+SELECT seg_id, MUNICIPALITY FROM (
+  SELECT sp.seg_id, m.MUNICIPALITY,
+    row_number() OVER (PARTITION BY sp.seg_id ORDER BY ST_Area(ST_Intersection(sp.outside_probe, m.g)) DESC) AS rk
+  FROM segs_probe sp JOIN muni_t m ON ST_Intersects(sp.outside_probe, m.g)
+) t WHERE rk = 1;
+
+CREATE TEMP TABLE inside_nbhd AS
+SELECT seg_id, NHD_NAME FROM (
+  SELECT sp.seg_id, n.NHD_NAME,
+    row_number() OVER (PARTITION BY sp.seg_id ORDER BY ST_Area(ST_Intersection(sp.inside_probe, n.g)) DESC) AS rk
+  FROM segs_probe sp JOIN nbhd_t n ON ST_Intersects(sp.inside_probe, n.g)
+) t WHERE rk = 1;
+
+CREATE TEMP TABLE inside_street_len AS
+SELECT sp.seg_id, sum(ST_Length(ST_Intersection(sp.inside_probe, cs.g))) / 1000.0 AS len_km, ST_Area(sp.inside_probe) / 1e6 AS area_km2
+FROM segs_probe sp JOIN city_streets_t cs ON ST_Intersects(sp.inside_probe, cs.g)
+GROUP BY sp.seg_id, ST_Area(sp.inside_probe);
+
+CREATE TEMP TABLE outside_street_len AS
+SELECT sp.seg_id, sum(ST_Length(ST_Intersection(sp.outside_probe, cos.g))) / 1000.0 AS len_km, ST_Area(sp.outside_probe) / 1e6 AS area_km2
+FROM segs_probe sp JOIN county_streets_t cos ON ST_Intersects(sp.outside_probe, cos.g)
+GROUP BY sp.seg_id, ST_Area(sp.outside_probe);
+
+CREATE TEMP TABLE master AS
+SELECT s.seg_id, sp.x, sp.y,
+  idm.LAYER AS city_layer, idm.intensity AS city_intensity,
+  odm.ZONING AS county_zoning, odm.intensity AS county_intensity,
+  om.MUNICIPALITY, inb.NHD_NAME,
+  coalesce(isl.len_km / isl.area_km2, 0) AS inside_density,
+  coalesce(osl.len_km / osl.area_km2, 0) AS outside_density
+FROM segs s
+JOIN segs_probe sp ON s.seg_id = sp.seg_id
+LEFT JOIN inside_dom idm ON s.seg_id = idm.seg_id
+LEFT JOIN outside_dom odm ON s.seg_id = odm.seg_id
+LEFT JOIN outside_muni om ON s.seg_id = om.seg_id
+LEFT JOIN inside_nbhd inb ON s.seg_id = inb.seg_id
+LEFT JOIN inside_street_len isl ON s.seg_id = isl.seg_id
+LEFT JOIN outside_street_len osl ON s.seg_id = osl.seg_id;
+
+-- Data-availability breakdown of the 133 sample points (the headline finding).
+SELECT count(*) AS total,
+  count(*) FILTER (county_zoning IS NOT NULL) AS unincorporated_with_zoning,
+  count(*) FILTER (county_zoning IS NULL AND MUNICIPALITY IS NOT NULL AND MUNICIPALITY &lt;&gt; &#39;UNINCORPORATED&#39;) AS municipality_no_zoning,
+  count(*) FILTER (county_zoning IS NULL AND (MUNICIPALITY IS NULL OR MUNICIPALITY = &#39;UNINCORPORATED&#39;) AND MUNICIPALITY IS NULL) AS no_feature_river_or_gap
+FROM master;
+
+-- Sharpest/smoothest crossings: a one-off 0-5 zoning-intensity scale (not an official
+-- crosswalk) combined with a log-scaled street-density ratio into a discontinuity score,
+-- computed in the calling script from this table&#39;s output (DuckDB has no built-in ln/0
+-- guard convenient for SQL-only use here; see build_zc.py for the score formula).
+SELECT seg_id, x, y, city_layer, city_intensity, county_zoning, county_intensity,
+  MUNICIPALITY, NHD_NAME, inside_density, outside_density
+FROM master
+ORDER BY seg_id;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related The Region, Elections, History &amp; Economy Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/city-county-commute-flows-regional-transit/">
+        <span class="item-title">The jobs are in the county; the workers are in the city</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Using 149,566 LODES block-group commute pairs, how many city residents work in St. Louis County and how many county residents work in the city, which county municipalities absorb the most low-wage city-resident workers, and where would a regional transit conversation actually have to start?</span>
+      </a></li>
+      <li><a href="/314maps/questions/election-2024-turnout-vacancy-and-polling-access/">
+        <span class="item-title">The precincts where nobody voted</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Across the 209 city precincts in November 2024, how did turnout track block-group income, vacancy and no-vehicle households, and how far were the lowest-turnout precincts from their polling place?</span>
+      </a></li>
+      <li><a href="/314maps/questions/business-licenses-versus-overture-ground-truth/">
+        <span class="item-title">The city knows 6,239 businesses; Overture claims 20,968</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How do the city&#39;s 6,239 licensed businesses compare with Overture&#39;s 20,968 St. Louis places by category and neighborhood, where does each source see activity the other misses, and which commercial corridors are growing?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

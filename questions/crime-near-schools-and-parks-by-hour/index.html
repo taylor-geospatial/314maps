@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nine in Ten St. Louis Crimes Happen Within 500m of a School or Park — Because Schools and Parks Are Almost Everywhere — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Over the three most recent full calendar years (2023-2025), 207,498 offense rows (110,067 distinct incidents) carry mappable geometry (389,454 offense rows exi…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/crime-near-schools-and-parks-by-hour/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/crime-near-schools-and-parks-by-hour/">
+  <meta property="og:title" content="Nine in Ten St. Louis Crimes Happen Within 500m of a School or Park — Because Schools and Parks Are Almost Everywhere — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Over the three most recent full calendar years (2023-2025), 207,498 offense rows (110,067 distinct incidents) carry mappable geometry (389,454 offense rows exi…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Nine in Ten St. Louis Crimes Happen Within 500m of a School or Park — Because Schools and Parks Are Almost Everywhere — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Over the three most recent full calendar years (2023-2025), 207,498 offense rows (110,067 distinct incidents) carry mappable geometry (389,454 offense rows exi…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Nine in Ten St. Louis Crimes Happen Within 500m of a School or Park — Because Schools and Parks Are Almost Everywhere",
+  "description": "Over the three most recent full calendar years (2023-2025), 207,498 offense rows (110,067 distinct incidents) carry mappable geometry (389,454 offense rows exist in the full NIBRS extract back to 2005; 6,977 citywide have no geometry at all and were excluded). Buffering the city's 133 school points and 117 park polygons at 150m, 300m and 500m in EPSG:26915 and joining against every incident shows that proximity to a school or park is the rule, not the exception, in a compact city: 60,845 incidents (55%) fall within 500m of at least one school, 80,819 (73%) within 500m of at least one park, and 97,086 (88%) within 500m of either. Because buffers overlap heavily in dense neighborhoods, the sum of per-school counts (87,710) over-counts the deduplicated union by 1.44x, and the per-park sum (155,459) over-counts by 1.92x -- both the per-entity and the deduplicated citywide figures are reported so neither is mistaken for the other. At 150m -- a much tighter, site-specific radius -- only 7,360 incidents (6.7%) fall within direct site range of a school, with minimal double-counting (7,748 summed, a 1.05x factor), showing most of the 500m school figure is driven by general neighborhood crime levels, not site-adjacent incidents. Restricting to school-day hours (arrival 06:00-09:00 and dismissal 14:00-17:00, on a weekday, outside the June-July summer break) isolates the subset most relevant to safe-routes planning: Confluence Preparatory Academy (Charter) ranks highest at 348 such incidents within 500m, ahead of St. Louis Language Immersion School (264) and Froebel Literacy Academy (221). The citywide hour-of-day profile near schools skews toward overnight (17,710) and evening (17,303) hours over school-day hours (arrival 5,185, dismissal 8,577), meaning a school buffer mostly captures general neighborhood crime patterns, not a school-hours risk signal. Near parks, by contrast, dismissal-hour incidents (11,233) and evening (22,893) hours dominate, and the parks with the highest raw evening-hours incident counts are downtown: Forest Park (1455 incidents) and Civic Center (1370), though per-hectare density tells a different story -- small downtown passive plazas such as Lucas Gardens Park (40.6 incidents per hectare within 500m) run far denser than Forest Park's sheer-size-driven raw total. The most common offense type near both schools and parks is Destruction/Damage/Vandalism of Property (13,108 incidents near schools), a property-crime category, not a violent one. Separating corridor from site crime: of the 60,845 incidents within 500m of a school, 14,814 (24%) are also within 25m of a street segment with a 30+ mph speed limit or a City-coded 'High' traffic volume -- most near-school crime (76%) is not corridor-driven.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/crime-near-schools-and-parks-by-hour/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Crime, Policing &amp; Emergency Response</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-topic">Crime, Policing &amp; Emergency Response</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">How many offenses occur within 500 metres of a school or park, how does that break down by hour of day and offense type, and which schools and parks have the highest counts during arrival, dismissal and after-school hours?</p>
+    <h1>Nine in Ten St. Louis Crimes Happen Within 500m of a School or Park — Because Schools and Parks Are Almost Everywhere</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Over the three most recent full calendar years (2023-2025), 207,498 offense rows (110,067 distinct incidents) carry mappable geometry (389,454 offense rows exist in the full NIBRS extract back to 2005; 6,977 citywide have no geometry at all and were excluded). Buffering the city&#39;s 133 school points and 117 park polygons at 150m, 300m and 500m in EPSG:26915 and joining against every incident shows that proximity to a school or park is the rule, not the exception, in a compact city: 60,845 incidents (55%) fall within 500m of at least one school, 80,819 (73%) within 500m of at least one park, and 97,086 (88%) within 500m of either.</p>
+        <p class="lead">Because buffers overlap heavily in dense neighborhoods, the sum of per-school counts (87,710) over-counts the deduplicated union by 1.44x, and the per-park sum (155,459) over-counts by 1.92x -- both the per-entity and the deduplicated citywide figures are reported so neither is mistaken for the other. At 150m -- a much tighter, site-specific radius -- only 7,360 incidents (6.7%) fall within direct site range of a school, with minimal double-counting (7,748 summed, a 1.05x factor), showing most of the 500m school figure is driven by general neighborhood crime levels, not site-adjacent incidents.</p>
+        <p class="lead">Restricting to school-day hours (arrival 06:00-09:00 and dismissal 14:00-17:00, on a weekday, outside the June-July summer break) isolates the subset most relevant to safe-routes planning: Confluence Preparatory Academy (Charter) ranks highest at 348 such incidents within 500m, ahead of St. Louis Language Immersion School (264) and Froebel Literacy Academy (221).</p>
+        <p class="lead">The citywide hour-of-day profile near schools skews toward overnight (17,710) and evening (17,303) hours over school-day hours (arrival 5,185, dismissal 8,577), meaning a school buffer mostly captures general neighborhood crime patterns, not a school-hours risk signal. Near parks, by contrast, dismissal-hour incidents (11,233) and evening (22,893) hours dominate, and the parks with the highest raw evening-hours incident counts are downtown: Forest Park (1455 incidents) and Civic Center (1370), though per-hectare density tells a different story -- small downtown passive plazas such as Lucas Gardens Park (40.6 incidents per hectare within 500m) run far denser than Forest Park&#39;s sheer-size-driven raw total.</p>
+        <p class="lead">The most common offense type near both schools and parks is Destruction/Damage/Vandalism of Property (13,108 incidents near schools), a property-crime category, not a violent one. Separating corridor from site crime: of the 60,845 incidents within 500m of a school, 14,814 (24%) are also within 25m of a street segment with a 30+ mph speed limit or a City-coded &#39;High&#39; traffic volume -- most near-school crime (76%) is not corridor-driven.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/crime-near-schools-and-parks-by-hour/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for crime, schools, parks, and streets. How much crime occurs near schools and parks, by hour and offense type? In DuckDB with spatial and httpfs: from crime (389,454 offense rows) keep geometry IS NOT NULL for the most recent three full calendar years of IncidentDate, parse hour from OccurredFromTime, and split by CrimeAgainst and NIBRSCategory, counting DISTINCT IncidentNum for incident-level figures. Transform crime points, the 133 schools and the 117 park polygons to EPSG:26915 with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), then use ST_DWithin at 150 m, 300 m and 500 m from each school point and from each park polygon boundary. Report per school (USER_School_Name, USER_School_System) and per park (PARK_ID, CLASS, ACRES): offenses within each radius, normalized per hectare of buffer area, and the hour-of-day profile bucketed into arrival (06:00-09:00), school day (09:00-14:00), dismissal (14:00-17:00), evening (17:00-22:00) and overnight. Flag school-day-hours offenses separately from weekend and summer offenses using dayname(IncidentDate) and month(IncidentDate), since a school buffer is not a school-hours risk outside term. Add the street context by counting crime within 25 m of streets segments with high SPEED_LIMI or Volume inside each buffer, to separate corridor crime from site crime. Caveats: proximity to a school is not a school-related offense and should never be reported as one; buffers overlap heavily in dense neighborhoods, so a single offense can be counted for several schools — report both the per-school count and the deduplicated union; OccurredFromTime is the start of an occurrence window and is often rounded to the hour; 6,413 crime rows have NULL geometry; and the schools layer is geocoded addresses with Score and Match_type fields worth checking before naming a school." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Crime Near Schools and Parks by Hour of Day">
+    <div id="sa-q-map-root" data-question-id="crime-near-schools-and-parks-by-hour" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Crime Near Schools and Parks by Hour of Day</h2>
+          <p class="sa-q-map-sub">Top 10 schools by school-day-hours offense count within 500m, and top parks by evening-hours crime (raw count and density), 2023-2025</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Incidents Within 500m of a School</div>
+      <div class="kpi-val">60,845 (55%)</div>
+      <div class="kpi-detail">Of 110,067 distinct citywide incidents, 2023-2025; per-school sum 87,710 (1.44x overlap)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Incidents Within 500m of a Park</div>
+      <div class="kpi-val">80,819 (73%)</div>
+      <div class="kpi-detail">Per-park sum 155,459 (1.92x overlap) -- parks blanket the city more densely than schools</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Top School-Day-Hours Hotspot</div>
+      <div class="kpi-val">Confluence Preparatory Academy</div>
+      <div class="kpi-detail">348 incidents within 500m during arrival/dismissal on school days (excl. weekends &amp; summer)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Densest Park-Adjacent Crime</div>
+      <div class="kpi-val">Lucas Gardens Park</div>
+      <div class="kpi-detail">54.9 incidents/hectare within 150m -- a small downtown plaza, not a large park</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Corridor vs. Site Crime Near Schools</div>
+      <div class="kpi-val">24% corridor-linked</div>
+      <div class="kpi-detail">Share of near-school (500m) incidents also within 25m of a 30+ mph or &#39;High&#39;-volume street segment</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Top 10 Schools by School-Day-Hours Offense Count Within 500m (2023-2025)</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">School</th><th class="l">System</th><th class="r">School-Day-Hours Incidents (500m)</th><th class="r">Arrival (06-09)</th><th class="r">Dismissal (14-17)</th><th class="r">All Incidents (150m)</th><th class="r">All Incidents (500m)</th><th class="r">Incidents/ha (150m)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Confluence Preparatory Academy</td><td class="l">Charter</td><td class="r">348</td><td class="r">202</td><td class="r">354</td><td class="r">393</td><td class="r">3000</td><td class="r">55.6</td>
+          </tr>
+          <tr>
+            <td class="l">St. Louis Language Immersion School</td><td class="l">Charter</td><td class="r">264</td><td class="r">171</td><td class="r">295</td><td class="r">383</td><td class="r">2516</td><td class="r">54.2</td>
+          </tr>
+          <tr>
+            <td class="l">Froebel Literacy Academy</td><td class="l">Public</td><td class="r">221</td><td class="r">154</td><td class="r">204</td><td class="r">175</td><td class="r">1670</td><td class="r">24.8</td>
+          </tr>
+          <tr>
+            <td class="l">Lyon Academy @ Blow</td><td class="l">Public</td><td class="r">201</td><td class="r">132</td><td class="r">208</td><td class="r">98</td><td class="r">1235</td><td class="r">13.9</td>
+          </tr>
+          <tr>
+            <td class="l">EAGLE Gravois Park</td><td class="l">Charter</td><td class="r">196</td><td class="r">120</td><td class="r">180</td><td class="r">82</td><td class="r">1252</td><td class="r">11.6</td>
+          </tr>
+          <tr>
+            <td class="l">Kairos Academies</td><td class="l">Charter</td><td class="r">191</td><td class="r">110</td><td class="r">170</td><td class="r">55</td><td class="r">1129</td><td class="r">7.8</td>
+          </tr>
+          <tr>
+            <td class="l">Mallinckrodt Academy of Gifted Instruction</td><td class="l">Public</td><td class="r">189</td><td class="r">69</td><td class="r">237</td><td class="r">40</td><td class="r">1005</td><td class="r">5.7</td>
+          </tr>
+          <tr>
+            <td class="l">Confluence South City Academy</td><td class="l">Charter</td><td class="r">185</td><td class="r">133</td><td class="r">171</td><td class="r">192</td><td class="r">1317</td><td class="r">27.2</td>
+          </tr>
+          <tr>
+            <td class="l">St. Frances Cabrini</td><td class="l">Parochial</td><td class="r">182</td><td class="r">128</td><td class="r">168</td><td class="r">203</td><td class="r">1172</td><td class="r">28.7</td>
+          </tr>
+          <tr>
+            <td class="l">Monroe Elementary</td><td class="l">Public</td><td class="r">176</td><td class="r">102</td><td class="r">158</td><td class="r">78</td><td class="r">1028</td><td class="r">11</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> Proximity to a school or park is never an indication that an offense is school-related or park-related -- it is purely spatial co-location, and this answer never claims otherwise. Buffers overlap heavily in dense neighborhoods, so a single incident is counted for every nearby school or park; both the per-entity sum (87,710 for schools, 155,459 for parks, at 500m) and the deduplicated citywide union (60,845 and 80,819 respectively) are reported, and neither should be read as the other.</p>
+    <p class="caveat">OccurredFromTime is the start of an occurrence window, is populated for 99.6% of 2023-2025 incidents with geometry, but is often rounded to the hour, so the hour-of-day buckets (arrival 06:00-09:00, school day 09:00-14:00, dismissal 14:00-17:00, evening 17:00-22:00, overnight) carry that same rounding uncertainty. &#39;School-day hours&#39; additionally requires a weekday and excludes June-July as an approximate summer break; this is a modeling simplification, not the district&#39;s actual calendar, which varies by system (public, charter, parochial, private) and year.</p>
+    <p class="caveat">Of 389,454 total offense rows since 2005, 207,498 fall in the three most recent full calendar years (2023-2025) and have non-null geometry; live-measured null-geometry rows across the full extract are 6,977 (an earlier project note cited 6,413; the live count is treated as authoritative). Incident-level figures count DISTINCT IncidentNum per the agentPrompt&#39;s instruction, since one incident can carry multiple offense rows.</p>
+    <p class="caveat">The schools layer is a geocoded address file with Score and Match_type fields (not inspected row-by-row here) that should be checked before publicly naming any single school as a hotspot off a small sample. The &#39;high-volume/speed street&#39; corridor flag uses Volume = &#39;High&#39; (a coarse two-level categorical: Low/High) or SPEED_LIMI &gt;= 30 mph as a threshold choice, not an official MoDOT classification, and only schools (not parks) were run through the corridor-vs-site split due to scope.</p>
+    <p class="caveat">All of this ran on the login node in under 6 seconds per query batch -- far faster than the sbatch-weight estimate -- because DuckDB&#39;s spatial join on ~210k points against 133-250 polygons/points is small enough not to require a cluster job.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/safety-and-emergency/crime/collection.json">Crime (NIBRS)</a> <a class="ds-chip" href="/314maps/#/community-and-culture/schools/collection.json">City Public Schools</a> <a class="ds-chip" href="/314maps/#/community-and-culture/parks/collection.json">City Parks</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/streets/collection.json">City Streets</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Crime near schools and parks, by hour of day and offense type (2023-2025, 3 most recent full calendar years).
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+SET memory_limit=&#39;20GB&#39;;
+
+CREATE TEMP TABLE crime_t AS
+SELECT IncidentNum, IncidentDate, OccurredFromTime, NIBRSCategory, CrimeAgainst,
+       try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) AS hr,
+       dayofweek(IncidentDate) AS dow, month(IncidentDate) AS mo,
+       CASE
+         WHEN try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) BETWEEN 6 AND 8 THEN &#39;arrival&#39;
+         WHEN try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) BETWEEN 9 AND 13 THEN &#39;school_day&#39;
+         WHEN try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) BETWEEN 14 AND 16 THEN &#39;dismissal&#39;
+         WHEN try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) BETWEEN 17 AND 21 THEN &#39;evening&#39;
+         ELSE &#39;overnight&#39;
+       END AS bucket,
+       (dayofweek(IncidentDate) IN (0, 6)) AS is_weekend,
+       (month(IncidentDate) IN (6, 7)) AS is_summer,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/crime/crime.parquet&#39;)
+WHERE geometry IS NOT NULL AND IncidentDate &gt;= &#39;2023-01-01&#39; AND IncidentDate &lt; &#39;2026-01-01&#39;;
+
+CREATE TEMP TABLE schools_t AS
+SELECT USER_School_Name, USER_School_System, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/schools/schools.parquet&#39;);
+
+CREATE TEMP TABLE parks_t AS
+SELECT OBJECTID, PARK_ID, TEXT_ AS PARK_NAME, CLASS, ACRES,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/leisure-and-culture/parks/parks.parquet&#39;);
+
+CREATE TEMP TABLE streets_hi AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet&#39;)
+WHERE Volume = &#39;High&#39; OR SPEED_LIMI &gt;= 30;
+
+-- Crime x schools, all pairs within 500m, tagged by exact distance for radius buckets
+CREATE TEMP TABLE crime_school AS
+SELECT c.IncidentNum, c.NIBRSCategory, c.bucket, c.is_weekend, c.is_summer,
+       (c.bucket IN (&#39;arrival&#39;,&#39;dismissal&#39;) AND NOT c.is_weekend AND NOT c.is_summer) AS is_school_hours,
+       s.USER_School_Name, s.USER_School_System, ST_Distance(c.g26915, s.g26915) AS dist
+FROM crime_t c, schools_t s WHERE ST_DWithin(c.g26915, s.g26915, 500);
+
+-- Per-school: incident counts at each radius, normalized per hectare of (fixed) circular buffer area
+SELECT USER_School_Name, USER_School_System,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 150) AS n150,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 300) AS n300,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500) AS n500,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500 AND is_school_hours) AS n500_school_hours,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500 AND bucket = &#39;arrival&#39;) AS n500_arrival,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500 AND bucket = &#39;dismissal&#39;) AS n500_dismissal
+FROM crime_school GROUP BY USER_School_Name, USER_School_System
+ORDER BY n500_school_hours DESC;
+
+-- Deduplicated citywide union vs. per-school sum (buffer-overlap check)
+SELECT count(DISTINCT IncidentNum) AS union_within_500m FROM crime_school WHERE dist &lt;= 500;
+
+-- Crime x parks (polygon boundary distance), same pattern
+CREATE TEMP TABLE crime_park AS
+SELECT c.IncidentNum, c.bucket, c.is_weekend,
+       p.OBJECTID, p.PARK_NAME, p.CLASS, p.ACRES, ST_Distance(c.g26915, p.g26915) AS dist
+FROM crime_t c, parks_t p WHERE ST_DWithin(c.g26915, p.g26915, 500);
+
+SELECT OBJECTID, PARK_NAME, CLASS, ACRES,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 150) AS n150,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500) AS n500,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500 AND bucket = &#39;evening&#39;) AS n500_evening,
+  ST_Area(ST_Buffer(g26915, 150)) / 10000 AS area_ha_150  -- per-park buffer area varies (polygon, not point)
+FROM crime_park c JOIN parks_t USING (OBJECTID)
+GROUP BY OBJECTID, PARK_NAME, CLASS, ACRES, g26915
+ORDER BY n500_evening DESC;
+
+-- Corridor vs. site crime: share of near-school (500m) incidents also within 25m of a busy street
+SELECT count(DISTINCT cs.IncidentNum) FILTER (EXISTS (
+    SELECT 1 FROM streets_hi sh WHERE ST_DWithin(ct.g26915, sh.g26915, 25)
+  )) AS n_corridor, count(DISTINCT cs.IncidentNum) AS n_total
+FROM crime_school cs JOIN crime_t ct ON ct.IncidentNum = cs.IncidentNum
+WHERE cs.dist &lt;= 500;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Crime near schools and parks, by hour of day and offense type (2023-2025, 3 most recent full calendar years).
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+SET memory_limit=&#39;20GB&#39;;
+
+CREATE TEMP TABLE crime_t AS
+SELECT IncidentNum, IncidentDate, OccurredFromTime, NIBRSCategory, CrimeAgainst,
+       try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) AS hr,
+       dayofweek(IncidentDate) AS dow, month(IncidentDate) AS mo,
+       CASE
+         WHEN try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) BETWEEN 6 AND 8 THEN &#39;arrival&#39;
+         WHEN try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) BETWEEN 9 AND 13 THEN &#39;school_day&#39;
+         WHEN try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) BETWEEN 14 AND 16 THEN &#39;dismissal&#39;
+         WHEN try_cast(split_part(OccurredFromTime, &#39;:&#39;, 1) AS INTEGER) BETWEEN 17 AND 21 THEN &#39;evening&#39;
+         ELSE &#39;overnight&#39;
+       END AS bucket,
+       (dayofweek(IncidentDate) IN (0, 6)) AS is_weekend,
+       (month(IncidentDate) IN (6, 7)) AS is_summer,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/crime/crime.parquet&#39;)
+WHERE geometry IS NOT NULL AND IncidentDate &gt;= &#39;2023-01-01&#39; AND IncidentDate &lt; &#39;2026-01-01&#39;;
+
+CREATE TEMP TABLE schools_t AS
+SELECT USER_School_Name, USER_School_System, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/education-and-training/schools/schools.parquet&#39;);
+
+CREATE TEMP TABLE parks_t AS
+SELECT OBJECTID, PARK_ID, TEXT_ AS PARK_NAME, CLASS, ACRES,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/leisure-and-culture/parks/parks.parquet&#39;);
+
+CREATE TEMP TABLE streets_hi AS
+SELECT ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet&#39;)
+WHERE Volume = &#39;High&#39; OR SPEED_LIMI &gt;= 30;
+
+-- Crime x schools, all pairs within 500m, tagged by exact distance for radius buckets
+CREATE TEMP TABLE crime_school AS
+SELECT c.IncidentNum, c.NIBRSCategory, c.bucket, c.is_weekend, c.is_summer,
+       (c.bucket IN (&#39;arrival&#39;,&#39;dismissal&#39;) AND NOT c.is_weekend AND NOT c.is_summer) AS is_school_hours,
+       s.USER_School_Name, s.USER_School_System, ST_Distance(c.g26915, s.g26915) AS dist
+FROM crime_t c, schools_t s WHERE ST_DWithin(c.g26915, s.g26915, 500);
+
+-- Per-school: incident counts at each radius, normalized per hectare of (fixed) circular buffer area
+SELECT USER_School_Name, USER_School_System,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 150) AS n150,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 300) AS n300,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500) AS n500,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500 AND is_school_hours) AS n500_school_hours,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500 AND bucket = &#39;arrival&#39;) AS n500_arrival,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500 AND bucket = &#39;dismissal&#39;) AS n500_dismissal
+FROM crime_school GROUP BY USER_School_Name, USER_School_System
+ORDER BY n500_school_hours DESC;
+
+-- Deduplicated citywide union vs. per-school sum (buffer-overlap check)
+SELECT count(DISTINCT IncidentNum) AS union_within_500m FROM crime_school WHERE dist &lt;= 500;
+
+-- Crime x parks (polygon boundary distance), same pattern
+CREATE TEMP TABLE crime_park AS
+SELECT c.IncidentNum, c.bucket, c.is_weekend,
+       p.OBJECTID, p.PARK_NAME, p.CLASS, p.ACRES, ST_Distance(c.g26915, p.g26915) AS dist
+FROM crime_t c, parks_t p WHERE ST_DWithin(c.g26915, p.g26915, 500);
+
+SELECT OBJECTID, PARK_NAME, CLASS, ACRES,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 150) AS n150,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500) AS n500,
+  count(DISTINCT IncidentNum) FILTER (dist &lt;= 500 AND bucket = &#39;evening&#39;) AS n500_evening,
+  ST_Area(ST_Buffer(g26915, 150)) / 10000 AS area_ha_150  -- per-park buffer area varies (polygon, not point)
+FROM crime_park c JOIN parks_t USING (OBJECTID)
+GROUP BY OBJECTID, PARK_NAME, CLASS, ACRES, g26915
+ORDER BY n500_evening DESC;
+
+-- Corridor vs. site crime: share of near-school (500m) incidents also within 25m of a busy street
+SELECT count(DISTINCT cs.IncidentNum) FILTER (EXISTS (
+    SELECT 1 FROM streets_hi sh WHERE ST_DWithin(ct.g26915, sh.g26915, 25)
+  )) AS n_corridor, count(DISTINCT cs.IncidentNum) AS n_total
+FROM crime_school cs JOIN crime_t ct ON ct.IncidentNum = cs.IncidentNum
+WHERE cs.dist &lt;= 500;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Crime, Policing &amp; Emergency Response Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/crime-per-ambient-population-police-districts/">
+        <span class="item-title">Per-capita crime lies in a job center</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Recomputed against ambient population — residents plus LODES jobs — how do the six SLMPD police districts and 88 neighborhoods re-rank on violent and property crime, and which places look dangerous only because almost nobody sleeps there?</span>
+      </a></li>
+      <li><a href="/314maps/questions/firearm-crime-vacancy-and-street-lighting/">
+        <span class="item-title">Dark streets, empty buildings, and gunfire</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Where do firearm-involved offenses, vacant and condemned structures, and unresolved street-light 311 requests overlap most tightly — and which blocks combine all three?</span>
+      </a></li>
+      <li><a href="/314maps/questions/outdoor-warning-siren-coverage-gaps/">
+        <span class="item-title">Fifty-eight sirens for 300,000 people</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">How much of the city&#39;s population, housing and school enrollment falls outside the nominal coverage radius of the 58 outdoor warning sirens, and which sirens have the oldest test dates or are flagged not working?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

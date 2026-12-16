@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Only 27 of the 71 &#39;Flood Controls&#39; Features Are an Actual Closure Schedule -- the Rest Are Unattributed Floodwall — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="The city&#39;s flood-controls collection contains 71 features drawn from two different source layers: 29 rows tagged &#39;Streets Dbo Flood Control&#39; carry the operatio…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/flood-control-closure-readiness-mississippi/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/flood-control-closure-readiness-mississippi/">
+  <meta property="og:title" content="Only 27 of the 71 &#39;Flood Controls&#39; Features Are an Actual Closure Schedule -- the Rest Are Unattributed Floodwall — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="The city&#39;s flood-controls collection contains 71 features drawn from two different source layers: 29 rows tagged &#39;Streets Dbo Flood Control&#39; carry the operatio…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Only 27 of the 71 &#39;Flood Controls&#39; Features Are an Actual Closure Schedule -- the Rest Are Unattributed Floodwall — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="The city&#39;s flood-controls collection contains 71 features drawn from two different source layers: 29 rows tagged &#39;Streets Dbo Flood Control&#39; carry the operatio…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Only 27 of the 71 'Flood Controls' Features Are an Actual Closure Schedule -- the Rest Are Unattributed Floodwall",
+  "description": "The city's flood-controls collection contains 71 features drawn from two different source layers: 29 rows tagged 'Streets Dbo Flood Control' carry the operational attributes (LOCATION, REACH, TYPE, CLOSING_SEQUENCE, FLOOD_STAGE, CONTROL, STATE), but only 27 of those 29 rows actually have a REACH and CLOSING_SEQUENCE populated; the remaining 42 rows (source_layer 'Stlouis Gis Floodwall') are floodwall-alignment geometry with every attribute NULL. The real closure schedule is therefore 27 structures across two reaches, a mix of 12 single gates, 11 double gates and 4 panels. Reach 3 holds 13 structures closing in sequence between river stage 33 and 42 (5 currently recorded CLOSED, 8 OPEN); Reach 4 holds 14 structures between stage 33 and 43 (4 CLOSED, 10 OPEN). Treating the floodplain within a 2 km buffer of each reach's structures as the area that reach protects, Reach 3's protected floodplain holds 1,326 parcels, $82.6M in assessed value ($58.5M of it improvements), 536 residential units and 177 owner-occupied parcels; Reach 4's holds 364 parcels, $37.6M assessed ($25.3M improvements), 9 units and 45 owner-occupied. Normalized, Reach 3 protects $6.35M per structure and $9.18M per foot of flood-stage range, versus $2.69M per structure and $3.76M per foot for Reach 4 -- both measures rank Reach 3 as the higher-value reach to keep closure-ready. The city's FIPS-equivalent county (29510) has 18 FEMA disaster declarations since 1973 citing Flood or Severe Storm as the incident type, most recently a May 2025 severe-storm/flooding declaration, but the federal declarations record does not state which river stage was reached or which reach responded, so this context is descriptive only, not a frequency model for either reach's closure threshold.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/flood-control-closure-readiness-mississippi/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Lead Pipes, Trees, Floodplain &amp; Climate Risk</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">Lead Pipes, Trees, Floodplain &amp; Climate Risk</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">What are the city&#39;s 71 flood-control structures, at what river stage does each have to close, in what sequence, and how much property and how many parcels sit behind each reach?</p>
+    <h1>Only 27 of the 71 &#39;Flood Controls&#39; Features Are an Actual Closure Schedule -- the Rest Are Unattributed Floodwall</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">The city&#39;s flood-controls collection contains 71 features drawn from two different source layers: 29 rows tagged &#39;Streets Dbo Flood Control&#39; carry the operational attributes (LOCATION, REACH, TYPE, CLOSING_SEQUENCE, FLOOD_STAGE, CONTROL, STATE), but only 27 of those 29 rows actually have a REACH and CLOSING_SEQUENCE populated; the remaining 42 rows (source_layer &#39;Stlouis Gis Floodwall&#39;) are floodwall-alignment geometry with every attribute NULL.</p>
+        <p class="lead">The real closure schedule is therefore 27 structures across two reaches, a mix of 12 single gates, 11 double gates and 4 panels. Reach 3 holds 13 structures closing in sequence between river stage 33 and 42 (5 currently recorded CLOSED, 8 OPEN); Reach 4 holds 14 structures between stage 33 and 43 (4 CLOSED, 10 OPEN). Treating the floodplain within a 2 km buffer of each reach&#39;s structures as the area that reach protects, Reach 3&#39;s protected floodplain holds 1,326 parcels, $82.6M in assessed value ($58.5M of it improvements), 536 residential units and 177 owner-occupied parcels; Reach 4&#39;s holds 364 parcels, $37.6M assessed ($25.3M improvements), 9 units and 45 owner-occupied.</p>
+        <p class="lead">Normalized, Reach 3 protects $6.35M per structure and $9.18M per foot of flood-stage range, versus $2.69M per structure and $3.76M per foot for Reach 4 -- both measures rank Reach 3 as the higher-value reach to keep closure-ready. The city&#39;s FIPS-equivalent county (29510) has 18 FEMA disaster declarations since 1973 citing Flood or Severe Storm as the incident type, most recently a May 2025 severe-storm/flooding declaration, but the federal declarations record does not state which river stage was reached or which reach responded, so this context is descriptive only, not a frequency model for either reach&#39;s closure threshold.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/flood-control-closure-readiness-mississippi/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for flood-controls, floodplain, parcels, and overture-water. What closes at what river stage, in what order, and what sits behind each reach? In DuckDB with spatial and httpfs: from flood-controls (71 features: LOCATION, REACH, TYPE, CLOSING_SEQUENCE, FLOOD_STAGE, OBSERVED_STAGE, CONTROL, STATE, NOTES, source_layer) build the ordered closure schedule — group by REACH and sort by CLOSING_SEQUENCE and FLOOD_STAGE, reporting structures per reach, the stage range each reach spans, and the TYPE mix. Transform to EPSG:26915 with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) for every length and distance figure. For each reach, define the protected area as the floodplain polygons (FLD_ZONE, SFHA_TF, STATIC_BFE, FLOOD_TYPE) landward of the structures within 2 km, then count parcels by centroid inside it and report SUM(AsdTotal), SUM(AsdImprove), SUM(NbrOfUnits), count(*) FILTER (OWNEROCC IS NOT NULL), the AsrLandUse1 mix and totals by NBRHD and Ward20. Rank reaches by protected assessed value per structure and by assessed value per unit of FLOOD_STAGE, so the stages that matter most are visible. Use overture-water (1,144 features) to render the Mississippi and the Des Peres and to confirm each structure&#39;s orientation to the channel, labeling it as Overture Maps Foundation data rather than city data. Add context on how often each stage has been reached historically by querying FEMA disaster declarations in place at https://data.source.coop/portolan-mirrors/us-federal-data/hazards/fema_disaster_declarations/fema_disaster_declarations.parquet WHERE county_geoid = &#39;29510&#39; AND incident_type IN (&#39;Flood&#39;, &#39;Severe Storm&#39;), listing declaration_date and incident_begin_date. Caveats: FLOOD_STAGE and OBSERVED_STAGE units and gauge datum are not documented in the collection, so state the assumption and verify against the National Weather Service gauge before operational use; this is an asset inventory, not a hydraulic model, and &quot;protected&quot; is inferred from geometry, not from certified levee accreditation; no city dataset here carries structure condition or last-exercise date; and nothing in this answer should be used for emergency decisions without the city&#39;s own flood-fight plan." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Flood-Control Closure Structures and Protected Floodplain by Reach">
+    <div id="sa-q-map-root" data-question-id="flood-control-closure-readiness-mississippi" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Flood-Control Closure Structures and Protected Floodplain by Reach</h2>
+          <p class="sa-q-map-sub">Gates/panels colored by reach; shaded area = floodplain within 2km of each reach&#39;s structures (a simplification, not a certified protection boundary)</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Features in Collection</div>
+      <div class="kpi-val">71</div>
+      <div class="kpi-detail">Only 27 carry a reach/sequence/stage; 42 are unattributed floodwall alignment</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Reach 3: Structures / Stage Range</div>
+      <div class="kpi-val">13 / 33-42 ft</div>
+      <div class="kpi-detail">$82.6M assessed value, 1,326 parcels protected (2km buffer)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Reach 4: Structures / Stage Range</div>
+      <div class="kpi-val">14 / 33-43 ft</div>
+      <div class="kpi-detail">$37.6M assessed value, 364 parcels protected (2km buffer)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Protected Value per Structure</div>
+      <div class="kpi-val">$6.35M (R3) vs $2.69M (R4)</div>
+      <div class="kpi-detail">Reach 3 is the higher-priority reach by this measure</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">FEMA Flood/Storm Declarations Since 1973</div>
+      <div class="kpi-val">18</div>
+      <div class="kpi-detail">County_geoid 29510; most recent May 2025 — context only, not a per-reach frequency model</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Flood-Control Closure Schedule (27 Structures with Known Reach/Sequence)</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Reach</th><th class="r">Closing Sequence</th><th class="r">Flood Stage (ft)</th><th class="l">Structure Type</th><th class="l">Location</th><th class="l">Control #</th><th class="l">Current State</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">1</td><td class="r">33</td><td class="l">Single Gate</td><td class="l">Rutger Street Railroad</td><td class="l">24</td><td class="l">CLOSED</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">5</td><td class="r">35</td><td class="l">Panel</td><td class="l">Carr Street</td><td class="l">18</td><td class="l">CLOSED</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">9</td><td class="r">37</td><td class="l">Single Gate</td><td class="l">MO IL Sand Plant</td><td class="l">13</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">10</td><td class="r">37</td><td class="l">Single Gate</td><td class="l">Municipal River Terminal Railroad</td><td class="l">10</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">11</td><td class="r">37</td><td class="l">Double Gate</td><td class="l">East Grand</td><td class="l">4</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">12</td><td class="r">38</td><td class="l">Double Gate</td><td class="l">Prairie Avenue</td><td class="l">3</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">13</td><td class="r">38</td><td class="l">Double Gate</td><td class="l">Madison Avenue</td><td class="l">11</td><td class="l">CLOSED</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">14</td><td class="r">39</td><td class="l">Double Gate</td><td class="l">North Market</td><td class="l">10</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">14</td><td class="r">38</td><td class="l">Double Gate</td><td class="l">Mullanphy Avenue</td><td class="l">14</td><td class="l">CLOSED</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">16</td><td class="r">40</td><td class="l">Single Gate</td><td class="l">U.E. Railroad</td><td class="l">16</td><td class="l">CLOSED</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">17</td><td class="r">40</td><td class="l">Double Gate</td><td class="l">Ferry Street</td><td class="l">5</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">18</td><td class="r">41</td><td class="l">Double Gate</td><td class="l">Branch Street</td><td class="l">7</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 3</td><td class="r">19</td><td class="r">42</td><td class="l">Panel</td><td class="l">Riverview</td><td class="l">1</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">2</td><td class="r">33</td><td class="l">Double Gate</td><td class="l">Miller Street</td><td class="l">25</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">3</td><td class="r">34</td><td class="l">Single Gate</td><td class="l">Convent Street Railroad</td><td class="l">22</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">4</td><td class="r">35</td><td class="l">Double Gate</td><td class="l">Rutger Street</td><td class="l">23</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">6</td><td class="r">36</td><td class="l">Panel</td><td class="l">Poplar Street</td><td class="l">19</td><td class="l">CLOSED</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">7</td><td class="r">36</td><td class="l">Panel</td><td class="l">Chouteau Avenue</td><td class="l">21</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">8</td><td class="r">35</td><td class="l">Single Gate</td><td class="l">Gratiot Street</td><td class="l">20</td><td class="l">CLOSED</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">15</td><td class="r">39</td><td class="l">Double Gate</td><td class="l">Barton Street</td><td class="l">28</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">15</td><td class="r">38</td><td class="l">Single Gate</td><td class="l">Lesperance Street Railroad</td><td class="l">26</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">20</td><td class="r">43</td><td class="l">Single Gate</td><td class="l">Arsenal Street</td><td class="l">32</td><td class="l">CLOSED</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">21</td><td class="r">43</td><td class="l">Single Gate</td><td class="l">ACOE</td><td class="l">33</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">22</td><td class="r">43</td><td class="l">Single Gate</td><td class="l">ACOE</td><td class="l">34</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">23</td><td class="r">43</td><td class="l">Single Gate</td><td class="l">ACOE</td><td class="l">34A</td><td class="l">OPEN</td>
+          </tr>
+          <tr>
+            <td class="l">Reach 4</td><td class="r">23</td><td class="r">43</td><td class="l">Single Gate</td><td class="l">Zepp Street</td><td class="l">35</td><td class="l">CLOSED</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> FLOOD_STAGE and OBSERVED_STAGE units and gauge datum are not documented in the collection; they are assumed here to be feet on the local St. Louis harbor gauge convention used operationally, but that assumption is NOT verified against the National Weather Service gauge and must be checked before any operational use. This is an asset inventory, not a hydraulic model -- &#39;protected&#39; area is a geometric simplification (floodplain within a 2 km buffer of each reach&#39;s structures), not a landward/channel-side filter (the catalog has no structure-orientation attribute) and not certified levee accreditation.</p>
+    <p class="caveat">The 71-feature collection total includes 42 floodwall-alignment features (source_layer &#39;Stlouis Gis Floodwall&#39;) with every attribute NULL -- they could not be assigned to a reach, sequence or stage, so this answer&#39;s closure schedule and protected-value ranking cover only the 27 structures (of 29 rows tagged &#39;Streets Dbo Flood Control&#39;) that carry a populated REACH; this is a materially smaller set than the drafting brief&#39;s &#39;71 features&#39; framing assumed.</p>
+    <p class="caveat">No city dataset here carries structure condition, inspection date, or last-exercise date, so readiness in the sense of &#39;will this gate actually close&#39; cannot be assessed. The STATE field (OPEN/CLOSED) reflects a snapshot at data-pull time, not a live gate status. FEMA disaster declarations are county-level (FIPS-equivalent 29510) and do not record which river stage was reached or which reach responded, so the 18-declaration count is background context, not a frequency model for either reach&#39;s closure threshold.</p>
+    <p class="caveat">The Mississippi River and River des Peres geometry is Overture Maps Foundation data, not an authoritative city or Corps of Engineers channel alignment. Nothing in this answer should be used for emergency decisions without the city&#39;s own flood-fight plan.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/environment-and-risk/flood-controls/collection.json">Flood Controls</a> <a class="ds-chip" href="/314maps/#/environment-and-risk/floodplain/collection.json">Floodplain</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a> <a class="ds-chip" href="/314maps/#/environment-and-risk/overture-water/collection.json">Overture Water</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Flood-Control Closure Readiness, Mississippi River
+-- What are the city&#39;s flood-control structures, at what river stage does each have to close,
+-- in what sequence, and how much property and how many parcels sit behind each reach?
+--
+-- IMPORTANT DATA-QUALITY FINDING: the flood-controls collection has 71 total features, but they
+-- come from two different source_layer provenances that this query treats separately:
+--   - &#39;Streets Dbo Flood Control&#39; (29 rows): the actual closure-structure inventory, with
+--     LOCATION/REACH/TYPE/CLOSING_SEQUENCE/FLOOD_STAGE/CONTROL/STATE -- but only 27 of these 29
+--     rows actually carry REACH/CLOSING_SEQUENCE/FLOOD_STAGE (2 rows have STATE only).
+--   - &#39;Stlouis Gis Floodwall&#39; (42 rows): floodwall alignment geometry with NO attributes at all
+--     (REACH, TYPE, CLOSING_SEQUENCE, FLOOD_STAGE, CONTROL, STATE, NOTES are all NULL).
+-- The ordered closure schedule below is built from the 27 fully-attributed rows only, spanning
+-- two reaches (3 and 4), not all 71 features as the drafting brief assumed.
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Moderate: 71 structures + 329 floodplain polygons + 134,298 parcels -&gt; login node is fine.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE fc AS
+SELECT OBJECTID, source_layer, LOCATION, REACH, TYPE, CLOSING_SEQUENCE, FLOOD_STAGE, OBSERVED_STAGE,
+       CONTROL, STATE, NOTES,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/flood-controls/flood-controls.parquet&#39;);
+
+-- Provenance check: which source_layer actually carries closure attributes.
+SELECT source_layer, count(*) AS n, count(*) FILTER (REACH IS NOT NULL) AS n_with_reach FROM fc GROUP BY 1;
+
+-- Ordered closure schedule, by reach.
+SELECT REACH, CLOSING_SEQUENCE, FLOOD_STAGE, OBSERVED_STAGE, TYPE, LOCATION, CONTROL, STATE, NOTES
+FROM fc WHERE REACH IS NOT NULL ORDER BY REACH, CLOSING_SEQUENCE;
+
+-- Per-reach summary: structure count, stage range, TYPE mix, open/closed count.
+SELECT REACH, count(*) AS n_structures, min(FLOOD_STAGE) AS min_stage, max(FLOOD_STAGE) AS max_stage,
+       count(*) FILTER (STATE = &#39;CLOSED&#39;) AS n_closed, count(*) FILTER (STATE = &#39;OPEN&#39;) AS n_open
+FROM fc WHERE REACH IS NOT NULL GROUP BY 1 ORDER BY 1;
+
+SELECT TYPE, count(*) FROM fc WHERE REACH IS NOT NULL GROUP BY 1;
+
+-- Protected area per reach: floodplain polygons within a 2km buffer of that reach&#39;s structures
+-- (a simplification -- this is not filtered to strictly the landward side of the structure line,
+-- since the catalog has no channel-orientation attribute; see caveats).
+CREATE TEMP TABLE floodplain AS
+SELECT FLD_ZONE, SFHA_TF, STATIC_BFE, FLOOD_TYPE,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/floodplain/floodplain.parquet&#39;);
+
+CREATE TEMP TABLE parcels AS
+SELECT ParcelId, AsdTotal, AsdImprove, NbrOfUnits, OWNEROCC, AsrLandUse1, NBRHD, Ward20,
+       ST_Centroid(geometry) AS centroid_4326,
+       ST_Transform(ST_Centroid(geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS centroid_26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+-- Example for reach 3 (repeat for reach 4):
+CREATE TEMP TABLE reach_buf_3 AS SELECT ST_Union_Agg(ST_Buffer(g26915, 2000)) AS buf FROM fc WHERE REACH = 3;
+CREATE TEMP TABLE protected_fp_3 AS
+SELECT ST_Union_Agg(ST_Intersection(f.g26915, b.buf)) AS geom
+FROM floodplain f, reach_buf_3 b WHERE ST_Intersects(f.g26915, b.buf);
+
+SELECT count(*) AS n, sum(AsdTotal), sum(AsdImprove), sum(NbrOfUnits),
+       count(*) FILTER (OWNEROCC IS NOT NULL)
+FROM parcels p, protected_fp_3 g WHERE ST_Within(p.centroid_26915, g.geom);
+
+SELECT p.AsrLandUse1, count(*) FROM parcels p, protected_fp_3 g
+WHERE ST_Within(p.centroid_26915, g.geom) GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT p.NBRHD, count(*), sum(p.AsdTotal) FROM parcels p, protected_fp_3 g
+WHERE ST_Within(p.centroid_26915, g.geom) GROUP BY 1 ORDER BY 2 DESC;
+SELECT p.Ward20, count(*), sum(p.AsdTotal) FROM parcels p, protected_fp_3 g
+WHERE ST_Within(p.centroid_26915, g.geom) GROUP BY 1 ORDER BY 2 DESC;
+
+-- Rank reaches by protected assessed value per structure and per unit of FLOOD_STAGE range
+-- (computed in the Python build step from the per-reach totals above).
+
+-- Mississippi River and River des Peres, for map context (Overture Maps Foundation data, not city data).
+SELECT names.primary, class, count(*)
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-water/overture-water.parquet&#39;)
+WHERE names.primary IN (&#39;Mississippi River&#39;, &#39;River des Peres&#39;) GROUP BY 1, 2;
+
+-- How often has each reach&#39;s flood stage been reached historically? FEMA disaster declarations
+-- in place, filtered to the city&#39;s own FIPS-equivalent county_geoid.
+SELECT declaration_date, incident_begin_date, incident_type, declaration_title
+FROM read_parquet(&#39;https://data.source.coop/portolan-mirrors/us-federal-data/hazards/fema_disaster_declarations/fema_disaster_declarations.parquet&#39;)
+WHERE county_geoid = &#39;29510&#39; AND incident_type IN (&#39;Flood&#39;, &#39;Severe Storm&#39;)
+ORDER BY incident_begin_date;
+
+-- Caveats baked into this query: FLOOD_STAGE and OBSERVED_STAGE units and gauge datum are not
+-- documented in the collection -- these are assumed to be feet on the same local St. Louis
+-- harbor gauge used operationally by the city/Corps, but that assumption is NOT verified against
+-- the National Weather Service gauge and must be checked before any operational use. This is an
+-- asset inventory, not a hydraulic model, and &quot;protected&quot; area is inferred from a 2km geometric
+-- buffer around each reach&#39;s structures intersected with the city&#39;s mapped floodplain, not from
+-- certified levee accreditation or a landward/channel-side filter (the catalog has no structure
+-- orientation attribute). No city dataset here carries structure condition, inspection date, or
+-- last-exercise date. The 71-feature collection total includes 42 floodwall-alignment features
+-- with zero attributes (source_layer=&#39;Stlouis Gis Floodwall&#39;) that could not be assigned to a
+-- reach or sequence; only 27 of the 29 &#39;Streets Dbo Flood Control&#39; rows carry a populated REACH.
+-- FEMA disaster declarations record county-level, not reach-level, events and do not state the
+-- river stage reached. Nothing in this answer should be used for emergency decisions without the
+-- city&#39;s own flood-fight plan.
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Flood-Control Closure Readiness, Mississippi River
+-- What are the city&#39;s flood-control structures, at what river stage does each have to close,
+-- in what sequence, and how much property and how many parcels sit behind each reach?
+--
+-- IMPORTANT DATA-QUALITY FINDING: the flood-controls collection has 71 total features, but they
+-- come from two different source_layer provenances that this query treats separately:
+--   - &#39;Streets Dbo Flood Control&#39; (29 rows): the actual closure-structure inventory, with
+--     LOCATION/REACH/TYPE/CLOSING_SEQUENCE/FLOOD_STAGE/CONTROL/STATE -- but only 27 of these 29
+--     rows actually carry REACH/CLOSING_SEQUENCE/FLOOD_STAGE (2 rows have STATE only).
+--   - &#39;Stlouis Gis Floodwall&#39; (42 rows): floodwall alignment geometry with NO attributes at all
+--     (REACH, TYPE, CLOSING_SEQUENCE, FLOOD_STAGE, CONTROL, STATE, NOTES are all NULL).
+-- The ordered closure schedule below is built from the 27 fully-attributed rows only, spanning
+-- two reaches (3 and 4), not all 71 features as the drafting brief assumed.
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Moderate: 71 structures + 329 floodplain polygons + 134,298 parcels -&gt; login node is fine.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE fc AS
+SELECT OBJECTID, source_layer, LOCATION, REACH, TYPE, CLOSING_SEQUENCE, FLOOD_STAGE, OBSERVED_STAGE,
+       CONTROL, STATE, NOTES,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/flood-controls/flood-controls.parquet&#39;);
+
+-- Provenance check: which source_layer actually carries closure attributes.
+SELECT source_layer, count(*) AS n, count(*) FILTER (REACH IS NOT NULL) AS n_with_reach FROM fc GROUP BY 1;
+
+-- Ordered closure schedule, by reach.
+SELECT REACH, CLOSING_SEQUENCE, FLOOD_STAGE, OBSERVED_STAGE, TYPE, LOCATION, CONTROL, STATE, NOTES
+FROM fc WHERE REACH IS NOT NULL ORDER BY REACH, CLOSING_SEQUENCE;
+
+-- Per-reach summary: structure count, stage range, TYPE mix, open/closed count.
+SELECT REACH, count(*) AS n_structures, min(FLOOD_STAGE) AS min_stage, max(FLOOD_STAGE) AS max_stage,
+       count(*) FILTER (STATE = &#39;CLOSED&#39;) AS n_closed, count(*) FILTER (STATE = &#39;OPEN&#39;) AS n_open
+FROM fc WHERE REACH IS NOT NULL GROUP BY 1 ORDER BY 1;
+
+SELECT TYPE, count(*) FROM fc WHERE REACH IS NOT NULL GROUP BY 1;
+
+-- Protected area per reach: floodplain polygons within a 2km buffer of that reach&#39;s structures
+-- (a simplification -- this is not filtered to strictly the landward side of the structure line,
+-- since the catalog has no channel-orientation attribute; see caveats).
+CREATE TEMP TABLE floodplain AS
+SELECT FLD_ZONE, SFHA_TF, STATIC_BFE, FLOOD_TYPE,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/floodplain/floodplain.parquet&#39;);
+
+CREATE TEMP TABLE parcels AS
+SELECT ParcelId, AsdTotal, AsdImprove, NbrOfUnits, OWNEROCC, AsrLandUse1, NBRHD, Ward20,
+       ST_Centroid(geometry) AS centroid_4326,
+       ST_Transform(ST_Centroid(geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS centroid_26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+-- Example for reach 3 (repeat for reach 4):
+CREATE TEMP TABLE reach_buf_3 AS SELECT ST_Union_Agg(ST_Buffer(g26915, 2000)) AS buf FROM fc WHERE REACH = 3;
+CREATE TEMP TABLE protected_fp_3 AS
+SELECT ST_Union_Agg(ST_Intersection(f.g26915, b.buf)) AS geom
+FROM floodplain f, reach_buf_3 b WHERE ST_Intersects(f.g26915, b.buf);
+
+SELECT count(*) AS n, sum(AsdTotal), sum(AsdImprove), sum(NbrOfUnits),
+       count(*) FILTER (OWNEROCC IS NOT NULL)
+FROM parcels p, protected_fp_3 g WHERE ST_Within(p.centroid_26915, g.geom);
+
+SELECT p.AsrLandUse1, count(*) FROM parcels p, protected_fp_3 g
+WHERE ST_Within(p.centroid_26915, g.geom) GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT p.NBRHD, count(*), sum(p.AsdTotal) FROM parcels p, protected_fp_3 g
+WHERE ST_Within(p.centroid_26915, g.geom) GROUP BY 1 ORDER BY 2 DESC;
+SELECT p.Ward20, count(*), sum(p.AsdTotal) FROM parcels p, protected_fp_3 g
+WHERE ST_Within(p.centroid_26915, g.geom) GROUP BY 1 ORDER BY 2 DESC;
+
+-- Rank reaches by protected assessed value per structure and per unit of FLOOD_STAGE range
+-- (computed in the Python build step from the per-reach totals above).
+
+-- Mississippi River and River des Peres, for map context (Overture Maps Foundation data, not city data).
+SELECT names.primary, class, count(*)
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/overture-water/overture-water.parquet&#39;)
+WHERE names.primary IN (&#39;Mississippi River&#39;, &#39;River des Peres&#39;) GROUP BY 1, 2;
+
+-- How often has each reach&#39;s flood stage been reached historically? FEMA disaster declarations
+-- in place, filtered to the city&#39;s own FIPS-equivalent county_geoid.
+SELECT declaration_date, incident_begin_date, incident_type, declaration_title
+FROM read_parquet(&#39;https://data.source.coop/portolan-mirrors/us-federal-data/hazards/fema_disaster_declarations/fema_disaster_declarations.parquet&#39;)
+WHERE county_geoid = &#39;29510&#39; AND incident_type IN (&#39;Flood&#39;, &#39;Severe Storm&#39;)
+ORDER BY incident_begin_date;
+
+-- Caveats baked into this query: FLOOD_STAGE and OBSERVED_STAGE units and gauge datum are not
+-- documented in the collection -- these are assumed to be feet on the same local St. Louis
+-- harbor gauge used operationally by the city/Corps, but that assumption is NOT verified against
+-- the National Weather Service gauge and must be checked before any operational use. This is an
+-- asset inventory, not a hydraulic model, and &quot;protected&quot; area is inferred from a 2km geometric
+-- buffer around each reach&#39;s structures intersected with the city&#39;s mapped floodplain, not from
+-- certified levee accreditation or a landward/channel-side filter (the catalog has no structure
+-- orientation attribute). No city dataset here carries structure condition, inspection date, or
+-- last-exercise date. The 71-feature collection total includes 42 floodwall-alignment features
+-- with zero attributes (source_layer=&#39;Stlouis Gis Floodwall&#39;) that could not be assigned to a
+-- reach or sequence; only 27 of the 29 &#39;Streets Dbo Flood Control&#39; rows carry a populated REACH.
+-- FEMA disaster declarations record county-level, not reach-level, events and do not state the
+-- river stage reached. Nothing in this answer should be used for emergency decisions without the
+-- city&#39;s own flood-fight plan.
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Lead Pipes, Trees, Floodplain &amp; Climate Risk Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/lead-service-lines-unknowns-pre1940-schools/">
+        <span class="item-title">54,282 addresses where nobody knows what the pipe is made of</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Of 112,950 water service addresses in the city&#39;s EPA-mandated inventory, 54,282 have unknown material on at least one side and 10,413 are confirmed lead — where do those cluster against pre-1940 parcels, 1930s HOLC grades, and schools within 500 metres?</span>
+      </a></li>
+      <li><a href="/314maps/questions/citywide-flood-exposure-city-county-national/">
+        <span class="item-title">Three flood maps, one river</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How many parcels and how much assessed value sit in the city&#39;s mapped floodplain, how does the city&#39;s own layer compare with FEMA&#39;s national NFHL delivery and St. Louis County&#39;s flood hazard areas, and where do the three disagree at the city line?</span>
+      </a></li>
+      <li><a href="/314maps/questions/sewer-overflow-water-complaints-and-equity/">
+        <span class="item-title">Basement backups and the combined sewer</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Where do the 25,135 water-related 311 requests concentrate, how do they relate to floodplain, impervious land cover and block-group income, and which neighborhoods report the most repeat water problems?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

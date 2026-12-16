@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Only 3.4% of Reported Animal Bites Have Usable Map Coordinates -- and the Survivors Are Not a Random Sample — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="St. Louis&#39;s 311 archive carries 87,183 &#39;Animals&#39;-group service requests, 2,875 (3.3%) without mappable geometry, leaving 84,308 usable. The single largest requ…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/animal-bites-and-311-animal-requests/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/animal-bites-and-311-animal-requests/">
+  <meta property="og:title" content="Only 3.4% of Reported Animal Bites Have Usable Map Coordinates -- and the Survivors Are Not a Random Sample — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="St. Louis&#39;s 311 archive carries 87,183 &#39;Animals&#39;-group service requests, 2,875 (3.3%) without mappable geometry, leaving 84,308 usable. The single largest requ…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Only 3.4% of Reported Animal Bites Have Usable Map Coordinates -- and the Survivors Are Not a Random Sample — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="St. Louis&#39;s 311 archive carries 87,183 &#39;Animals&#39;-group service requests, 2,875 (3.3%) without mappable geometry, leaving 84,308 usable. The single largest requ…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Only 3.4% of Reported Animal Bites Have Usable Map Coordinates -- and the Survivors Are Not a Random Sample",
+  "description": "St. Louis's 311 archive carries 87,183 'Animals'-group service requests, 2,875 (3.3%) without mappable geometry, leaving 84,308 usable. The single largest request type is 'Report stray dog(s) roaming at large' (19,606 requests), followed by 'Pet owner is not complying with animal laws' (11,735) and 'Dead animal in the right-of-way' (10,625); annual volume has climbed from 4,342 in 2021 to 8,809 in 2025. Joined to ACS block groups, the 84,256 mappable, spatially-joined requests work out to 292.0 requests per 1,000 residents, 48.4 per 100 housing units, and 491.3 per square kilometer citywide; the median time to close a request is 8 days (mean 81.3), and 6.4% remain open. The separate animal-bites table is a different, narrower slice: 6,359 reported bites, dogs accounting for 5,339 (84.0%) and cats for 846 (13.3%), with every single row carrying the same PROBLEMCODE ('Animal Bite') and 86.9% of rows marked CLOSED. The catalog's documented data-quality failure shows up exactly as advertised: only 217 of 6,359 bite rows (3.4%) carry a non-null geometry, and the pipeline's own 'keep' flag is false for every one of the other 6,142 -- consistent with the catalog's note that its city-boundary clip nulls roughly 96% of geocoded bite points, with it still unresolved whether the clip or the source coordinates are at fault. Testing whether the surviving 217 points are at least a representative sample: comparing the neighborhood distribution of all 5,803 bites with a usable NEIGHBORHOOD code against the 215 mapped bites with a usable code gives a Spearman rank correlation of 0.61 (p=4.2e-10) -- a real, non-random relationship (6 of the top 10 neighborhoods by full-archive volume also rank in the top 10 by mapped-point volume, led by neighborhood 16 ('Dutchtown') at the top of both lists), but far from a reliable 1:1 match, so no mapped-bite rate per capita or per area should be published from this layer. Where bites cannot be mapped, the 'Animals' 311 request geography above is the usable spatial proxy for where animal-control activity concentrates.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/animal-bites-and-311-animal-requests/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Crime, Policing &amp; Emergency Response</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-topic">Crime, Policing &amp; Emergency Response</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Where do the city&#39;s 87,183 animal-related 311 requests concentrate, what animal types appear in the 6,359 reported bites, and why does the bite layer have usable coordinates for only 217 records?</p>
+    <h1>Only 3.4% of Reported Animal Bites Have Usable Map Coordinates -- and the Survivors Are Not a Random Sample</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">St. Louis&#39;s 311 archive carries 87,183 &#39;Animals&#39;-group service requests, 2,875 (3.3%) without mappable geometry, leaving 84,308 usable. The single largest request type is &#39;Report stray dog(s) roaming at large&#39; (19,606 requests), followed by &#39;Pet owner is not complying with animal laws&#39; (11,735) and &#39;Dead animal in the right-of-way&#39; (10,625); annual volume has climbed from 4,342 in 2021 to 8,809 in 2025.</p>
+        <p class="lead">Joined to ACS block groups, the 84,256 mappable, spatially-joined requests work out to 292.0 requests per 1,000 residents, 48.4 per 100 housing units, and 491.3 per square kilometer citywide; the median time to close a request is 8 days (mean 81.3), and 6.4% remain open. The separate animal-bites table is a different, narrower slice: 6,359 reported bites, dogs accounting for 5,339 (84.0%) and cats for 846 (13.3%), with every single row carrying the same PROBLEMCODE (&#39;Animal Bite&#39;) and 86.9% of rows marked CLOSED.</p>
+        <p class="lead">The catalog&#39;s documented data-quality failure shows up exactly as advertised: only 217 of 6,359 bite rows (3.4%) carry a non-null geometry, and the pipeline&#39;s own &#39;keep&#39; flag is false for every one of the other 6,142 -- consistent with the catalog&#39;s note that its city-boundary clip nulls roughly 96% of geocoded bite points, with it still unresolved whether the clip or the source coordinates are at fault.</p>
+        <p class="lead">Testing whether the surviving 217 points are at least a representative sample: comparing the neighborhood distribution of all 5,803 bites with a usable NEIGHBORHOOD code against the 215 mapped bites with a usable code gives a Spearman rank correlation of 0.61 (p=4.2e-10) -- a real, non-random relationship (6 of the top 10 neighborhoods by full-archive volume also rank in the top 10 by mapped-point volume, led by neighborhood 16 (&#39;Dutchtown&#39;) at the top of both lists), but far from a reliable 1:1 match, so no mapped-bite rate per capita or per area should be published from this layer.</p>
+        <p class="lead">Where bites cannot be mapped, the &#39;Animals&#39; 311 request geography above is the usable spatial proxy for where animal-control activity concentrates.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/animal-bites-and-311-animal-requests/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for animal-bites, csb-311-requests, neighborhoods, and acs-block-groups. Where do animal requests concentrate, what bites are reported, and what is wrong with the bite geometry? In DuckDB with spatial and httpfs: from csb-311-requests select &quot;GROUP&quot; = &#39;Animals&#39; (87,183 rows) and report counts by PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE and PROBLEMCODE, by year of DATETIMEINIT, by neighborhood (NEIGHBORHOOD = neighborhoods.NHD_NUM) and ward, with median and mean date_diff(&#39;day&#39;, DATETIMEINIT, DATETIMECLOSED) and the share still open. Normalize to requests per 1,000 residents and per 100 housing units using acs-block-groups via ST_Within, and per square kilometre with ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)). From animal-bites (6,359 rows) tabulate ANIMAL_TYPE, PROBLEMCODE, STATUS, year of DATETIMEINIT, NEIGHBORHOOD and WARD on the full table — the tabular fields are complete even where geometry is not — then quantify the geometry problem directly: count(*) FILTER (geometry IS NOT NULL) returns about 217 of 6,359, and the pipeline&#39;s keep flag records why. Compare the neighborhood distribution of all 6,359 bites (from the NEIGHBORHOOD field) against the 217 mapped ones to test whether the surviving points are a biased subset, and report that test as part of the answer. Where bites cannot be mapped, use the &#39;Animals&#39; request geography as the spatial proxy and say so. Caveats: the catalog documents this openly — the city-boundary clip in the assembly pipeline nulls roughly 96% of geocoded bite points, and it is unresolved whether the clip is wrong or the source coordinates are not what the pipeline assumes, so no mapped bite rate should be published from this layer; and 18,244 311 rows also have NULL geometry." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Animal 311 Requests and the Animal-Bite Geocoding Failure">
+    <div id="sa-q-map-root" data-question-id="animal-bites-and-311-animal-requests" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Animal 311 Requests and the Animal-Bite Geocoding Failure</h2>
+          <p class="sa-q-map-sub">Purple choropleth = animal-related 311 requests by neighborhood (full archive); red points = the only 217 of 6,359 bite reports with usable coordinates</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">&#39;Animals&#39; 311 Requests</div>
+      <div class="kpi-val">87,183</div>
+      <div class="kpi-detail">84,308 mappable; led by &#39;Report stray dog(s) roaming at large&#39; (19,606)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Reported Animal Bites</div>
+      <div class="kpi-val">6,359</div>
+      <div class="kpi-detail">Dogs 5,339 (84.0%); cats 846</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Bite Records With Usable Coordinates</div>
+      <div class="kpi-val">217 of 6,359</div>
+      <div class="kpi-detail">Just 3.4% -- the pipeline&#39;s &#39;keep&#39; flag is false for every other row</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Mapped-vs-Full Neighborhood Correlation</div>
+      <div class="kpi-val">rho = 0.61</div>
+      <div class="kpi-detail">Moderate, non-random relationship -- but not reliable enough to publish a mapped bite rate</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Citywide Animal-Request Rate</div>
+      <div class="kpi-val">292.0 / 1,000 residents</div>
+      <div class="kpi-detail">48.4 per 100 housing units; 491.3 per km2</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Top 10 Neighborhoods by Full Animal-Bite Archive Volume vs. Their Mapped-Subset Count</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Neighborhood</th><th class="r">Bites (Full Archive, n=6,359)</th><th class="r">Bites (Mapped Subset, n=217)</th><th class="l">Also Top-10 by Mapped Count?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">16 - Dutchtown</td><td class="r">334</td><td class="r">16</td><td class="l">Yes</td>
+          </tr>
+          <tr>
+            <td class="l">15 - Tower Grove South</td><td class="r">253</td><td class="r">9</td><td class="l">Yes</td>
+          </tr>
+          <tr>
+            <td class="l">5 - Bevo Mill</td><td class="r">250</td><td class="r">6</td><td class="l">Yes</td>
+          </tr>
+          <tr>
+            <td class="l">41 - Cheltenham</td><td class="r">230</td><td class="r">0</td><td class="l">No</td>
+          </tr>
+          <tr>
+            <td class="l">1 - Carondelet</td><td class="r">191</td><td class="r">7</td><td class="l">Yes</td>
+          </tr>
+          <tr>
+            <td class="l">4 - Boulevard Heights</td><td class="r">187</td><td class="r">9</td><td class="l">Yes</td>
+          </tr>
+          <tr>
+            <td class="l">9 - Lindenwood Park</td><td class="r">181</td><td class="r">4</td><td class="l">No</td>
+          </tr>
+          <tr>
+            <td class="l">38 - Central West End</td><td class="r">179</td><td class="r">12</td><td class="l">Yes</td>
+          </tr>
+          <tr>
+            <td class="l">6 - Princeton Heights</td><td class="r">156</td><td class="r">2</td><td class="l">No</td>
+          </tr>
+          <tr>
+            <td class="l">7 - Southampton</td><td class="r">142</td><td class="r">3</td><td class="l">No</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> The catalog documents this openly: the assembly pipeline&#39;s city-boundary clip nulls roughly 96% of geocoded animal-bite points, and it is unresolved whether the clip itself is wrong or the source coordinates are not what the pipeline assumes -- this run measured 217 of 6,359 bite rows (3.4%) with non-null geometry, matching the catalog&#39;s own figure, and the pipeline&#39;s boolean &#39;keep&#39; field is false for literally every other row, so this is not a partial or intermittent failure.</p>
+    <p class="caveat">No bite rate per capita or per area is published from the mapped subset: the Spearman correlation between the full-archive and mapped-subset neighborhood distributions is only 0.61, meaning the surviving 217 points carry real signal but are still a biased, not representative, sample, and n=217 is too thin to subdivide further by year or animal type with any confidence.</p>
+    <p class="caveat">The &#39;Animals&#39; 311 request layer is used as the spatial proxy for where animal-control activity concentrates instead, per the question&#39;s own guidance, but a 311 call about a stray dog or a dead animal in the right-of-way is a different event than a reported bite, so this proxy describes animal-control workload, not bite risk. csb-311-requests.NEIGHBORHOOD and animal-bites.NEIGHBORHOOD both carry inconsistent zero-padding and were cast to INT (TRY_CAST) before grouping, matching the catalog&#39;s known trap; a further 18,244 of 1,518,085 csb-311-requests rows citywide have NULL geometry independent of the &#39;Animals&#39; group, and this analysis&#39;s per-capita normalization only used the subset of requests that both has geometry and falls inside a mapped ACS block group polygon.</p>
+    <p class="caveat">Open-request share and closure-time medians/means are computed on whatever DATETIMECLOSED values exist and are not restricted to a recent window, so very old abandoned-looking requests can inflate the mean.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/people-and-equity/animal-bites/collection.json">Animal Bites</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/csb-311-requests/collection.json">CSB Service Requests (311)</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/neighborhoods/collection.json">Neighborhood Boundaries</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Animal-related 311 requests and the animal-bites geocoding failure: where do the city&#39;s
+-- 87,183 &#39;Animals&#39; 311 requests concentrate, what animal types/codes appear in the 6,359
+-- reported bites, and why does the bite layer have usable coordinates for only ~217 records?
+-- Re-runnable standalone: duckdb -c &quot;$(cat animal-bites-and-311-animal-requests.sql)&quot;
+-- (after INSTALL/LOAD spatial, httpfs). Login-node scale once restricted to the &#39;Animals&#39;
+-- 311 group (87,183 rows) and the full animal-bites table (6,359 rows).
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. The &#39;Animals&#39; 311 group: volumes, categories, year trend, closure time.
+--    NEIGHBORHOOD has inconsistent zero-padding in this table -- TRY_CAST to INT before grouping.
+CREATE TEMP TABLE anim AS
+SELECT REQUESTID, PROBLEMCODE, PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE, STATUS, DATETIMEINIT, DATETIMECLOSED,
+       TRY_CAST(NEIGHBORHOOD AS INT) AS nhd_num, WARD, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet&#39;)
+WHERE &quot;GROUP&quot; = &#39;Animals&#39;;
+
+SELECT count(*) AS total, count(*) FILTER (geometry IS NULL) AS null_geom FROM anim;  -- 87,183 / 2,875 NULL
+SELECT PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE, count(*) FROM anim GROUP BY 1 ORDER BY 2 DESC LIMIT 15;
+SELECT date_part(&#39;year&#39;, DATETIMEINIT) AS yr, count(*) FROM anim GROUP BY 1 ORDER BY 1;
+SELECT nhd_num, count(*) FROM anim GROUP BY 1 ORDER BY 2 DESC;
+SELECT WARD, count(*) FROM anim GROUP BY 1 ORDER BY 2 DESC;
+SELECT median(date_diff(&#39;day&#39;, DATETIMEINIT, DATETIMECLOSED)) AS median_days,
+       avg(date_diff(&#39;day&#39;, DATETIMEINIT, DATETIMECLOSED)) AS mean_days,
+       SUM(CASE WHEN DATETIMECLOSED IS NULL AND upper(STATUS) NOT LIKE &#39;%CLOSED%&#39; THEN 1 ELSE 0 END)::DOUBLE / count(*) AS share_open
+FROM anim;
+
+-- 2. Normalize per capita / per housing unit / per sq km via ST_Within against ACS block groups.
+CREATE TEMP TABLE bg AS
+SELECT geoid, population, housing_units,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+CREATE INDEX bg_idx ON bg USING RTREE (g4326);
+
+CREATE TEMP TABLE anim_bg AS
+SELECT a.REQUESTID, b.geoid, b.population, b.housing_units
+FROM anim a JOIN bg b ON ST_Within(a.geometry, b.g4326)
+WHERE a.geometry IS NOT NULL;
+
+SELECT count(*) AS n_mapped_joined,
+       (SELECT sum(population) FROM bg) AS citywide_population,
+       (SELECT sum(housing_units) FROM bg) AS citywide_housing_units,
+       (SELECT ST_Area(ST_Union_Agg(g26915))/1e6 FROM bg) AS citywide_area_km2
+FROM anim_bg;
+-- rate per 1,000 residents = 1000 * n_mapped_joined / citywide_population
+-- rate per 100 housing units = 100 * n_mapped_joined / citywide_housing_units
+-- rate per km2 = n_mapped_joined / citywide_area_km2
+
+-- 3. animal-bites: tabular fields are complete even where geometry is not -- tabulate on the
+--    full table.
+CREATE TEMP TABLE bites AS
+SELECT REQUESTID, ANIMAL_TYPE, PROBLEMCODE, STATUS, DATETIMEINIT, DATETIMECLOSED,
+       TRY_CAST(NEIGHBORHOOD AS INT) AS nhd_num, WARD, keep, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/animal-bites/animal-bites.parquet&#39;);
+
+SELECT count(*) AS total, count(*) FILTER (geometry IS NOT NULL) AS mapped FROM bites;  -- 6,359 / 217
+SELECT keep, count(*), count(*) FILTER (geometry IS NOT NULL) FROM bites GROUP BY 1;  -- keep=false -&gt; 0 mapped, every time
+SELECT ANIMAL_TYPE, count(*) FROM bites GROUP BY 1 ORDER BY 2 DESC;
+SELECT STATUS, count(*) FROM bites GROUP BY 1 ORDER BY 2 DESC;
+SELECT date_part(&#39;year&#39;, DATETIMEINIT) AS yr, count(*) FROM bites GROUP BY 1 ORDER BY 1;
+SELECT WARD, count(*) FROM bites GROUP BY 1 ORDER BY 2 DESC LIMIT 15;
+
+-- 4. The geocoding-bias test: compare the neighborhood distribution of ALL bites that carry a
+--    usable NEIGHBORHOOD code against the neighborhood distribution of only the mapped (217)
+--    bites. A high rank correlation would say the surviving points are a fair sample; a low one
+--    says they are biased. (Spearman correlation computed downstream in pandas/scipy on these
+--    two grouped result sets -- DuckDB has no built-in rank correlation function.)
+SELECT nhd_num, count(*) AS n_full FROM bites WHERE nhd_num IS NOT NULL GROUP BY 1 ORDER BY 2 DESC;
+SELECT nhd_num, count(*) AS n_mapped FROM bites WHERE geometry IS NOT NULL AND nhd_num IS NOT NULL GROUP BY 1 ORDER BY 2 DESC;
+
+-- Caveats baked into this query&#39;s interpretation: the catalog documents that its city-boundary
+-- clip nulls roughly 96% of geocoded bite points (keep=false for every unmapped row here, not an
+-- intermittent failure); no bite rate per capita/area should be published from the mapped subset
+-- given the moderate-but-imperfect bias-test correlation; 18,244 of 1,518,085 csb-311-requests
+-- rows citywide (independent of the &#39;Animals&#39; filter) have NULL geometry; and NEIGHBORHOOD on
+-- both tables needed TRY_CAST to INT to fix inconsistent zero-padding before grouping.
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Animal-related 311 requests and the animal-bites geocoding failure: where do the city&#39;s
+-- 87,183 &#39;Animals&#39; 311 requests concentrate, what animal types/codes appear in the 6,359
+-- reported bites, and why does the bite layer have usable coordinates for only ~217 records?
+-- Re-runnable standalone: duckdb -c &quot;$(cat animal-bites-and-311-animal-requests.sql)&quot;
+-- (after INSTALL/LOAD spatial, httpfs). Login-node scale once restricted to the &#39;Animals&#39;
+-- 311 group (87,183 rows) and the full animal-bites table (6,359 rows).
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. The &#39;Animals&#39; 311 group: volumes, categories, year trend, closure time.
+--    NEIGHBORHOOD has inconsistent zero-padding in this table -- TRY_CAST to INT before grouping.
+CREATE TEMP TABLE anim AS
+SELECT REQUESTID, PROBLEMCODE, PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE, STATUS, DATETIMEINIT, DATETIMECLOSED,
+       TRY_CAST(NEIGHBORHOOD AS INT) AS nhd_num, WARD, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/csb-311-requests/csb-311-requests.parquet&#39;)
+WHERE &quot;GROUP&quot; = &#39;Animals&#39;;
+
+SELECT count(*) AS total, count(*) FILTER (geometry IS NULL) AS null_geom FROM anim;  -- 87,183 / 2,875 NULL
+SELECT PLAIN_ENGLISH_NAME_FOR_PROBLEMCODE, count(*) FROM anim GROUP BY 1 ORDER BY 2 DESC LIMIT 15;
+SELECT date_part(&#39;year&#39;, DATETIMEINIT) AS yr, count(*) FROM anim GROUP BY 1 ORDER BY 1;
+SELECT nhd_num, count(*) FROM anim GROUP BY 1 ORDER BY 2 DESC;
+SELECT WARD, count(*) FROM anim GROUP BY 1 ORDER BY 2 DESC;
+SELECT median(date_diff(&#39;day&#39;, DATETIMEINIT, DATETIMECLOSED)) AS median_days,
+       avg(date_diff(&#39;day&#39;, DATETIMEINIT, DATETIMECLOSED)) AS mean_days,
+       SUM(CASE WHEN DATETIMECLOSED IS NULL AND upper(STATUS) NOT LIKE &#39;%CLOSED%&#39; THEN 1 ELSE 0 END)::DOUBLE / count(*) AS share_open
+FROM anim;
+
+-- 2. Normalize per capita / per housing unit / per sq km via ST_Within against ACS block groups.
+CREATE TEMP TABLE bg AS
+SELECT geoid, population, housing_units,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+CREATE INDEX bg_idx ON bg USING RTREE (g4326);
+
+CREATE TEMP TABLE anim_bg AS
+SELECT a.REQUESTID, b.geoid, b.population, b.housing_units
+FROM anim a JOIN bg b ON ST_Within(a.geometry, b.g4326)
+WHERE a.geometry IS NOT NULL;
+
+SELECT count(*) AS n_mapped_joined,
+       (SELECT sum(population) FROM bg) AS citywide_population,
+       (SELECT sum(housing_units) FROM bg) AS citywide_housing_units,
+       (SELECT ST_Area(ST_Union_Agg(g26915))/1e6 FROM bg) AS citywide_area_km2
+FROM anim_bg;
+-- rate per 1,000 residents = 1000 * n_mapped_joined / citywide_population
+-- rate per 100 housing units = 100 * n_mapped_joined / citywide_housing_units
+-- rate per km2 = n_mapped_joined / citywide_area_km2
+
+-- 3. animal-bites: tabular fields are complete even where geometry is not -- tabulate on the
+--    full table.
+CREATE TEMP TABLE bites AS
+SELECT REQUESTID, ANIMAL_TYPE, PROBLEMCODE, STATUS, DATETIMEINIT, DATETIMECLOSED,
+       TRY_CAST(NEIGHBORHOOD AS INT) AS nhd_num, WARD, keep, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/animal-bites/animal-bites.parquet&#39;);
+
+SELECT count(*) AS total, count(*) FILTER (geometry IS NOT NULL) AS mapped FROM bites;  -- 6,359 / 217
+SELECT keep, count(*), count(*) FILTER (geometry IS NOT NULL) FROM bites GROUP BY 1;  -- keep=false -&gt; 0 mapped, every time
+SELECT ANIMAL_TYPE, count(*) FROM bites GROUP BY 1 ORDER BY 2 DESC;
+SELECT STATUS, count(*) FROM bites GROUP BY 1 ORDER BY 2 DESC;
+SELECT date_part(&#39;year&#39;, DATETIMEINIT) AS yr, count(*) FROM bites GROUP BY 1 ORDER BY 1;
+SELECT WARD, count(*) FROM bites GROUP BY 1 ORDER BY 2 DESC LIMIT 15;
+
+-- 4. The geocoding-bias test: compare the neighborhood distribution of ALL bites that carry a
+--    usable NEIGHBORHOOD code against the neighborhood distribution of only the mapped (217)
+--    bites. A high rank correlation would say the surviving points are a fair sample; a low one
+--    says they are biased. (Spearman correlation computed downstream in pandas/scipy on these
+--    two grouped result sets -- DuckDB has no built-in rank correlation function.)
+SELECT nhd_num, count(*) AS n_full FROM bites WHERE nhd_num IS NOT NULL GROUP BY 1 ORDER BY 2 DESC;
+SELECT nhd_num, count(*) AS n_mapped FROM bites WHERE geometry IS NOT NULL AND nhd_num IS NOT NULL GROUP BY 1 ORDER BY 2 DESC;
+
+-- Caveats baked into this query&#39;s interpretation: the catalog documents that its city-boundary
+-- clip nulls roughly 96% of geocoded bite points (keep=false for every unmapped row here, not an
+-- intermittent failure); no bite rate per capita/area should be published from the mapped subset
+-- given the moderate-but-imperfect bias-test correlation; 18,244 of 1,518,085 csb-311-requests
+-- rows citywide (independent of the &#39;Animals&#39; filter) have NULL geometry; and NEIGHBORHOOD on
+-- both tables needed TRY_CAST to INT to fix inconsistent zero-padding before grouping.
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Crime, Policing &amp; Emergency Response Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/crime-per-ambient-population-police-districts/">
+        <span class="item-title">Per-capita crime lies in a job center</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Recomputed against ambient population — residents plus LODES jobs — how do the six SLMPD police districts and 88 neighborhoods re-rank on violent and property crime, and which places look dangerous only because almost nobody sleeps there?</span>
+      </a></li>
+      <li><a href="/314maps/questions/firearm-crime-vacancy-and-street-lighting/">
+        <span class="item-title">Dark streets, empty buildings, and gunfire</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Where do firearm-involved offenses, vacant and condemned structures, and unresolved street-light 311 requests overlap most tightly — and which blocks combine all three?</span>
+      </a></li>
+      <li><a href="/314maps/questions/outdoor-warning-siren-coverage-gaps/">
+        <span class="item-title">Fifty-eight sirens for 300,000 people</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">How much of the city&#39;s population, housing and school enrollment falls outside the nominal coverage radius of the 58 outdoor warning sirens, and which sirens have the oldest test dates or are flagged not working?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

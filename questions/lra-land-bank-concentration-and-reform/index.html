@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wells Goodfellow Carries the City&#39;s Heaviest LRA Concentration — and 2,468 Lots Are Ready for a Side-Lot Sale — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="The LRA inventory mirror holds 9,467 rows: 8,762 &#39;Available&#39; (92.6%), 190 &#39;Greenspace Hold&#39;, 160 &#39;CDA Option&#39;, 155 &#39;Development Hold&#39;, 78 &#39;Legal Hold&#39;, and 60…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/lra-land-bank-concentration-and-reform/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/lra-land-bank-concentration-and-reform/">
+  <meta property="og:title" content="Wells Goodfellow Carries the City&#39;s Heaviest LRA Concentration — and 2,468 Lots Are Ready for a Side-Lot Sale — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="The LRA inventory mirror holds 9,467 rows: 8,762 &#39;Available&#39; (92.6%), 190 &#39;Greenspace Hold&#39;, 160 &#39;CDA Option&#39;, 155 &#39;Development Hold&#39;, 78 &#39;Legal Hold&#39;, and 60…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Wells Goodfellow Carries the City&#39;s Heaviest LRA Concentration — and 2,468 Lots Are Ready for a Side-Lot Sale — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="The LRA inventory mirror holds 9,467 rows: 8,762 &#39;Available&#39; (92.6%), 190 &#39;Greenspace Hold&#39;, 160 &#39;CDA Option&#39;, 155 &#39;Development Hold&#39;, 78 &#39;Legal Hold&#39;, and 60…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Wells Goodfellow Carries the City's Heaviest LRA Concentration — and 2,468 Lots Are Ready for a Side-Lot Sale",
+  "description": "The LRA inventory mirror holds 9,467 rows: 8,762 'Available' (92.6%), 190 'Greenspace Hold', 160 'CDA Option', 155 'Development Hold', 78 'Legal Hold', and 60 'SOLD'. By type, 7,993 are vacant lots (84.4%) and 1,075 are buildings (11.4%), with 387 rows missing a PropertyType. The agentPrompt's expectation that the LRA's own AppraisedVal and the assessor's AsdTotal would 'disagree' does not hold up against this live mirror: AppraisedVal is populated for only 81 of 9,467 rows (a genuine data gap, not a query artifact) and cannot support a citywide total, and the LRA's AssessorsTotal column ($7,238,930 summed across all statuses) turns out to equal parcels.AsdTotal joined on Handle ($7,238,930) to the dollar — it is a denormalized copy of the assessor's figure carried into the LRA table, not an independent valuation. The only genuinely distinct LRA-side value (AppraisedVal) is too sparse to use. Concentration is sharply uneven: the 10 heaviest neighborhoods are led by Wells Goodfellow, Greater Ville, Walnut Park East, The Ville, Hamilton Heights, each carrying hundreds to well over a thousand LRA parcels. For the side-lot/infill pipeline, buffering each of the 7,993 LRA-owned 'Lot' rows by 5 m in EPSG:26915 and testing for intersection with an occupied, owner-occupied parcel that carries a residential building and is not itself flagged vacant finds 2,468 qualifying lots (30.9%) — concentrated in Wards 13, 12 and 11 and in the Wells Goodfellow, Walnut Park East, Greater Ville and O'Fallon neighborhoods. Cross-checking against the January 2025 vacancy composite, 7,869 LRA parcels register as 'LRA-Owned Vacant Lot' and 704 as 'LRA-Owned Building,' of 9,329 matched rows overall. About half of the LRA inventory (4,751 of 9,467 parcels) carries some demolition flag, scheduled or pending, versus only 90 marked complete — a structural backlog that likely sits ahead of any side-lot or infill sale on the building-bearing share of the portfolio.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/lra-land-bank-concentration-and-reform/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Vacancy, Blight &amp; the LRA Land Bank</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-topic">Vacancy, Blight &amp; the LRA Land Bank</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Where is the LRA&#39;s 9,467-parcel inventory most concentrated, what is it worth on the assessor&#39;s books, and how many LRA lots physically touch an occupied, owner-occupied house — the side-lot and infill pipeline a reformed land bank could move first?</p>
+    <h1>Wells Goodfellow Carries the City&#39;s Heaviest LRA Concentration — and 2,468 Lots Are Ready for a Side-Lot Sale</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">The LRA inventory mirror holds 9,467 rows: 8,762 &#39;Available&#39; (92.6%), 190 &#39;Greenspace Hold&#39;, 160 &#39;CDA Option&#39;, 155 &#39;Development Hold&#39;, 78 &#39;Legal Hold&#39;, and 60 &#39;SOLD&#39;. By type, 7,993 are vacant lots (84.4%) and 1,075 are buildings (11.4%), with 387 rows missing a PropertyType. The agentPrompt&#39;s expectation that the LRA&#39;s own AppraisedVal and the assessor&#39;s AsdTotal would &#39;disagree&#39; does not hold up against this live mirror: AppraisedVal is populated for only 81 of 9,467 rows (a genuine data gap, not a query artifact) and cannot support a citywide total, and the LRA&#39;s AssessorsTotal column ($7,238,930 summed across all statuses) turns out to equal parcels.AsdTotal joined on Handle ($7,238,930) to the dollar — it is a denormalized copy of the assessor&#39;s figure carried into the LRA table, not an independent valuation.</p>
+        <p class="lead">The only genuinely distinct LRA-side value (AppraisedVal) is too sparse to use. Concentration is sharply uneven: the 10 heaviest neighborhoods are led by Wells Goodfellow, Greater Ville, Walnut Park East, The Ville, Hamilton Heights, each carrying hundreds to well over a thousand LRA parcels. For the side-lot/infill pipeline, buffering each of the 7,993 LRA-owned &#39;Lot&#39; rows by 5 m in EPSG:26915 and testing for intersection with an occupied, owner-occupied parcel that carries a residential building and is not itself flagged vacant finds 2,468 qualifying lots (30.9%) — concentrated in Wards 13, 12 and 11 and in the Wells Goodfellow, Walnut Park East, Greater Ville and O&#39;Fallon neighborhoods.</p>
+        <p class="lead">Cross-checking against the January 2025 vacancy composite, 7,869 LRA parcels register as &#39;LRA-Owned Vacant Lot&#39; and 704 as &#39;LRA-Owned Building,&#39; of 9,329 matched rows overall. About half of the LRA inventory (4,751 of 9,467 parcels) carries some demolition flag, scheduled or pending, versus only 90 marked complete — a structural backlog that likely sits ahead of any side-lot or infill sale on the building-bearing share of the portfolio.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/lra-land-bank-concentration-and-reform/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for lra-property, parcels, vacancy-composite, and neighborhoods. Where is the LRA&#39;s 9,467-parcel inventory most concentrated, what is it worth on the assessor&#39;s books, and how many LRA lots physically touch an occupied, owner-occupied house? In DuckDB with spatial and httpfs: profile lra-property by Status (&#39;Available&#39; 8,762, &#39;Greenspace Hold&#39; 190, &#39;CDA Option&#39; 160, &#39;Development Hold&#39; 155, &#39;Legal Hold&#39; 78, &#39;SOLD&#39; 60), PropertyType, Property_Source, SideLotEligible, Demolition and BuildingCount, summing Acres, SQFT, AppraisedVal and AssessorsTotal. Join parcels ON lra.Handle = parcels.HANDLE to pull AsdTotal, AsdLand, LANDAREA, FRONTAGE, FirstYearBuilt, AsrLandUse1 and TaxBalance; the assessor&#39;s AsdTotal is the audited value, lra.AppraisedVal is the LRA&#39;s own and the two disagree — report both. Aggregate per neighborhood via lra.NEIGHBORHOOD_NUM = neighborhoods.NHD_NUM (or ST_Within on centroids) and normalize to LRA parcels per 100 parcels and per acre, transforming with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) before any area or distance math. For the side-lot pipeline, find LRA lots (PropertyType = &#39;Lot&#39;) within 5 m of a parcel with OWNEROCC IS NOT NULL AND NbrOfBldgsRes &gt; 0 AND VacantLot &lt;&gt; -1, using ST_DWithin on the EPSG:26915 geometries, and count distinct eligible LRA lots per neighborhood and per ward (lra.WARD). Cross-check each LRA parcel against vacancy-composite on HANDLE and report the TOLEMI_DEF mix (&#39;LRA-Owned Vacant Lot&#39; 8,358, &#39;LRA-Owned Building&#39; 867, &#39;Vacant Building Rehab (Purchased from LRA)&#39; 213) plus BISA_SCORE and TAX_DELINQ. Note the caveats: the upstream service carries every city parcel with an LRA yes/no flag and this collection is the LRA = &#39;YES&#39; subset; lra.Usage casing varies, so use ILIKE; and the vacancy composite is a January 2025 Tolemi/SLDC snapshot, not a live feed." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="LRA Land Bank Concentration &amp; the Side-Lot Infill Pipeline">
+    <div id="sa-q-map-root" data-question-id="lra-land-bank-concentration-and-reform" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">LRA Land Bank Concentration &amp; the Side-Lot Infill Pipeline</h2>
+          <p class="sa-q-map-sub">Neighborhood shading = LRA parcels per 100 parcels; points = LRA lots within 5 m of an occupied, owner-occupied home</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">LRA Inventory</div>
+      <div class="kpi-val">9,467</div>
+      <div class="kpi-detail">8,762 Available (92.6%); 7,993 lots / 1,075 buildings</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Assessed Value (parcels.AsdTotal)</div>
+      <div class="kpi-val">$7.2M</div>
+      <div class="kpi-detail">Matches LRA&#39;s AssessorsTotal exactly (a copy, not an independent figure); AppraisedVal populated for &lt;1% of rows</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Heaviest Concentration</div>
+      <div class="kpi-val">Wells Goodfellow</div>
+      <div class="kpi-detail">1,358 LRA parcels, 35.1 per 100 parcels</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Side-Lot Pipeline</div>
+      <div class="kpi-val">2,468</div>
+      <div class="kpi-detail">of 7,993 LRA lots (30.9%) touch an occupied owner-occ home within 5 m</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Top 10 Neighborhoods by LRA Parcel Concentration</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Neighborhood</th><th class="r">LRA Parcels</th><th class="r">Total Parcels</th><th class="r">LRA per 100 Parcels</th><th class="r">Side-Lot Eligible Lots</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Wells Goodfellow</td><td class="r">1,358</td><td class="r">3,869</td><td class="r">35.1</td><td class="r">334</td>
+          </tr>
+          <tr>
+            <td class="l">Greater Ville</td><td class="r">1,174</td><td class="r">3,814</td><td class="r">30.8</td><td class="r">213</td>
+          </tr>
+          <tr>
+            <td class="l">Walnut Park East</td><td class="r">735</td><td class="r">2,476</td><td class="r">29.7</td><td class="r">257</td>
+          </tr>
+          <tr>
+            <td class="l">The Ville</td><td class="r">565</td><td class="r">1,444</td><td class="r">39.1</td><td class="r">84</td>
+          </tr>
+          <tr>
+            <td class="l">Hamilton Heights</td><td class="r">530</td><td class="r">1,809</td><td class="r">29.3</td><td class="r">151</td>
+          </tr>
+          <tr>
+            <td class="l">Fairground Neighborhood</td><td class="r">498</td><td class="r">1,375</td><td class="r">36.2</td><td class="r">117</td>
+          </tr>
+          <tr>
+            <td class="l">Hyde Park</td><td class="r">485</td><td class="r">1,997</td><td class="r">24.3</td><td class="r">123</td>
+          </tr>
+          <tr>
+            <td class="l">College Hill</td><td class="r">474</td><td class="r">1,375</td><td class="r">34.5</td><td class="r">78</td>
+          </tr>
+          <tr>
+            <td class="l">O&#39;Fallon</td><td class="r">429</td><td class="r">2,418</td><td class="r">17.7</td><td class="r">136</td>
+          </tr>
+          <tr>
+            <td class="l">Jeff Vanderlou</td><td class="r">338</td><td class="r">3,396</td><td class="r">10.0</td><td class="r">59</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> This collection is the upstream service&#39;s LRA = &#39;YES&#39; subset, not the full parcel roll with a yes/no flag. The LRA&#39;s own Acres column is 100% NULL (0 of 9,467 rows) in this mirror and AppraisedVal is populated for only 81 of 9,467 rows (0.9%) — both confirmed by direct count(), not a query bug. The agentPrompt that generated this question expected AppraisedVal and parcels.AsdTotal to disagree and asked for both to be reported; in this live mirror, the LRA&#39;s AssessorsTotal column instead matches parcels.AsdTotal exactly (it is a denormalized copy of the assessor&#39;s figure, not an independent valuation), so the dollar figures here are the assessor&#39;s AsdTotal only.</p>
+    <p class="caveat">Joining lra.Handle to parcels.HANDLE returns 8,773 matched &#39;Available&#39; rows against 8,762 in the raw LRA table, an 11-row duplicate-join artifact typical of this handle scheme. vacancy-composite.HANDLE is stored as DOUBLE while lra.Handle/parcels.HANDLE are VARCHAR of the same numeric id, so both were cast to BIGINT before joining; TAX_DELINQ in that table is a delinquency-since date string, not an amount.</p>
+    <p class="caveat">The side-lot 5 m test uses parcel centroids/footprints as published and does not confirm a shared lot line or legal subdivision — it is a proximity screen, not a conveyance-ready list. The vacancy composite is a January 2025 Tolemi/SLDC snapshot, not a live feed; lra.Usage casing varies in the source and was not used here.</p>
+    <p class="caveat">The map&#39;s side-lot layer shows an evenly strided sample of 1,200 of the 2,468 eligible lots to keep the answer file size manageable; the KPI and table counts are computed from the full set, not the sample.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/vacancy-and-blight/lra-property/collection.json">LRA Property</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a> <a class="ds-chip" href="/314maps/#/vacancy-and-blight/vacancy-composite/collection.json">Parcel Vacancy Composite</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/neighborhoods/collection.json">Neighborhood Boundaries</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Q2: Where is the LRA&#39;s 9,467-parcel inventory most concentrated, what is it worth on the
+-- assessor&#39;s books, and how many LRA lots physically touch an occupied, owner-occupied house
+-- -- the side-lot and infill pipeline a reformed land bank could move first?
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;80GB&#39;;
+SET threads = 16;
+
+-- 1. Profile the LRA inventory by Status / PropertyType / Source.
+--    NOTE: Acres is 100% NULL in this mirror (0 of 9,467 rows) and AppraisedVal is populated
+--    for only 81 of 9,467 rows -- both are data gaps, not query bugs (verified via count()).
+--    AssessorsTotal and SQFT are fully populated and used instead.
+SELECT Status, count(*) AS n, SUM(SQFT) AS sum_sqft,
+       SUM(TRY_CAST(AppraisedVal AS DOUBLE)) AS sum_appraised_populated_only,
+       SUM(AssessorsTotal) AS sum_assessors_total
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;)
+GROUP BY 1 ORDER BY 2 DESC;
+-- Available 8,762 / Greenspace Hold 190 / CDA Option 160 / Development Hold 155 / Legal Hold 78 / SOLD 60 / ...
+
+SELECT PropertyType, count(*) AS n FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;) GROUP BY 1 ORDER BY 2 DESC;
+-- Lot 7,993 / Building 1,075 / NULL 387 / Other 12
+
+SELECT
+  count(*) FILTER (Demolition ILIKE &#39;yes%&#39; OR Demolition ILIKE &#39;%pending%&#39; OR Demolition ILIKE &#39;ugp%&#39;) AS demo_scheduled_or_pending,
+  count(*) FILTER (Demolition ILIKE &#39;complete%&#39;) AS demo_completed,
+  count(*) FILTER (SideLotEligible = &#39;Yes&#39;) AS sidelot_flagged_yes
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;);
+
+-- 2. Join parcels for the audited assessor values (AsdTotal) vs. the LRA&#39;s own numbers.
+SELECT lra.Status, count(*) AS n, SUM(p.AsdTotal) AS sum_asd_total, SUM(p.AsdLand) AS sum_asd_land,
+       SUM(p.TaxBalance) AS sum_tax_balance
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;) lra
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+  ON lra.Handle = p.HANDLE
+GROUP BY 1 ORDER BY 2 DESC;
+
+-- 3. Per-neighborhood concentration (lra.NEIGHBORHOOD_NUM = neighborhoods.NHD_NUM).
+WITH nhd AS (
+  SELECT NHD_NUM, NHD_NAME,
+         ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) AS area_m2
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;)
+)
+SELECT nhd.NHD_NUM, nhd.NHD_NAME, count(*) AS lra_count, nhd.area_m2
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;) lra
+JOIN nhd ON lra.NEIGHBORHOOD_NUM = nhd.NHD_NUM
+GROUP BY nhd.NHD_NUM, nhd.NHD_NAME, nhd.area_m2
+ORDER BY lra_count DESC;
+-- normalize vs. citywide parcels-per-neighborhood: SELECT NBRHD, count(*) FROM parcels GROUP BY 1
+
+-- 4. Side-lot / infill pipeline: LRA &#39;Lot&#39; rows within 5 m of an occupied, owner-occupied
+--    parcel with a residential building that is itself not flagged vacant. Buffer + RTREE
+--    index substitute for a true ST_DWithin spatial join at this row count.
+CREATE TEMP TABLE lra_lots AS
+SELECT Handle, WARD, NEIGHBORHOOD_NUM,
+       ST_Buffer(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), 5) AS gbuf
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;)
+WHERE PropertyType = &#39;Lot&#39;;
+
+CREATE TEMP TABLE occ_parcels AS
+SELECT HANDLE, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;)
+WHERE OWNEROCC IS NOT NULL AND NbrOfBldgsRes &gt; 0 AND VacantLot &lt;&gt; -1;
+
+CREATE INDEX occ_idx ON occ_parcels USING RTREE (g26915);
+
+SELECT lra_lots.Handle, lra_lots.WARD, lra_lots.NEIGHBORHOOD_NUM
+FROM lra_lots
+WHERE EXISTS (SELECT 1 FROM occ_parcels WHERE ST_Intersects(lra_lots.gbuf, occ_parcels.g26915));
+-- 2,468 of 7,993 LRA lots (30.9%) qualify; ward and neighborhood breakdowns via GROUP BY on the result.
+
+-- 5. Cross-check against vacancy-composite. vacancy-composite.HANDLE is stored as DOUBLE while
+--    lra.Handle is VARCHAR of the same numeric id -- cast both to BIGINT to join correctly.
+--    TAX_DELINQ is a delinquency-since DATE string (blank = not delinquent), not an amount.
+WITH lra AS (SELECT TRY_CAST(Handle AS BIGINT) AS handle_i FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;))
+SELECT v.TOLEMI_DEF, count(*) AS n, AVG(v.BISA_SCORE) AS avg_bisa,
+       SUM(CASE WHEN TRIM(v.TAX_DELINQ) &lt;&gt; &#39;&#39; THEN 1 ELSE 0 END) AS n_tax_delinquent
+FROM lra JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;) v
+  ON lra.handle_i = TRY_CAST(v.HANDLE AS BIGINT)
+GROUP BY 1 ORDER BY 2 DESC;
+
+-- Caveats baked into this query&#39;s interpretation: the upstream service carries every city
+-- parcel with an LRA yes/no flag and this collection is the LRA = &#39;YES&#39; subset; lra.Usage
+-- casing varies (use ILIKE if querying it); the vacancy composite is a January 2025
+-- Tolemi/SLDC snapshot, not a live feed; Acres is entirely NULL and AppraisedVal populated
+-- for &lt;1% of rows in this live mirror, so dollar figures use AssessorsTotal / parcels.AsdTotal.
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Q2: Where is the LRA&#39;s 9,467-parcel inventory most concentrated, what is it worth on the
+-- assessor&#39;s books, and how many LRA lots physically touch an occupied, owner-occupied house
+-- -- the side-lot and infill pipeline a reformed land bank could move first?
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;80GB&#39;;
+SET threads = 16;
+
+-- 1. Profile the LRA inventory by Status / PropertyType / Source.
+--    NOTE: Acres is 100% NULL in this mirror (0 of 9,467 rows) and AppraisedVal is populated
+--    for only 81 of 9,467 rows -- both are data gaps, not query bugs (verified via count()).
+--    AssessorsTotal and SQFT are fully populated and used instead.
+SELECT Status, count(*) AS n, SUM(SQFT) AS sum_sqft,
+       SUM(TRY_CAST(AppraisedVal AS DOUBLE)) AS sum_appraised_populated_only,
+       SUM(AssessorsTotal) AS sum_assessors_total
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;)
+GROUP BY 1 ORDER BY 2 DESC;
+-- Available 8,762 / Greenspace Hold 190 / CDA Option 160 / Development Hold 155 / Legal Hold 78 / SOLD 60 / ...
+
+SELECT PropertyType, count(*) AS n FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;) GROUP BY 1 ORDER BY 2 DESC;
+-- Lot 7,993 / Building 1,075 / NULL 387 / Other 12
+
+SELECT
+  count(*) FILTER (Demolition ILIKE &#39;yes%&#39; OR Demolition ILIKE &#39;%pending%&#39; OR Demolition ILIKE &#39;ugp%&#39;) AS demo_scheduled_or_pending,
+  count(*) FILTER (Demolition ILIKE &#39;complete%&#39;) AS demo_completed,
+  count(*) FILTER (SideLotEligible = &#39;Yes&#39;) AS sidelot_flagged_yes
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;);
+
+-- 2. Join parcels for the audited assessor values (AsdTotal) vs. the LRA&#39;s own numbers.
+SELECT lra.Status, count(*) AS n, SUM(p.AsdTotal) AS sum_asd_total, SUM(p.AsdLand) AS sum_asd_land,
+       SUM(p.TaxBalance) AS sum_tax_balance
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;) lra
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+  ON lra.Handle = p.HANDLE
+GROUP BY 1 ORDER BY 2 DESC;
+
+-- 3. Per-neighborhood concentration (lra.NEIGHBORHOOD_NUM = neighborhoods.NHD_NUM).
+WITH nhd AS (
+  SELECT NHD_NUM, NHD_NAME,
+         ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) AS area_m2
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;)
+)
+SELECT nhd.NHD_NUM, nhd.NHD_NAME, count(*) AS lra_count, nhd.area_m2
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;) lra
+JOIN nhd ON lra.NEIGHBORHOOD_NUM = nhd.NHD_NUM
+GROUP BY nhd.NHD_NUM, nhd.NHD_NAME, nhd.area_m2
+ORDER BY lra_count DESC;
+-- normalize vs. citywide parcels-per-neighborhood: SELECT NBRHD, count(*) FROM parcels GROUP BY 1
+
+-- 4. Side-lot / infill pipeline: LRA &#39;Lot&#39; rows within 5 m of an occupied, owner-occupied
+--    parcel with a residential building that is itself not flagged vacant. Buffer + RTREE
+--    index substitute for a true ST_DWithin spatial join at this row count.
+CREATE TEMP TABLE lra_lots AS
+SELECT Handle, WARD, NEIGHBORHOOD_NUM,
+       ST_Buffer(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), 5) AS gbuf
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;)
+WHERE PropertyType = &#39;Lot&#39;;
+
+CREATE TEMP TABLE occ_parcels AS
+SELECT HANDLE, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;)
+WHERE OWNEROCC IS NOT NULL AND NbrOfBldgsRes &gt; 0 AND VacantLot &lt;&gt; -1;
+
+CREATE INDEX occ_idx ON occ_parcels USING RTREE (g26915);
+
+SELECT lra_lots.Handle, lra_lots.WARD, lra_lots.NEIGHBORHOOD_NUM
+FROM lra_lots
+WHERE EXISTS (SELECT 1 FROM occ_parcels WHERE ST_Intersects(lra_lots.gbuf, occ_parcels.g26915));
+-- 2,468 of 7,993 LRA lots (30.9%) qualify; ward and neighborhood breakdowns via GROUP BY on the result.
+
+-- 5. Cross-check against vacancy-composite. vacancy-composite.HANDLE is stored as DOUBLE while
+--    lra.Handle is VARCHAR of the same numeric id -- cast both to BIGINT to join correctly.
+--    TAX_DELINQ is a delinquency-since DATE string (blank = not delinquent), not an amount.
+WITH lra AS (SELECT TRY_CAST(Handle AS BIGINT) AS handle_i FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet&#39;))
+SELECT v.TOLEMI_DEF, count(*) AS n, AVG(v.BISA_SCORE) AS avg_bisa,
+       SUM(CASE WHEN TRIM(v.TAX_DELINQ) &lt;&gt; &#39;&#39; THEN 1 ELSE 0 END) AS n_tax_delinquent
+FROM lra JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;) v
+  ON lra.handle_i = TRY_CAST(v.HANDLE AS BIGINT)
+GROUP BY 1 ORDER BY 2 DESC;
+
+-- Caveats baked into this query&#39;s interpretation: the upstream service carries every city
+-- parcel with an LRA yes/no flag and this collection is the LRA = &#39;YES&#39; subset; lra.Usage
+-- casing varies (use ILIKE if querying it); the vacancy composite is a January 2025
+-- Tolemi/SLDC snapshot, not a live feed; Acres is entirely NULL and AppraisedVal populated
+-- for &lt;1% of rows in this live mirror, so dollar figures use AssessorsTotal / parcels.AsdTotal.
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Vacancy, Blight &amp; the LRA Land Bank Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/vacancy-composite-indicator-stacking-by-ward/">
+        <span class="item-title">Twenty thousand parcels, six different kinds of empty</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Across the 20,694 parcels on the vacancy composite, how do the six vacancy indicators stack — LRA-owned, privately vacant, condemned, on the vacant building registry, Northside Regeneration-owned, tax delinquent — and which wards carry the most multiply-flagged parcels?</span>
+      </a></li>
+      <li><a href="/314maps/questions/condemned-structures-demolition-backlog/">
+        <span class="item-title">Condemned, unsafe, and still standing</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">How many structures are flagged condemned-and-no-occupancy or marked for demolition in the LRA inventory, how long have they carried that status, and which blocks have the densest clusters of unsafe buildings next to occupied homes?</span>
+      </a></li>
+      <li><a href="/314maps/questions/tax-delinquency-tax-sale-pipeline/">
+        <span class="item-title">The tax sale is the city&#39;s widest blight funnel</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">How much property-tax balance is outstanding across the city, how many of the 2,200 tax-sale offerings are vacant or already on the vacancy composite, and what opening bids are being set against assessed values?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

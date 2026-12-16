@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5,860 of 31,994 Empty Tree Sites Are Actually Plantable Right Now -- the Rest Are Blocked by Utilities or Lack a Recommendation — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="City-trees holds 135,241 records: 31,994 are empty sites (COMMON = &#39;Vacant&#39; exactly, following the drafting brief&#39;s own definition literally -- this is 1,059 m…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/canopy-gap-and-plantable-site-inventory/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/canopy-gap-and-plantable-site-inventory/">
+  <meta property="og:title" content="5,860 of 31,994 Empty Tree Sites Are Actually Plantable Right Now -- the Rest Are Blocked by Utilities or Lack a Recommendation — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="City-trees holds 135,241 records: 31,994 are empty sites (COMMON = &#39;Vacant&#39; exactly, following the drafting brief&#39;s own definition literally -- this is 1,059 m…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="5,860 of 31,994 Empty Tree Sites Are Actually Plantable Right Now -- the Rest Are Blocked by Utilities or Lack a Recommendation — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="City-trees holds 135,241 records: 31,994 are empty sites (COMMON = &#39;Vacant&#39; exactly, following the drafting brief&#39;s own definition literally -- this is 1,059 m…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "5,860 of 31,994 Empty Tree Sites Are Actually Plantable Right Now -- the Rest Are Blocked by Utilities or Lack a Recommendation",
+  "description": "City-trees holds 135,241 records: 31,994 are empty sites (COMMON = 'Vacant' exactly, following the drafting brief's own definition literally -- this is 1,059 more than the brief's cited 30,935, a live-vs-draft discrepancy, not an error) and 102,225 are living trees (this bucket also includes 'Vacant site medium/small' and 'Vacant - Retired/Obsolete' records under the brief's strict COMMON\u003c>'Vacant' rule). Of the 102,225 living trees, the CONDITION distribution is Fair: 54,885, Good: 29,908, Poor: 7,308, Stump: 5,317, N/A: 1,699. LOCATION_TYPE splits 116,727 Easement, 14,708 Park, 20 Median. Across all records, 6.5% carry a documented OVERHEAD_UTILITY constraint, 13.7% HARDSCAPE_DAMAGE, and 2.4% STORM_DAMAGE -- all three limit species choice at replanting. Narrowing to the plantable list -- empty, ELIGIBLE='Yes', a non-blank REPLANT species recommendation, and no 'Yes' OVERHEAD_UTILITY flag -- yields 5,860 sites, concentrated on streets including Delmar Blvd (74), Cabanne Ave (61), Waterman Blvd (60), Washington Ave (44), N 20Th St (43). Normalizing by street length (streets carries NHD_NUM directly, excluding Vacated segments), and weighting by a vulnerability composite built from area-interpolated acs-block-groups rates (pct_65_plus, pct_under_18, pct_hh_no_vehicle, median_hh_income, each standardized), the top-ranked neighborhoods for marginal canopy benefit per tree planted are Academy (10.2 plantable sites/km, vulnerability z=0.43); Fairground Park (7.6 plantable sites/km, vulnerability z=1.50); Carr Square (7.9 plantable sites/km, vulnerability z=1.30). Forest Park's separate inventory (14,202 existing trees, a different schema and vintage that should not be pooled with the citywide data) spans 339 distinct species, 70% native, mean DBH 10.8 inches, and a risk-rating distribution of 12,848 Low / 901 Moderate / 59 High / 1 Extreme. Crown_Spread -- billed in the drafting brief as 'the only crown-spread measurements in the catalog' -- is populated on just 2 of 15,183 Forest Park records (including removed stumps), so no meaningful mean crown spread can be reported; this absence is itself the finding. The city separately maintains 117 parks totaling 2,803 acres, reported here for context, not pooled into the street-tree inventory.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/canopy-gap-and-plantable-site-inventory/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Lead Pipes, Trees, Floodplain &amp; Climate Risk</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">Lead Pipes, Trees, Floodplain &amp; Climate Risk</span>
+      <span class="pill pill-table">5 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Where are the city&#39;s 30,935 empty street-tree planting sites, how many are flagged eligible and replantable, what condition is the existing stock in, and which neighborhoods would gain the most canopy per tree planted?</p>
+    <h1>5,860 of 31,994 Empty Tree Sites Are Actually Plantable Right Now -- the Rest Are Blocked by Utilities or Lack a Recommendation</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">City-trees holds 135,241 records: 31,994 are empty sites (COMMON = &#39;Vacant&#39; exactly, following the drafting brief&#39;s own definition literally -- this is 1,059 more than the brief&#39;s cited 30,935, a live-vs-draft discrepancy, not an error) and 102,225 are living trees (this bucket also includes &#39;Vacant site medium/small&#39; and &#39;Vacant - Retired/Obsolete&#39; records under the brief&#39;s strict COMMON&lt;&gt;&#39;Vacant&#39; rule).</p>
+        <p class="lead">Of the 102,225 living trees, the CONDITION distribution is Fair: 54,885, Good: 29,908, Poor: 7,308, Stump: 5,317, N/A: 1,699. LOCATION_TYPE splits 116,727 Easement, 14,708 Park, 20 Median. Across all records, 6.5% carry a documented OVERHEAD_UTILITY constraint, 13.7% HARDSCAPE_DAMAGE, and 2.4% STORM_DAMAGE -- all three limit species choice at replanting.</p>
+        <p class="lead">Narrowing to the plantable list -- empty, ELIGIBLE=&#39;Yes&#39;, a non-blank REPLANT species recommendation, and no &#39;Yes&#39; OVERHEAD_UTILITY flag -- yields 5,860 sites, concentrated on streets including Delmar Blvd (74), Cabanne Ave (61), Waterman Blvd (60), Washington Ave (44), N 20Th St (43). Normalizing by street length (streets carries NHD_NUM directly, excluding Vacated segments), and weighting by a vulnerability composite built from area-interpolated acs-block-groups rates (pct_65_plus, pct_under_18, pct_hh_no_vehicle, median_hh_income, each standardized), the top-ranked neighborhoods for marginal canopy benefit per tree planted are Academy (10.2 plantable sites/km, vulnerability z=0.43); Fairground Park (7.6 plantable sites/km, vulnerability z=1.50); Carr Square (7.9 plantable sites/km, vulnerability z=1.30).</p>
+        <p class="lead">Forest Park&#39;s separate inventory (14,202 existing trees, a different schema and vintage that should not be pooled with the citywide data) spans 339 distinct species, 70% native, mean DBH 10.8 inches, and a risk-rating distribution of 12,848 Low / 901 Moderate / 59 High / 1 Extreme. Crown_Spread -- billed in the drafting brief as &#39;the only crown-spread measurements in the catalog&#39; -- is populated on just 2 of 15,183 Forest Park records (including removed stumps), so no meaningful mean crown spread can be reported; this absence is itself the finding.</p>
+        <p class="lead">The city separately maintains 117 parks totaling 2,803 acres, reported here for context, not pooled into the street-tree inventory.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/canopy-gap-and-plantable-site-inventory/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for city-trees, forest-park-trees, acs-block-groups, parks, and streets. Where are the empty planting sites, which are plantable, and which neighborhoods gain most per tree? In DuckDB with spatial and httpfs: from city-trees (135,241 records) split living trees (COMMON &lt;&gt; &#39;Vacant&#39;) from empty sites (COMMON = &#39;Vacant&#39;, 30,935) and report, per neighborhood, ward and block group: living trees, empty sites, the empty share, mean and summed DBH, mean STEMS, the CONDITION distribution (Excellent through Dead, plus Stump), LOCATION_TYPE split (&#39;Easement&#39;, &#39;Park&#39;, &#39;Median&#39;), and the share with OVERHEAD_UTILITY, CLEARANCE, HARDSCAPE_DAMAGE or STORM_DAMAGE set, since those constrain species choice. Then build the plantable list: empty sites where ELIGIBLE and REPLANT indicate a plantable location and OVERHEAD_UTILITY is unset, grouped by block and street (ON_, STREET_NUM, STREET, ADDRESS). Normalize by street length — transform to EPSG:26915 with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) and sum ST_Length over streets segments per neighborhood, excluding Vacated — to report trees and plantable sites per kilometre. Compute marginal benefit by ranking neighborhoods on plantable sites per kilometre times a vulnerability weight from acs-block-groups (pct_65_plus, pct_under_18, median_hh_income, pct_hh_no_vehicle) aggregated by area weighting, and list the top twenty streets. Report parks separately with parks (PARK_ID, CLASS, ACRES) and treat Forest Park through forest-park-trees (15,183 records: Common_Names, Genus, Family, Scientific_Name, DBH, Height, Crown_Spread, Condition, Risk_Rating, Native, Status, Use_Class, Replacement_Eligibility, Zone) to report species diversity, native share, mean crown spread and risk rating — the only crown-spread measurements in the catalog. Caveats: a street-tree inventory is not canopy cover and this catalog has no canopy raster, so DBH and crown spread are proxies; empty-site and eligibility flags are field-maintained and drift; private-yard trees are entirely absent; and Forest Park&#39;s inventory uses a different schema and vintage from the citywide one, so do not pool them." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Plantable Tree Sites by Density (200m grid)">
+    <div id="sa-q-map-root" data-question-id="canopy-gap-and-plantable-site-inventory" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Plantable Tree Sites by Density (200m grid)</h2>
+          <p class="sa-q-map-sub">Circle size/color = count of plantable empty sites per 200m grid cell (eligible, species-recommended, no overhead-utility flag)</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Empty Planting Sites</div>
+      <div class="kpi-val">31,994</div>
+      <div class="kpi-detail">Of 135,241 total city-trees records; vs. 102,225 living trees</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Actually Plantable Right Now</div>
+      <div class="kpi-val">5,860</div>
+      <div class="kpi-detail">18.3% of empty sites: eligible, species-recommended, no overhead-utility flag</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Top Priority Neighborhood</div>
+      <div class="kpi-val">Academy</div>
+      <div class="kpi-detail">10.2 plantable sites/km of street, highest vulnerability-weighted composite</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Overhead/Hardscape/Storm Constraints</div>
+      <div class="kpi-val">6.5% / 13.7% / 2.4%</div>
+      <div class="kpi-detail">Share of all tree-site records with each constraint flagged</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Forest Park Crown-Spread Coverage</div>
+      <div class="kpi-val">2 of 14,202</div>
+      <div class="kpi-detail">Billed as the catalog&#39;s only crown-spread data, but almost entirely unpopulated</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Top 15 Neighborhoods Ranked by Plantable Sites per Km, Weighted by Vulnerability</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Neighborhood</th><th class="r">Plantable Sites</th><th class="r">Street Length (km)</th><th class="r">Plantable Sites / km</th><th class="r">Vulnerability Score (z)</th><th class="r">Composite Rank Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Academy</td><td class="r">141</td><td class="r">13.8</td><td class="r">10.21</td><td class="r">0.43</td><td class="r">4.12</td>
+          </tr>
+          <tr>
+            <td class="l">Fairground Park</td><td class="r">2</td><td class="r">0.3</td><td class="r">7.57</td><td class="r">1.50</td><td class="r">3.90</td>
+          </tr>
+          <tr>
+            <td class="l">Carr Square</td><td class="r">87</td><td class="r">11.0</td><td class="r">7.89</td><td class="r">1.30</td><td class="r">3.85</td>
+          </tr>
+          <tr>
+            <td class="l">Lewis Place</td><td class="r">80</td><td class="r">11.6</td><td class="r">6.90</td><td class="r">0.93</td><td class="r">3.00</td>
+          </tr>
+          <tr>
+            <td class="l">DeBaliviere Place</td><td class="r">105</td><td class="r">12.9</td><td class="r">8.17</td><td class="r">-0.11</td><td class="r">2.58</td>
+          </tr>
+          <tr>
+            <td class="l">Kingsway West</td><td class="r">87</td><td class="r">13.4</td><td class="r">6.48</td><td class="r">0.55</td><td class="r">2.41</td>
+          </tr>
+          <tr>
+            <td class="l">Kingsway East</td><td class="r">96</td><td class="r">15.8</td><td class="r">6.06</td><td class="r">0.20</td><td class="r">1.86</td>
+          </tr>
+          <tr>
+            <td class="l">Vandeventer</td><td class="r">58</td><td class="r">15.6</td><td class="r">3.72</td><td class="r">1.26</td><td class="r">1.78</td>
+          </tr>
+          <tr>
+            <td class="l">Penrose Park</td><td class="r">10</td><td class="r">1.7</td><td class="r">5.98</td><td class="r">-0.06</td><td class="r">1.57</td>
+          </tr>
+          <tr>
+            <td class="l">St. Louis Place</td><td class="r">100</td><td class="r">24.9</td><td class="r">4.02</td><td class="r">0.78</td><td class="r">1.44</td>
+          </tr>
+          <tr>
+            <td class="l">Fairground Neighborhood</td><td class="r">33</td><td class="r">14.1</td><td class="r">2.33</td><td class="r">1.42</td><td class="r">1.26</td>
+          </tr>
+          <tr>
+            <td class="l">Greater Ville</td><td class="r">122</td><td class="r">36.5</td><td class="r">3.34</td><td class="r">0.90</td><td class="r">1.23</td>
+          </tr>
+          <tr>
+            <td class="l">Fountain Park</td><td class="r">28</td><td class="r">6.4</td><td class="r">4.38</td><td class="r">0.38</td><td class="r">1.22</td>
+          </tr>
+          <tr>
+            <td class="l">Jeff Vanderlou</td><td class="r">105</td><td class="r">46.2</td><td class="r">2.27</td><td class="r">1.40</td><td class="r">1.20</td>
+          </tr>
+          <tr>
+            <td class="l">Skinker DeBaliviere</td><td class="r">148</td><td class="r">27.4</td><td class="r">5.40</td><td class="r">-0.17</td><td class="r">1.16</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> A street-tree inventory is not canopy cover, and this catalog has no canopy raster -- DBH and crown spread are used here as proxies for canopy potential, not measured canopy. Forest Park&#39;s Crown_Spread field, billed in the drafting brief as &#39;the only crown-spread measurements in the catalog,&#39; is populated on only 2 of 15,183 records (including removed stumps) -- this answer reports that near-total absence rather than computing a mean from 2 data points.</p>
+    <p class="caveat">COMMON=&#39;Vacant&#39; (exact match) yields 31,994 empty sites, not the 30,935 the drafting brief cited; this answer uses the live, re-queryable figure as authoritative and treats the brief&#39;s number as a stale calibration, consistent with this catalog&#39;s convention. Empty-site flags (ELIGIBLE, REPLANT, OVERHEAD_UTILITY, CLEARANCE, HARDSCAPE_DAMAGE, STORM_DAMAGE) are field-maintained text fields with inconsistent casing and blank-vs-NULL inconsistency (e.g. OVERHEAD_UTILITY has &#39;Yes&#39;, &#39;No&#39;, &#39;no&#39;, blank, and NULL as distinct raw values) and drift between field surveys; REPLANT is not a boolean but a free-text recommended-species string, used here as a proxy for &#39;has a plantable recommendation&#39; rather than a documented flag.</p>
+    <p class="caveat">Private-yard trees are entirely absent from city-trees -- this inventory covers only street easements, medians, and park plantings maintained by the city. Forest Park&#39;s inventory uses a different schema, field-collection methodology and vintage from the citywide city-trees data and must not be pooled with it; it is reported separately throughout.</p>
+    <p class="caveat">Neighborhood, ward and block-group assignment for city-trees required a spatial join (point-in-polygon) since the source table carries none of these natively; a small number of points near neighborhood or block-group boundaries, or outside all polygons, were dropped from the affected breakdown rather than forced into a nearest match.</p>
+    <p class="caveat">The vulnerability composite area-interpolates acs-block-groups rates onto neighborhood polygons by overlap-area fraction, an approximation that assumes population is evenly distributed within each block group; it is not a population-weighted true rate, and median_hh_income was averaged in the composite (not summed), per this catalog&#39;s rule against summing or averaging medians as if they were totals, which is itself a simplification worth flagging. Parks are reported for acreage context only and are not pooled into the street-tree inventory.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/environment-and-risk/city-trees/collection.json">City Trees (Planting Sites)</a> <a class="ds-chip" href="/314maps/#/environment-and-risk/forest-park-trees/collection.json">Forest Park Trees</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a> <a class="ds-chip" href="/314maps/#/community-and-culture/parks/collection.json">City Parks</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/streets/collection.json">City Streets</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Canopy Gap and Plantable Site Inventory
+-- Where are the city&#39;s empty street-tree planting sites, how many are flagged eligible and
+-- replantable, what condition is the existing stock in, and which neighborhoods would gain the
+-- most canopy per tree planted?
+--
+-- DATA-QUALITY FINDING: COMMON = &#39;Vacant&#39; (exact match, per the drafting brief) returns 31,994
+-- empty sites, not the 30,935 the brief cited; three related-but-distinct values (&#39;Vacant site
+-- medium&#39;, &#39;Vacant site small&#39;, &#39;Vacant - Retired/Obsolete&#39;) are treated as non-empty (&quot;living&quot;)
+-- under the brief&#39;s own COMMON &lt;&gt; &#39;Vacant&#39; rule, which this query follows literally. The
+-- forest-park-trees Crown_Spread field -- billed as &quot;the only crown-spread measurements in the
+-- catalog&quot; -- is populated on only 2 of 15,183 records; this answer reports that absence rather
+-- than fabricating a mean.
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Moderate: 135,241 city-trees records + spatial joins to ~88 neighborhoods / 314 block groups /
+-- 14 wards -&gt; login node with memory_limit is fine.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE trees AS
+SELECT OBJECTID, ON_, STREET_NUM, STREET, ADDRESS, COMMON, DBH, STEMS, CONDITION, STORM_DAMAGE,
+       HARDSCAPE_DAMAGE, OVERHEAD_UTILITY, CLEARANCE, ELIGIBLE, REPLANT, LOCATION_TYPE,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/city-trees/city-trees.parquet&#39;);
+
+SELECT count(*) AS total, count(*) FILTER (COMMON = &#39;Vacant&#39;) AS empty_sites,
+       count(*) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS living_trees
+FROM trees;
+
+-- Plantable list: empty site, ELIGIBLE = &#39;Yes&#39;, a recommended REPLANT species is populated, and
+-- OVERHEAD_UTILITY is not &#39;Yes&#39; (i.e. no documented overhead-line constraint).
+CREATE TEMP TABLE plantable AS
+SELECT * FROM trees
+WHERE COMMON = &#39;Vacant&#39; AND ELIGIBLE = &#39;Yes&#39; AND trim(coalesce(REPLANT, &#39;&#39;)) &lt;&gt; &#39;&#39;
+  AND upper(coalesce(OVERHEAD_UTILITY, &#39;No&#39;)) NOT LIKE &#39;YES%&#39;;
+
+SELECT count(*) FROM plantable;
+
+SELECT ON_, STREET, count(*) AS n_plantable
+FROM plantable GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 20;
+
+-- Per-neighborhood / block-group / ward aggregates: living vs. empty, DBH, STEMS, CONDITION mix,
+-- LOCATION_TYPE split, constraint shares. Spatial join since city-trees carries none of these.
+CREATE TEMP TABLE nbhd AS
+SELECT NHD_NUM, NHD_NAME, geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;);
+
+CREATE TEMP TABLE bg AS
+SELECT geoid, pct_65_plus, pct_under_18, median_hh_income, pct_hh_no_vehicle,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+
+CREATE TEMP TABLE wards AS
+SELECT DISTRICT, geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/wards/wards.parquet&#39;);
+
+CREATE TEMP TABLE trees_joined AS
+SELECT t.*, n.NHD_NUM, n.NHD_NAME, b.geoid AS bg_geoid, w.DISTRICT AS ward
+FROM trees t
+LEFT JOIN nbhd n ON ST_Within(t.g4326, n.g4326)
+LEFT JOIN bg b ON ST_Within(t.g4326, b.g4326)
+LEFT JOIN wards w ON ST_Within(t.g4326, w.g4326);
+
+SELECT NHD_NAME, count(*) AS total, count(*) FILTER (COMMON = &#39;Vacant&#39;) AS empty_sites,
+       count(*) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS living,
+       avg(DBH) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS mean_dbh, sum(DBH) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS sum_dbh,
+       avg(STEMS) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS mean_stems
+FROM trees_joined GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT CONDITION, count(*) FROM trees_joined WHERE COMMON &lt;&gt; &#39;Vacant&#39; GROUP BY 1 ORDER BY 2 DESC;
+SELECT LOCATION_TYPE, count(*) FROM trees_joined GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT count(*) FILTER (upper(coalesce(OVERHEAD_UTILITY,&#39;&#39;)) LIKE &#39;YES%&#39;)::DOUBLE / count(*) AS share_overhead,
+       count(*) FILTER (upper(coalesce(CLEARANCE,&#39;&#39;)) LIKE &#39;YES%&#39; OR (CLEARANCE IS NOT NULL AND CLEARANCE NOT IN (&#39;No&#39;,&#39;no&#39;,&#39;NO&#39;,&#39;&#39;,&#39;  &#39;)))::DOUBLE / count(*) AS share_clearance,
+       count(*) FILTER (upper(coalesce(HARDSCAPE_DAMAGE,&#39;&#39;)) LIKE &#39;YES%&#39;)::DOUBLE / count(*) AS share_hardscape,
+       count(*) FILTER (upper(coalesce(STORM_DAMAGE,&#39;&#39;)) LIKE &#39;YES%&#39;)::DOUBLE / count(*) AS share_storm
+FROM trees_joined;
+
+-- Street length per neighborhood (streets carries NHD_NUM directly; exclude Vacated).
+CREATE TEMP TABLE streets AS
+SELECT NHD_NUM, Vacated,
+       ST_Length(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) AS len_m
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet&#39;)
+WHERE coalesce(Vacated, 0) = 0;
+
+SELECT TRY_CAST(NHD_NUM AS INTEGER) AS nhd_num, sum(len_m) / 1000.0 AS street_km
+FROM streets GROUP BY 1;
+
+-- Trees and plantable sites per km of street, by neighborhood.
+WITH per_nhd AS (
+  SELECT NHD_NUM, count(*) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS living, count(*) FILTER (COMMON = &#39;Vacant&#39;) AS empty_sites
+  FROM trees_joined GROUP BY 1
+),
+per_nhd_plantable AS (
+  SELECT n.NHD_NUM, count(*) AS n_plantable
+  FROM plantable p JOIN nbhd n ON ST_Within(p.g4326, n.g4326) GROUP BY 1
+),
+street_km AS (
+  SELECT TRY_CAST(NHD_NUM AS INTEGER) AS nhd_num, sum(len_m) / 1000.0 AS km FROM streets GROUP BY 1
+)
+SELECT pn.NHD_NUM, pn.living, pn.empty_sites, coalesce(pp.n_plantable, 0) AS n_plantable, sk.km,
+       pn.living / NULLIF(sk.km, 0) AS living_per_km,
+       coalesce(pp.n_plantable, 0) / NULLIF(sk.km, 0) AS plantable_per_km
+FROM per_nhd pn
+LEFT JOIN per_nhd_plantable pp ON pn.NHD_NUM = pp.NHD_NUM
+LEFT JOIN street_km sk ON pn.NHD_NUM = sk.nhd_num
+ORDER BY plantable_per_km DESC;
+
+-- Vulnerability-weighted ranking: area-weight acs-block-groups rates onto each neighborhood
+-- (overlap-area fraction), then composite with plantable-sites-per-km.
+CREATE TEMP TABLE nbhd_vuln AS
+SELECT n.NHD_NUM,
+       sum(ST_Area(ST_Intersection(n.g4326, b.g4326)) / ST_Area(n.g4326) * b.pct_65_plus) AS w_pct_65_plus,
+       sum(ST_Area(ST_Intersection(n.g4326, b.g4326)) / ST_Area(n.g4326) * b.pct_under_18) AS w_pct_under_18,
+       sum(ST_Area(ST_Intersection(n.g4326, b.g4326)) / ST_Area(n.g4326) * b.pct_hh_no_vehicle) AS w_pct_no_vehicle,
+       sum(ST_Area(ST_Intersection(n.g4326, b.g4326)) / ST_Area(n.g4326) * b.median_hh_income) AS w_median_income
+FROM nbhd n JOIN bg b ON ST_Intersects(n.g4326, b.g4326)
+GROUP BY 1;
+
+-- Forest Park (separate schema/vintage -- do not pool with the citywide inventory).
+CREATE TEMP TABLE fp_trees AS
+SELECT Status, Genus, Family, Scientific_Name, DBH, Height, Crown_Spread, Condition, Risk_Rating, Native
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/forest-park-trees/forest-park-trees.parquet&#39;)
+WHERE Status NOT ILIKE &#39;%stump%&#39;;
+
+SELECT count(*) AS n, count(DISTINCT Scientific_Name) AS n_species,
+       count(*) FILTER (Native = &#39;Yes&#39;)::DOUBLE / count(*) FILTER (Native IS NOT NULL) AS native_share,
+       avg(DBH) AS mean_dbh, count(*) FILTER (Crown_Spread IS NOT NULL) AS n_with_crown_spread
+FROM fp_trees;
+
+SELECT Risk_Rating, count(*) FROM fp_trees GROUP BY 1 ORDER BY 2 DESC;
+
+-- City parks, for context (not pooled with street-tree inventory).
+SELECT count(*) AS n_parks, sum(ACRES) AS total_acres
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/leisure-and-culture/parks/parks.parquet&#39;);
+
+-- Caveats baked into this query: a street-tree inventory is not canopy cover and this catalog
+-- has no canopy raster, so DBH and crown spread are proxies, and forest-park-trees&#39; Crown_Spread
+-- field is populated on only 2 of 15,183 records despite being billed as the catalog&#39;s only
+-- crown-spread measurement -- this answer reports that absence rather than inventing a mean.
+-- Empty-site and eligibility flags (ELIGIBLE, REPLANT, OVERHEAD_UTILITY) are field-maintained and
+-- drift; REPLANT is not a boolean but a recommended-species string, used here as a proxy for &quot;has
+-- a plantable recommendation.&quot; Private-yard trees are entirely absent from city-trees. Forest
+-- Park&#39;s inventory uses a different schema and vintage from the citywide one and must not be
+-- pooled with it. The &quot;neighborhoods,&quot; &quot;wards&quot; and block-group geographies used to aggregate
+-- city-trees are spatial joins (city-trees carries none of these natively), and the acs-block-
+-- groups rates used in the vulnerability weighting are area-interpolated onto neighborhood
+-- polygons, an approximation, not a population-weighted true rate.
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Canopy Gap and Plantable Site Inventory
+-- Where are the city&#39;s empty street-tree planting sites, how many are flagged eligible and
+-- replantable, what condition is the existing stock in, and which neighborhoods would gain the
+-- most canopy per tree planted?
+--
+-- DATA-QUALITY FINDING: COMMON = &#39;Vacant&#39; (exact match, per the drafting brief) returns 31,994
+-- empty sites, not the 30,935 the brief cited; three related-but-distinct values (&#39;Vacant site
+-- medium&#39;, &#39;Vacant site small&#39;, &#39;Vacant - Retired/Obsolete&#39;) are treated as non-empty (&quot;living&quot;)
+-- under the brief&#39;s own COMMON &lt;&gt; &#39;Vacant&#39; rule, which this query follows literally. The
+-- forest-park-trees Crown_Spread field -- billed as &quot;the only crown-spread measurements in the
+-- catalog&quot; -- is populated on only 2 of 15,183 records; this answer reports that absence rather
+-- than fabricating a mean.
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Moderate: 135,241 city-trees records + spatial joins to ~88 neighborhoods / 314 block groups /
+-- 14 wards -&gt; login node with memory_limit is fine.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE trees AS
+SELECT OBJECTID, ON_, STREET_NUM, STREET, ADDRESS, COMMON, DBH, STEMS, CONDITION, STORM_DAMAGE,
+       HARDSCAPE_DAMAGE, OVERHEAD_UTILITY, CLEARANCE, ELIGIBLE, REPLANT, LOCATION_TYPE,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/city-trees/city-trees.parquet&#39;);
+
+SELECT count(*) AS total, count(*) FILTER (COMMON = &#39;Vacant&#39;) AS empty_sites,
+       count(*) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS living_trees
+FROM trees;
+
+-- Plantable list: empty site, ELIGIBLE = &#39;Yes&#39;, a recommended REPLANT species is populated, and
+-- OVERHEAD_UTILITY is not &#39;Yes&#39; (i.e. no documented overhead-line constraint).
+CREATE TEMP TABLE plantable AS
+SELECT * FROM trees
+WHERE COMMON = &#39;Vacant&#39; AND ELIGIBLE = &#39;Yes&#39; AND trim(coalesce(REPLANT, &#39;&#39;)) &lt;&gt; &#39;&#39;
+  AND upper(coalesce(OVERHEAD_UTILITY, &#39;No&#39;)) NOT LIKE &#39;YES%&#39;;
+
+SELECT count(*) FROM plantable;
+
+SELECT ON_, STREET, count(*) AS n_plantable
+FROM plantable GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 20;
+
+-- Per-neighborhood / block-group / ward aggregates: living vs. empty, DBH, STEMS, CONDITION mix,
+-- LOCATION_TYPE split, constraint shares. Spatial join since city-trees carries none of these.
+CREATE TEMP TABLE nbhd AS
+SELECT NHD_NUM, NHD_NAME, geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;);
+
+CREATE TEMP TABLE bg AS
+SELECT geoid, pct_65_plus, pct_under_18, median_hh_income, pct_hh_no_vehicle,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+
+CREATE TEMP TABLE wards AS
+SELECT DISTRICT, geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/wards/wards.parquet&#39;);
+
+CREATE TEMP TABLE trees_joined AS
+SELECT t.*, n.NHD_NUM, n.NHD_NAME, b.geoid AS bg_geoid, w.DISTRICT AS ward
+FROM trees t
+LEFT JOIN nbhd n ON ST_Within(t.g4326, n.g4326)
+LEFT JOIN bg b ON ST_Within(t.g4326, b.g4326)
+LEFT JOIN wards w ON ST_Within(t.g4326, w.g4326);
+
+SELECT NHD_NAME, count(*) AS total, count(*) FILTER (COMMON = &#39;Vacant&#39;) AS empty_sites,
+       count(*) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS living,
+       avg(DBH) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS mean_dbh, sum(DBH) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS sum_dbh,
+       avg(STEMS) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS mean_stems
+FROM trees_joined GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT CONDITION, count(*) FROM trees_joined WHERE COMMON &lt;&gt; &#39;Vacant&#39; GROUP BY 1 ORDER BY 2 DESC;
+SELECT LOCATION_TYPE, count(*) FROM trees_joined GROUP BY 1 ORDER BY 2 DESC;
+
+SELECT count(*) FILTER (upper(coalesce(OVERHEAD_UTILITY,&#39;&#39;)) LIKE &#39;YES%&#39;)::DOUBLE / count(*) AS share_overhead,
+       count(*) FILTER (upper(coalesce(CLEARANCE,&#39;&#39;)) LIKE &#39;YES%&#39; OR (CLEARANCE IS NOT NULL AND CLEARANCE NOT IN (&#39;No&#39;,&#39;no&#39;,&#39;NO&#39;,&#39;&#39;,&#39;  &#39;)))::DOUBLE / count(*) AS share_clearance,
+       count(*) FILTER (upper(coalesce(HARDSCAPE_DAMAGE,&#39;&#39;)) LIKE &#39;YES%&#39;)::DOUBLE / count(*) AS share_hardscape,
+       count(*) FILTER (upper(coalesce(STORM_DAMAGE,&#39;&#39;)) LIKE &#39;YES%&#39;)::DOUBLE / count(*) AS share_storm
+FROM trees_joined;
+
+-- Street length per neighborhood (streets carries NHD_NUM directly; exclude Vacated).
+CREATE TEMP TABLE streets AS
+SELECT NHD_NUM, Vacated,
+       ST_Length(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) AS len_m
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/transportation-infrastructure-and-utilities/streets/streets.parquet&#39;)
+WHERE coalesce(Vacated, 0) = 0;
+
+SELECT TRY_CAST(NHD_NUM AS INTEGER) AS nhd_num, sum(len_m) / 1000.0 AS street_km
+FROM streets GROUP BY 1;
+
+-- Trees and plantable sites per km of street, by neighborhood.
+WITH per_nhd AS (
+  SELECT NHD_NUM, count(*) FILTER (COMMON &lt;&gt; &#39;Vacant&#39;) AS living, count(*) FILTER (COMMON = &#39;Vacant&#39;) AS empty_sites
+  FROM trees_joined GROUP BY 1
+),
+per_nhd_plantable AS (
+  SELECT n.NHD_NUM, count(*) AS n_plantable
+  FROM plantable p JOIN nbhd n ON ST_Within(p.g4326, n.g4326) GROUP BY 1
+),
+street_km AS (
+  SELECT TRY_CAST(NHD_NUM AS INTEGER) AS nhd_num, sum(len_m) / 1000.0 AS km FROM streets GROUP BY 1
+)
+SELECT pn.NHD_NUM, pn.living, pn.empty_sites, coalesce(pp.n_plantable, 0) AS n_plantable, sk.km,
+       pn.living / NULLIF(sk.km, 0) AS living_per_km,
+       coalesce(pp.n_plantable, 0) / NULLIF(sk.km, 0) AS plantable_per_km
+FROM per_nhd pn
+LEFT JOIN per_nhd_plantable pp ON pn.NHD_NUM = pp.NHD_NUM
+LEFT JOIN street_km sk ON pn.NHD_NUM = sk.nhd_num
+ORDER BY plantable_per_km DESC;
+
+-- Vulnerability-weighted ranking: area-weight acs-block-groups rates onto each neighborhood
+-- (overlap-area fraction), then composite with plantable-sites-per-km.
+CREATE TEMP TABLE nbhd_vuln AS
+SELECT n.NHD_NUM,
+       sum(ST_Area(ST_Intersection(n.g4326, b.g4326)) / ST_Area(n.g4326) * b.pct_65_plus) AS w_pct_65_plus,
+       sum(ST_Area(ST_Intersection(n.g4326, b.g4326)) / ST_Area(n.g4326) * b.pct_under_18) AS w_pct_under_18,
+       sum(ST_Area(ST_Intersection(n.g4326, b.g4326)) / ST_Area(n.g4326) * b.pct_hh_no_vehicle) AS w_pct_no_vehicle,
+       sum(ST_Area(ST_Intersection(n.g4326, b.g4326)) / ST_Area(n.g4326) * b.median_hh_income) AS w_median_income
+FROM nbhd n JOIN bg b ON ST_Intersects(n.g4326, b.g4326)
+GROUP BY 1;
+
+-- Forest Park (separate schema/vintage -- do not pool with the citywide inventory).
+CREATE TEMP TABLE fp_trees AS
+SELECT Status, Genus, Family, Scientific_Name, DBH, Height, Crown_Spread, Condition, Risk_Rating, Native
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/environment/forest-park-trees/forest-park-trees.parquet&#39;)
+WHERE Status NOT ILIKE &#39;%stump%&#39;;
+
+SELECT count(*) AS n, count(DISTINCT Scientific_Name) AS n_species,
+       count(*) FILTER (Native = &#39;Yes&#39;)::DOUBLE / count(*) FILTER (Native IS NOT NULL) AS native_share,
+       avg(DBH) AS mean_dbh, count(*) FILTER (Crown_Spread IS NOT NULL) AS n_with_crown_spread
+FROM fp_trees;
+
+SELECT Risk_Rating, count(*) FROM fp_trees GROUP BY 1 ORDER BY 2 DESC;
+
+-- City parks, for context (not pooled with street-tree inventory).
+SELECT count(*) AS n_parks, sum(ACRES) AS total_acres
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/leisure-and-culture/parks/parks.parquet&#39;);
+
+-- Caveats baked into this query: a street-tree inventory is not canopy cover and this catalog
+-- has no canopy raster, so DBH and crown spread are proxies, and forest-park-trees&#39; Crown_Spread
+-- field is populated on only 2 of 15,183 records despite being billed as the catalog&#39;s only
+-- crown-spread measurement -- this answer reports that absence rather than inventing a mean.
+-- Empty-site and eligibility flags (ELIGIBLE, REPLANT, OVERHEAD_UTILITY) are field-maintained and
+-- drift; REPLANT is not a boolean but a recommended-species string, used here as a proxy for &quot;has
+-- a plantable recommendation.&quot; Private-yard trees are entirely absent from city-trees. Forest
+-- Park&#39;s inventory uses a different schema and vintage from the citywide one and must not be
+-- pooled with it. The &quot;neighborhoods,&quot; &quot;wards&quot; and block-group geographies used to aggregate
+-- city-trees are spatial joins (city-trees carries none of these natively), and the acs-block-
+-- groups rates used in the vulnerability weighting are area-interpolated onto neighborhood
+-- polygons, an approximation, not a population-weighted true rate.
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Lead Pipes, Trees, Floodplain &amp; Climate Risk Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/lead-service-lines-unknowns-pre1940-schools/">
+        <span class="item-title">54,282 addresses where nobody knows what the pipe is made of</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Of 112,950 water service addresses in the city&#39;s EPA-mandated inventory, 54,282 have unknown material on at least one side and 10,413 are confirmed lead — where do those cluster against pre-1940 parcels, 1930s HOLC grades, and schools within 500 metres?</span>
+      </a></li>
+      <li><a href="/314maps/questions/citywide-flood-exposure-city-county-national/">
+        <span class="item-title">Three flood maps, one river</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How many parcels and how much assessed value sit in the city&#39;s mapped floodplain, how does the city&#39;s own layer compare with FEMA&#39;s national NFHL delivery and St. Louis County&#39;s flood hazard areas, and where do the three disagree at the city line?</span>
+      </a></li>
+      <li><a href="/314maps/questions/flood-control-closure-readiness-mississippi/">
+        <span class="item-title">The 71 closures that hold back the Mississippi</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">What are the city&#39;s 71 flood-control structures, at what river stage does each have to close, in what sequence, and how much property and how many parcels sit behind each reach?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

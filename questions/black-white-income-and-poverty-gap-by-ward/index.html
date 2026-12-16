@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>St. Louis&#39;s Black-White Income Gap Is Hidden by ACS Suppression — the Real Gap Is Bigger Than the Tract Data Can Prove — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="ACS tract tables publish median household income and poverty separately for Black and white (or all-race) residents, but the Black-household estimate carries a…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/black-white-income-and-poverty-gap-by-ward/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/black-white-income-and-poverty-gap-by-ward/">
+  <meta property="og:title" content="St. Louis&#39;s Black-White Income Gap Is Hidden by ACS Suppression — the Real Gap Is Bigger Than the Tract Data Can Prove — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="ACS tract tables publish median household income and poverty separately for Black and white (or all-race) residents, but the Black-household estimate carries a…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="St. Louis&#39;s Black-White Income Gap Is Hidden by ACS Suppression — the Real Gap Is Bigger Than the Tract Data Can Prove — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="ACS tract tables publish median household income and poverty separately for Black and white (or all-race) residents, but the Black-household estimate carries a…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "St. Louis's Black-White Income Gap Is Hidden by ACS Suppression — the Real Gap Is Bigger Than the Tract Data Can Prove",
+  "description": "ACS tract tables publish median household income and poverty separately for Black and white (or all-race) residents, but the Black-household estimate carries a high enough margin of error in majority-white tracts that it is frequently unusable. Applying the standard reliability rule — drop any tract where either estimate is NULL or either estimate's coefficient of variation (CV) exceeds 0.30 — suppresses 65 of 104 tracts for the income comparison and 74 of 104 for poverty. Critically, suppression is not random: it concentrates in tracts with few Black residents, so the 39-tract sample that survives skews toward tracts that are already more integrated or majority-Black, which shrinks the measured gap. Across those usable tracts, the population-weighted median of tract medians is $47,958 for all households and $41,326 for Black households ($6,632 gap, 14% lower), and the population-weighted poverty rate is 31.9% overall versus 35.2% for Black residents (+3.3 points) across 30 usable tracts. A second, independent view avoids the suppression problem by using every one of the city's 314 block groups and sorting them into quintiles by share of Black residents rather than relying on the race-iterated estimate directly: mean median household income falls steadily from $88,644 in the whitest quintile (mean 1.7% Black) to $38,733 in the most-Black quintile (mean 94.1% Black) — a $49,911 gap, nearly 8x the directly-measured tract gap — with owner-occupancy falling from 68.2% to 44.0% and median home value falling from $271,075 to $83,840 over the same quintiles. At ward level, only 8 of 14 wards had at least two tracts usable for the income comparison and 7 of 14 for poverty; the rest are reported as not computable rather than from a single noisy tract. Among the reliable wards, Ward 10 has the widest income gap ($45,933 overall vs. $24,235 Black, a $21,698 gap), Ward 8 has the widest poverty gap (22.4% vs. 33.6% Black, +11.3 points), and Ward 2 has the widest within-ward spread between its richest and poorest tract ($46,258).",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/black-white-income-and-poverty-gap-by-ward/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Redlining, Health, Income &amp; Equity</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">Redlining, Health, Income &amp; Equity</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">How large is the Black-white median household income and poverty gap in each of the 14 wards and 104 tracts, and which wards have the widest gap between residents who live blocks apart?</p>
+    <h1>St. Louis&#39;s Black-White Income Gap Is Hidden by ACS Suppression — the Real Gap Is Bigger Than the Tract Data Can Prove</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">ACS tract tables publish median household income and poverty separately for Black and white (or all-race) residents, but the Black-household estimate carries a high enough margin of error in majority-white tracts that it is frequently unusable. Applying the standard reliability rule — drop any tract where either estimate is NULL or either estimate&#39;s coefficient of variation (CV) exceeds 0.30 — suppresses 65 of 104 tracts for the income comparison and 74 of 104 for poverty.</p>
+        <p class="lead">Critically, suppression is not random: it concentrates in tracts with few Black residents, so the 39-tract sample that survives skews toward tracts that are already more integrated or majority-Black, which shrinks the measured gap. Across those usable tracts, the population-weighted median of tract medians is $47,958 for all households and $41,326 for Black households ($6,632 gap, 14% lower), and the population-weighted poverty rate is 31.9% overall versus 35.2% for Black residents (+3.3 points) across 30 usable tracts.</p>
+        <p class="lead">A second, independent view avoids the suppression problem by using every one of the city&#39;s 314 block groups and sorting them into quintiles by share of Black residents rather than relying on the race-iterated estimate directly: mean median household income falls steadily from $88,644 in the whitest quintile (mean 1.7% Black) to $38,733 in the most-Black quintile (mean 94.1% Black) — a $49,911 gap, nearly 8x the directly-measured tract gap — with owner-occupancy falling from 68.2% to 44.0% and median home value falling from $271,075 to $83,840 over the same quintiles.</p>
+        <p class="lead">At ward level, only 8 of 14 wards had at least two tracts usable for the income comparison and 7 of 14 for poverty; the rest are reported as not computable rather than from a single noisy tract. Among the reliable wards, Ward 10 has the widest income gap ($45,933 overall vs. $24,235 Black, a $21,698 gap), Ward 8 has the widest poverty gap (22.4% vs. 33.6% Black, +11.3 points), and Ward 2 has the widest within-ward spread between its richest and poorest tract ($46,258).</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/black-white-income-and-poverty-gap-by-ward/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for acs-tracts, wards, acs-block-groups, and neighborhoods. How large is the Black-white income and poverty gap in each ward and tract? In DuckDB with spatial and httpfs: acs-tracts carries the race-iterated estimates — geoid, population, median_hh_income with median_hh_income_moe and median_hh_income_cv, median_hh_income_black with its own moe and cv, pct_below_poverty and pct_below_poverty_black with theirs, plus pct_uninsured, pct_with_disability, pct_foreign_born and group_quarters_pop. Per tract, compute the income gap as median_hh_income minus median_hh_income_black and propagate the margin of error as sqrt(moe_a^2 + moe_b^2) rather than quoting a bare difference; suppress any tract where either *_cv exceeds 0.30 or either estimate is NULL, and say how many tracts were suppressed. Assign tracts to wards with ST_Within(ST_Centroid(tract.geometry), ward.geometry) against wards (district, name, population, and the 2020 redistricting race counts) and to neighborhoods via neighborhoods.NHD_NUM, then report per ward: tracts used, population-weighted citywide and Black median income — weighted, not averaged, and never summed — the gap, the poverty gap, and the within-ward spread between its highest and lowest tract. Add block-group texture from acs-block-groups (pct_black, pct_people_of_color, median_hh_income, pct_owner_occupied, median_home_value, pct_rent_burdened) by ntile(5) on pct_black, reporting mean median_hh_income per quintile as a second, independent view of the same gradient. Compute any per-square-kilometre density with ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)). Caveats: race-iterated ACS tables are inconsistently published below tract level, so this analysis is tract-based by necessity; medians cannot be aggregated, so the ward figure must be a population-weighted median of tract medians or a clearly labeled approximation; a tract-level gap is not a household-level gap; and tracts with large group quarters distort household measures." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Black-White Household Income Gap by Ward">
+    <div id="sa-q-map-root" data-question-id="black-white-income-and-poverty-gap-by-ward" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Black-White Household Income Gap by Ward</h2>
+          <p class="sa-q-map-sub">Click a ward for median household income, Black median income, and the gap (wards with fewer than 2 reliably-measured tracts show as gray / n/a)</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Citywide Income Gap (usable tracts)</div>
+      <div class="kpi-val">$47,958 vs $41,326</div>
+      <div class="kpi-detail">$6,632 gap across 39 of 104 tracts; 65 suppressed (NULL or CV&gt;0.30)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Block-Group Quintile Income Gap</div>
+      <div class="kpi-val">$49,911</div>
+      <div class="kpi-detail">Whitest BG quintile $88,644 vs most-Black quintile $38,733 — the unsuppressed view</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Widest Ward Income Gap</div>
+      <div class="kpi-val">Ward 10: $21,698</div>
+      <div class="kpi-detail">$45,933 overall vs $24,235 Black, among 8 reliably-measured wards</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Widest Ward Poverty Gap</div>
+      <div class="kpi-val">Ward 8: +11.3 pts</div>
+      <div class="kpi-detail">22.4% overall vs 33.6% Black poverty rate</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Citywide Poverty Gap (usable tracts)</div>
+      <div class="kpi-val">+3.3 points</div>
+      <div class="kpi-detail">31.9% overall vs 35.2% Black, across 30 of 104 tracts</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Black-White Income and Poverty Gap by Ward (reliability-filtered tract estimates)</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Ward</th><th class="r">Tracts</th><th class="r">Median HH Income</th><th class="r">Median HH Income (Black)</th><th class="r">Income Gap</th><th class="r">Within-Ward Spread</th><th class="r">Poverty Rate</th><th class="r">Poverty Rate (Black)</th><th class="r">Poverty Gap</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Ward 1</td><td class="r">7</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 2</td><td class="r">6</td><td class="r">$56,667</td><td class="r">$53,393</td><td class="r">$3,274</td><td class="r">$46,258</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 3</td><td class="r">5</td><td class="r">$50,871</td><td class="r">$48,401</td><td class="r">$2,470</td><td class="r">$20,459</td><td class="r">29.9%</td><td class="r">39.5%</td><td class="r">+9.6 pts</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 4</td><td class="r">8</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 5</td><td class="r">6</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 6</td><td class="r">7</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 7</td><td class="r">6</td><td class="r">$49,378</td><td class="r">$49,421</td><td class="r">$-43</td><td class="r">$45,622</td><td class="r">19.3%</td><td class="r">18.9%</td><td class="r">-0.4 pts</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 8</td><td class="r">8</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">22.4%</td><td class="r">33.6%</td><td class="r">+11.3 pts</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 9</td><td class="r">5</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 10</td><td class="r">9</td><td class="r">$45,933</td><td class="r">$24,235</td><td class="r">$21,698</td><td class="r">$20,426</td><td class="r">n/a</td><td class="r">n/a</td><td class="r">n/a</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 11</td><td class="r">8</td><td class="r">$26,097</td><td class="r">$24,917</td><td class="r">$1,180</td><td class="r">$38,091</td><td class="r">36.0%</td><td class="r">35.5%</td><td class="r">-0.5 pts</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 12</td><td class="r">11</td><td class="r">$31,993</td><td class="r">$31,958</td><td class="r">$35</td><td class="r">$15,962</td><td class="r">38.5%</td><td class="r">36.0%</td><td class="r">-2.5 pts</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 13</td><td class="r">9</td><td class="r">$41,844</td><td class="r">$41,326</td><td class="r">$518</td><td class="r">$28,323</td><td class="r">35.2%</td><td class="r">35.0%</td><td class="r">-0.2 pts</td>
+          </tr>
+          <tr>
+            <td class="l">Ward 14</td><td class="r">8</td><td class="r">$24,481</td><td class="r">$24,776</td><td class="r">$-295</td><td class="r">$35,091</td><td class="r">46.8%</td><td class="r">50.5%</td><td class="r">+3.6 pts</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> Race-iterated ACS tables (median_hh_income_black, pct_below_poverty_black) are published at tract level only and carry much larger margins of error than the all-household estimate because the Black subsample within a tract is often small; applying the standard suppression rule (drop if either estimate is NULL or either estimate&#39;s CV exceeds 0.30) removes 65 of 104 tracts from the income comparison and 74 of 104 from the poverty comparison.</p>
+    <p class="caveat">This suppression is not random -- it falls hardest on tracts with few Black residents -- so the directly-measured citywide and ward-level gaps in this answer are almost certainly smaller than the true gap; the block-group quintile-by-pct_black view is offered as a second, independent, unsuppressed estimate and shows a substantially larger gap.</p>
+    <p class="caveat">Ward-level figures are reported only where at least two tracts survived the suppression filter inside that ward; 6 of 14 wards did not survive for income and 7 of 14 did not for poverty, and are shown as &#39;n/a&#39; rather than computed from a single unreliable tract. Tract medians cannot be summed or averaged, so all ward and citywide income figures are population-weighted medians of tract medians, not weighted means; poverty rates, which are proportions rather than medians, are population-weighted means.</p>
+    <p class="caveat">One of the city&#39;s 104 tracts (likely a park, airport, or riverfront tract with no residential population) did not fall within any of the 14 ward polygons by centroid and was excluded from the ward rollup. A tract- or ward-level gap describes the typical household in an area, not a household-level comparison, and tracts with large group-quarters populations (dorms, prisons, nursing homes) can distort household-level medians independent of the racial gap being measured.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/people-and-equity/acs-tracts/collection.json">ACS Demographics — Tracts</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/wards/collection.json">Ward Boundaries (2020)</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a> <a class="ds-chip" href="/314maps/#/civic-and-boundaries/neighborhoods/collection.json">Neighborhood Boundaries</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Black-white median household income and poverty gap by ward and tract.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+CREATE TEMP TABLE tracts AS
+SELECT geoid, population, median_hh_income, median_hh_income_moe, median_hh_income_cv,
+       median_hh_income_black, median_hh_income_black_moe, median_hh_income_black_cv,
+       pct_below_poverty, pct_below_poverty_moe, pct_below_poverty_cv,
+       pct_below_poverty_black, pct_below_poverty_black_moe, pct_below_poverty_black_cv,
+       group_quarters_pop, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-tracts/acs-tracts.parquet&#39;);
+
+CREATE TEMP TABLE wards AS
+SELECT DISTRICT AS district, NAME AS name, POPULATION AS ward_population, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/wards/wards.parquet&#39;);
+
+-- Assign tracts to wards by centroid-in-polygon
+CREATE TEMP TABLE tract_ward AS
+SELECT t.*, w.district, w.name AS ward_name
+FROM tracts t
+LEFT JOIN wards w ON ST_Within(ST_Centroid(t.geometry), w.geometry);
+
+-- Suppression: drop a tract from a comparison if either estimate is NULL or either CV &gt; 0.30
+-- Propagate MOE on the difference as sqrt(moe_a^2 + moe_b^2)
+SELECT geoid, district,
+  median_hh_income, median_hh_income_black,
+  median_hh_income - median_hh_income_black AS income_gap,
+  sqrt(median_hh_income_moe^2 + median_hh_income_black_moe^2) AS income_gap_moe,
+  CASE WHEN median_hh_income IS NULL OR median_hh_income_black IS NULL
+         OR median_hh_income_cv IS NULL OR median_hh_income_black_cv IS NULL
+         OR median_hh_income_cv &gt; 0.30 OR median_hh_income_black_cv &gt; 0.30
+       THEN true ELSE false END AS suppressed
+FROM tract_ward;
+
+-- Ward rollup: population-weighted MEDIAN of tract medians (never summed or averaged),
+-- population-weighted MEAN for poverty rate (a proportion, not a median statistic),
+-- restricted to tracts surviving suppression; wards with &lt;2 usable tracts reported as not computable.
+-- (weighted-median computed in application code: sort by value, accumulate population weight to 50%)
+
+-- Block-group quintiles by pct_black (second, unsuppressed view)
+SELECT ntile(5) OVER (ORDER BY pct_black) AS quintile,
+  count(*) AS n, avg(pct_black) AS mean_pct_black, avg(median_hh_income) AS mean_median_hh_income,
+  avg(pct_owner_occupied) AS mean_pct_owner_occupied, avg(median_home_value) AS mean_median_home_value,
+  avg(pct_rent_burdened) AS mean_pct_rent_burdened
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;)
+WHERE pct_black IS NOT NULL AND median_hh_income IS NOT NULL
+GROUP BY quintile ORDER BY quintile;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Black-white median household income and poverty gap by ward and tract.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;
+
+CREATE TEMP TABLE tracts AS
+SELECT geoid, population, median_hh_income, median_hh_income_moe, median_hh_income_cv,
+       median_hh_income_black, median_hh_income_black_moe, median_hh_income_black_cv,
+       pct_below_poverty, pct_below_poverty_moe, pct_below_poverty_cv,
+       pct_below_poverty_black, pct_below_poverty_black_moe, pct_below_poverty_black_cv,
+       group_quarters_pop, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-tracts/acs-tracts.parquet&#39;);
+
+CREATE TEMP TABLE wards AS
+SELECT DISTRICT AS district, NAME AS name, POPULATION AS ward_population, geometry
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/wards/wards.parquet&#39;);
+
+-- Assign tracts to wards by centroid-in-polygon
+CREATE TEMP TABLE tract_ward AS
+SELECT t.*, w.district, w.name AS ward_name
+FROM tracts t
+LEFT JOIN wards w ON ST_Within(ST_Centroid(t.geometry), w.geometry);
+
+-- Suppression: drop a tract from a comparison if either estimate is NULL or either CV &gt; 0.30
+-- Propagate MOE on the difference as sqrt(moe_a^2 + moe_b^2)
+SELECT geoid, district,
+  median_hh_income, median_hh_income_black,
+  median_hh_income - median_hh_income_black AS income_gap,
+  sqrt(median_hh_income_moe^2 + median_hh_income_black_moe^2) AS income_gap_moe,
+  CASE WHEN median_hh_income IS NULL OR median_hh_income_black IS NULL
+         OR median_hh_income_cv IS NULL OR median_hh_income_black_cv IS NULL
+         OR median_hh_income_cv &gt; 0.30 OR median_hh_income_black_cv &gt; 0.30
+       THEN true ELSE false END AS suppressed
+FROM tract_ward;
+
+-- Ward rollup: population-weighted MEDIAN of tract medians (never summed or averaged),
+-- population-weighted MEAN for poverty rate (a proportion, not a median statistic),
+-- restricted to tracts surviving suppression; wards with &lt;2 usable tracts reported as not computable.
+-- (weighted-median computed in application code: sort by value, accumulate population weight to 50%)
+
+-- Block-group quintiles by pct_black (second, unsuppressed view)
+SELECT ntile(5) OVER (ORDER BY pct_black) AS quintile,
+  count(*) AS n, avg(pct_black) AS mean_pct_black, avg(median_hh_income) AS mean_median_hh_income,
+  avg(pct_owner_occupied) AS mean_pct_owner_occupied, avg(median_home_value) AS mean_median_home_value,
+  avg(pct_rent_burdened) AS mean_pct_rent_burdened
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;)
+WHERE pct_black IS NOT NULL AND median_hh_income IS NOT NULL
+GROUP BY quintile ORDER BY quintile;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Redlining, Health, Income &amp; Equity Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/holc-grades-vacancy-canopy-health-today/">
+        <span class="item-title">Ninety years later, the 1930s map still predicts the city</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Against the 1930s HOLC grades — 31 A, 40 B, 39 C and 16 D polygons — how do today&#39;s vacancy density, street-tree canopy, assessed values and CDC PLACES health outcomes line up, and which D-graded areas have broken the pattern?</span>
+      </a></li>
+      <li><a href="/314maps/questions/holc-grades-tree-canopy-and-heat-exposure/">
+        <span class="item-title">The shade gap is a redlining gap</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How does street-tree stocking, trunk size and land cover differ across the 1930s HOLC grades today, and which block groups combine the least canopy with the highest senior and asthma burden?</span>
+      </a></li>
+      <li><a href="/314maps/questions/modeled-health-versus-survey-uninsured/">
+        <span class="item-title">Two federal datasets, one question, different answers</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Across the city&#39;s 104 tracts, how closely does CDC PLACES modeled lack of health-care access match the ACS survey&#39;s uninsured rate — and where does St. Louis sit against all 83,522 US tracts on diabetes, asthma, mental health and food insecurity?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

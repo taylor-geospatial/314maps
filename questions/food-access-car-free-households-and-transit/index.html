@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Car-Free Households Sit Slightly Closer to Food Retail, But Face Far Higher Modeled Food Insecurity — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Overture Places carries 438 food retail points in the city (425 food_and_beverage_store, 13 food_bank), a category that lumps corner stores with full supermark…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/food-access-car-free-households-and-transit/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/food-access-car-free-households-and-transit/">
+  <meta property="og:title" content="Car-Free Households Sit Slightly Closer to Food Retail, But Face Far Higher Modeled Food Insecurity — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Overture Places carries 438 food retail points in the city (425 food_and_beverage_store, 13 food_bank), a category that lumps corner stores with full supermark…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Car-Free Households Sit Slightly Closer to Food Retail, But Face Far Higher Modeled Food Insecurity — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Overture Places carries 438 food retail points in the city (425 food_and_beverage_store, 13 food_bank), a category that lumps corner stores with full supermark…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Car-Free Households Sit Slightly Closer to Food Retail, But Face Far Higher Modeled Food Insecurity",
+  "description": "Overture Places carries 438 food retail points in the city (425 food_and_beverage_store, 13 food_bank), a category that lumps corner stores with full supermarkets. Cross-checked against the city's own business-licenses roll filtered to SIC major-group 54 (retail food stores, codes 5400-5499), 174 licensed food businesses exist citywide (100 under the plurality status code 62, 74 under codes 98/99); 71 of those 174 licensed food businesses have no Overture point within 100 m, and 335 of the 438 Overture food points have no licensed business within 100 m -- the two sources disagree more than they agree, which is expected given Overture mixes convenience stores, gas-station marts and beverage shops into the same category as licensed grocers. Bucketing all 314 block groups by car-free household share, the 132 block groups at 20% or more car-free have a median distance-to-food of 331 m (household-weighted share within 400 m: 60%, within 800 m: 95%), versus 376 m for the 182 block groups under 20% car-free (400 m: 54%, 800 m: 90%) -- confirming the drafting calibration that car-free-heavy block groups sit slightly closer to food retail because car-freeness tracks density, not isolation. The honest gap is store type and food insecurity, not raw distance: CDC PLACES modeled food insecurity averages 33.4% in car-free-heavy block groups versus 18.4% elsewhere, and lack-of-transportation averages 18.6% versus 11.0%. Ranking all block groups on a composite of distance, car-free share and food insecurity (each standardized), the single worst-off block group is 295101212002, at 811 m from the nearest food point, 48% car-free households and 44.9% modeled food insecurity. Metro GTFS transit-stops and transit-routes are pending ingestion in this catalog, so nearest-bus-stop distance and route frequency per block group cannot be computed; once those land, the composite ranking above should be recomputed with a transit-access term added.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/food-access-car-free-households-and-transit/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Redlining, Health, Income &amp; Equity</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">Redlining, Health, Income &amp; Equity</span>
+      <span class="pill pill-table">6 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">How far are car-free households from a full-service grocery, how does that line up with CDC PLACES food insecurity and lack of transportation, and which block groups are farthest from both a store and a bus stop?</p>
+    <h1>Car-Free Households Sit Slightly Closer to Food Retail, But Face Far Higher Modeled Food Insecurity</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Overture Places carries 438 food retail points in the city (425 food_and_beverage_store, 13 food_bank), a category that lumps corner stores with full supermarkets. Cross-checked against the city&#39;s own business-licenses roll filtered to SIC major-group 54 (retail food stores, codes 5400-5499), 174 licensed food businesses exist citywide (100 under the plurality status code 62, 74 under codes 98/99); 71 of those 174 licensed food businesses have no Overture point within 100 m, and 335 of the 438 Overture food points have no licensed business within 100 m -- the two sources disagree more than they agree, which is expected given Overture mixes convenience stores, gas-station marts and beverage shops into the same category as licensed grocers.</p>
+        <p class="lead">Bucketing all 314 block groups by car-free household share, the 132 block groups at 20% or more car-free have a median distance-to-food of 331 m (household-weighted share within 400 m: 60%, within 800 m: 95%), versus 376 m for the 182 block groups under 20% car-free (400 m: 54%, 800 m: 90%) -- confirming the drafting calibration that car-free-heavy block groups sit slightly closer to food retail because car-freeness tracks density, not isolation.</p>
+        <p class="lead">The honest gap is store type and food insecurity, not raw distance: CDC PLACES modeled food insecurity averages 33.4% in car-free-heavy block groups versus 18.4% elsewhere, and lack-of-transportation averages 18.6% versus 11.0%. Ranking all block groups on a composite of distance, car-free share and food insecurity (each standardized), the single worst-off block group is 295101212002, at 811 m from the nearest food point, 48% car-free households and 44.9% modeled food insecurity.</p>
+        <p class="lead">Metro GTFS transit-stops and transit-routes are pending ingestion in this catalog, so nearest-bus-stop distance and route frequency per block group cannot be computed; once those land, the composite ranking above should be recomputed with a transit-access term added.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/food-access-car-free-households-and-transit/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for overture-places, acs-block-groups, cdc-places, and business-licenses. How far are car-free households from groceries, and how does that track food insecurity and lack of transportation? In DuckDB with spatial and httpfs: take food retail from overture-places WHERE basic_category IN (&#39;food_and_beverage_store&#39;, &#39;food_bank&#39;) — 425 and 13 points in the extract — and keep categories and names so corner stores can be separated from supermarkets by name and category detail; cross-check against business-licenses (USER_Trade_Name, USER_Space_Use_Cd_, USER_Nbr__Of_Employees, USER_Status_Cd_, USER_Tax_Year) as the city&#39;s own ground truth, and report how many licensed food businesses have no Overture match and vice versa. Transform both layers and block-group centroids to EPSG:26915 with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true), then compute each block group&#39;s distance to the nearest store with min(ST_Distance(...)) and bucket block groups by pct_hh_no_vehicle (20% or more car-free versus under 20%), reporting median metres to food retail and the share within 400 m and 800 m per bucket, weighted by households and hh_no_vehicle. Join cdc-places at tract level via left(bg.geoid, 11) for foodinsecu, lacktrpt, diabetes, obesity and ghlth with their _lo and _hi limits, and rank block groups on a composite of distance, car-free share and food insecurity. The validated calibration: car-free-heavy block groups sit slightly closer to food retail (median 339 m versus 379 m) because car-freeness tracks density — the honest finding is about store type and transit, not raw distance. State plainly that Metro GTFS transit-stops and transit-routes are pending ingestion, so the bus-access half of the question cannot be answered yet: once those land, the analysis should add nearest-stop distance and route frequency per block group and recompute the composite. Caveats: Overture&#39;s food_and_beverage_store category lumps corner stores with full supermarkets, so this measures proximity to any food retail, not to a grocery; Overture is not city data and carries confidence and operating_status fields; straight-line distance is not walking distance; and PLACES values are modeled estimates." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Food Retail Access, Car-Free Households, and Food Insecurity by Block Group">
+    <div id="sa-q-map-root" data-question-id="food-access-car-free-households-and-transit" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Food Retail Access, Car-Free Households, and Food Insecurity by Block Group</h2>
+          <p class="sa-q-map-sub">Circle color = distance to nearest food retail point; diamonds = Overture food retail / food bank locations</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Overture Food Retail Points</div>
+      <div class="kpi-val">438</div>
+      <div class="kpi-detail">425 food_and_beverage_store + 13 food_bank</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Licensed Food Businesses (SIC 54)</div>
+      <div class="kpi-val">174</div>
+      <div class="kpi-detail">71 have no Overture match within 100m; 335 Overture points have no license match</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Median Distance: Car-Free vs Not</div>
+      <div class="kpi-val">331 m vs 376 m</div>
+      <div class="kpi-detail">20%+ car-free block groups (n=132) vs under 20% (n=182) — car-free areas are closer, not farther</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Food Insecurity: Car-Free vs Not</div>
+      <div class="kpi-val">33.4% vs 18.4%</div>
+      <div class="kpi-detail">CDC PLACES modeled estimate, tract-level, averaged by block-group bucket</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Bus-Access Half of Question</div>
+      <div class="kpi-val">Not yet answerable</div>
+      <div class="kpi-detail">Metro GTFS transit-stops/transit-routes pending ingestion</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Top 15 Block Groups Farthest From Food Retail With Highest Car-Free Share and Food Insecurity</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Block Group GEOID</th><th class="r">Distance to Nearest Food Retail (m)</th><th class="r">% Car-Free Households</th><th class="r">Modeled Food Insecurity</th><th class="r">Modeled Lack of Transportation</th><th class="r">Median HH Income</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">295101212002</td><td class="r">811</td><td class="r">47.8%</td><td class="r">44.9%</td><td class="r">24.8%</td><td class="r">$21,518</td>
+          </tr>
+          <tr>
+            <td class="l">295101275001</td><td class="r">684</td><td class="r">61.5%</td><td class="r">38.6%</td><td class="r">21.8%</td><td class="r">$15,900</td>
+          </tr>
+          <tr>
+            <td class="l">295101156001</td><td class="r">763</td><td class="r">61.1%</td><td class="r">31.9%</td><td class="r">17.3%</td><td class="r">N/A</td>
+          </tr>
+          <tr>
+            <td class="l">295101062002</td><td class="r">342</td><td class="r">60.6%</td><td class="r">58.8%</td><td class="r">33.4%</td><td class="r">N/A</td>
+          </tr>
+          <tr>
+            <td class="l">295101277003</td><td class="r">472</td><td class="r">43.3%</td><td class="r">63.4%</td><td class="r">36.7%</td><td class="r">$18,516</td>
+          </tr>
+          <tr>
+            <td class="l">295101104003</td><td class="r">450</td><td class="r">59.0%</td><td class="r">45.3%</td><td class="r">24.1%</td><td class="r">$53,329</td>
+          </tr>
+          <tr>
+            <td class="l">295101278002</td><td class="r">806</td><td class="r">43.2%</td><td class="r">35.1%</td><td class="r">21.5%</td><td class="r">$18,636</td>
+          </tr>
+          <tr>
+            <td class="l">295101062001</td><td class="r">454</td><td class="r">38.4%</td><td class="r">58.8%</td><td class="r">33.4%</td><td class="r">N/A</td>
+          </tr>
+          <tr>
+            <td class="l">295101273001</td><td class="r">900</td><td class="r">50.7%</td><td class="r">16.7%</td><td class="r">10.3%</td><td class="r">$34,313</td>
+          </tr>
+          <tr>
+            <td class="l">295101101002</td><td class="r">375</td><td class="r">49.5%</td><td class="r">46.7%</td><td class="r">25.2%</td><td class="r">$9,583</td>
+          </tr>
+          <tr>
+            <td class="l">295101111002</td><td class="r">486</td><td class="r">50.4%</td><td class="r">37.8%</td><td class="r">21.1%</td><td class="r">$2,499</td>
+          </tr>
+          <tr>
+            <td class="l">295101015001</td><td class="r">426</td><td class="r">62.4%</td><td class="r">31.1%</td><td class="r">17.4%</td><td class="r">$56,268</td>
+          </tr>
+          <tr>
+            <td class="l">295101083002</td><td class="r">644</td><td class="r">30.8%</td><td class="r">43.0%</td><td class="r">22.7%</td><td class="r">$43,659</td>
+          </tr>
+          <tr>
+            <td class="l">295101063001</td><td class="r">619</td><td class="r">35.4%</td><td class="r">40.6%</td><td class="r">21.1%</td><td class="r">$42,311</td>
+          </tr>
+          <tr>
+            <td class="l">295101014001</td><td class="r">804</td><td class="r">37.0%</td><td class="r">24.2%</td><td class="r">13.7%</td><td class="r">$48,938</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> Metro GTFS transit-stops and transit-routes are pending ingestion in this catalog, so the bus-access half of the question -- nearest-stop distance and route frequency per block group -- cannot be answered; once those land, the composite ranking here should be recomputed with a transit-access term. Overture&#39;s food_and_beverage_store category lumps corner stores, gas-station marts and beverage shops in with full supermarkets, so distance here measures proximity to any food retail, not specifically to a grocery; Overture is not city data and the confidence/operating_status fields were not filtered on, so some points may be closed or low-confidence.</p>
+    <p class="caveat">The business-licenses cross-check uses USER_Space_Use_Cd_ in the 5400-5499 range (SIC major-group 54, retail food stores) as a proxy for &#39;licensed food business&#39; -- this code and USER_Status_Cd_ are undocumented city codes with no published data dictionary, so the active/inactive split (status 62 vs 98/99) is inferred from value frequency, not verified; a 100m match radius was used for the Overture-vs-license cross-check and is itself a judgment call, not a documented standard.</p>
+    <p class="caveat">Straight-line (centroid-to-point) distance in EPSG:26915 is used throughout and is not walking distance and does not account for the Mississippi River, rail lines or highway barriers. CDC PLACES values are modeled small-area estimates, not counts, and are joined at the tract level (left 11 digits of the block-group GEOID), so all block groups within the same tract share identical food-insecurity and lack-of-transportation figures.</p>
+    <p class="caveat">No block group had a NULL pct_hh_no_vehicle or a tract with no CDC PLACES match in this run (0 of 314), so no rows were dropped from the bucket or composite analysis.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/economy-and-business/overture-places/collection.json">Overture Places</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a> <a class="ds-chip" href="/314maps/#/people-and-equity/cdc-places/collection.json">CDC PLACES Health Measures</a> <a class="ds-chip" href="/314maps/#/economy-and-business/business-licenses/collection.json">Business Licenses</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/transit-stops/collection.json">Transit Stops (pending ingestion)</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/transit-routes/collection.json">Transit Routes (pending ingestion)</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Food Access, Car-Free Households, and Transit (transit half pending ingestion)
+-- How far are car-free households from a full-service grocery, how does that line up with
+-- CDC PLACES food insecurity and lack of transportation, and which block groups are farthest
+-- from both a store and a bus stop?
+--
+-- NOTE: Metro GTFS transit-stops and transit-routes are PENDING INGESTION in this catalog.
+-- This query computes the full food-access-vs-car-free-household analysis from datasets that
+-- DO exist (overture-places, acs-block-groups, cdc-places, business-licenses). The bus-access
+-- half of the question cannot be answered yet -- see caveats in the matching .json.
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Moderate: 314 block groups x 438 food points + 6,239 business licenses -&gt; login node is fine.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. Food retail from Overture Places: food_and_beverage_store + food_bank (425 + 13 = 438 pts).
+CREATE TEMP TABLE food_pts AS
+SELECT id, basic_category, names.primary AS name, confidence, operating_status,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/overture-places/overture-places.parquet&#39;)
+WHERE basic_category IN (&#39;food_and_beverage_store&#39;, &#39;food_bank&#39;);
+
+-- Headline count (validate against the agentPrompt&#39;s calibration: 425 + 13).
+SELECT basic_category, count(*) FROM food_pts GROUP BY 1;
+
+-- 2. Business licenses ground truth: SIC major-group 54 (Retail Food Stores), space-use code
+--    5400-5499 (5411 Grocery Stores, 5421 Meat Markets, 5441 Candy, 5451 Dairy, 5461 Bakeries,
+--    5499 Misc. Food Stores -- this catalog stores a rounded 10s-digit code, e.g. 5410, 5461).
+--    USER_Status_Cd_ is an undocumented city code; 62 is the plurality value and is treated as
+--    &quot;active&quot; by volume, 98/99 as inactive/closed -- stated as an assumption, not verified.
+CREATE TEMP TABLE licensed_food AS
+SELECT OBJECTID, USER_Trade_Name, USER_Space_Use_Cd_, USER_Status_Cd_, USER_Nbr__Of_Employees,
+       USER_Tax_Year, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/business-licenses/business-licenses.parquet&#39;)
+WHERE USER_Space_Use_Cd_ BETWEEN 5400 AND 5499;
+
+SELECT count(*) AS licensed_food_n,
+       count(*) FILTER (USER_Status_Cd_ = 62) AS status_62,
+       count(*) FILTER (USER_Status_Cd_ IN (98, 99)) AS status_98_99
+FROM licensed_food;
+
+-- 3. Cross-match: licensed food businesses with no Overture food point within 100m, and vice versa.
+SELECT count(*) AS licensed_with_no_overture_match_100m
+FROM licensed_food l
+WHERE NOT EXISTS (SELECT 1 FROM food_pts f WHERE ST_Distance(l.g26915, f.g26915) &lt;= 100);
+
+SELECT count(*) AS overture_with_no_licensed_match_100m
+FROM food_pts f
+WHERE NOT EXISTS (SELECT 1 FROM licensed_food l WHERE ST_Distance(f.g26915, l.g26915) &lt;= 100);
+
+-- 4. Block-group centroids + car-free share + households, transformed once.
+CREATE TEMP TABLE bg AS
+SELECT geoid, left(geoid, 11) AS tract_geoid, population, households, hh_no_vehicle,
+       pct_hh_no_vehicle, median_hh_income,
+       ST_Transform(ST_Centroid(geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS centroid_26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+
+-- 5. Nearest food-retail distance per block group (straight-line, EPSG:26915 metres).
+CREATE TEMP TABLE bg_dist AS
+SELECT bg.geoid, bg.tract_geoid, bg.households, bg.hh_no_vehicle, bg.pct_hh_no_vehicle,
+       bg.median_hh_income,
+       (SELECT min(ST_Distance(bg.centroid_26915, f.g26915)) FROM food_pts f) AS dist_m
+FROM bg;
+
+-- 6. CDC PLACES (tract-level) joined via left(bg.geoid,11).
+CREATE TEMP TABLE cdc AS
+SELECT geoid, foodinsecu, foodinsecu_lo, foodinsecu_hi, lacktrpt, lacktrpt_lo, lacktrpt_hi,
+       diabetes, obesity, ghlth
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/cdc-places/cdc-places.parquet&#39;);
+
+CREATE TEMP TABLE bg_full AS
+SELECT d.*, c.foodinsecu, c.foodinsecu_lo, c.foodinsecu_hi, c.lacktrpt, c.lacktrpt_lo, c.lacktrpt_hi,
+       c.diabetes, c.obesity, c.ghlth
+FROM bg_dist d LEFT JOIN cdc c ON d.tract_geoid = c.geoid;
+
+-- 7. Bucket by car-free share (&gt;=20% vs &lt;20%): median distance + share within 400m/800m,
+--    weighted by households and hh_no_vehicle.
+SELECT CASE WHEN pct_hh_no_vehicle &gt;= 20 THEN &#39;20%+ car-free&#39; ELSE &#39;under 20% car-free&#39; END AS bucket,
+       count(*) AS n_bg,
+       median(dist_m) AS median_dist_m,
+       sum(households) AS total_hh,
+       sum(hh_no_vehicle) AS total_hh_no_vehicle,
+       sum(CASE WHEN dist_m &lt;= 400 THEN households ELSE 0 END)::DOUBLE / sum(households) AS hh_share_400m,
+       sum(CASE WHEN dist_m &lt;= 800 THEN households ELSE 0 END)::DOUBLE / sum(households) AS hh_share_800m,
+       sum(CASE WHEN dist_m &lt;= 400 THEN hh_no_vehicle ELSE 0 END)::DOUBLE / sum(hh_no_vehicle) AS carfree_share_400m,
+       sum(CASE WHEN dist_m &lt;= 800 THEN hh_no_vehicle ELSE 0 END)::DOUBLE / sum(hh_no_vehicle) AS carfree_share_800m,
+       avg(foodinsecu) AS avg_foodinsecu,
+       avg(lacktrpt) AS avg_lacktrpt
+FROM bg_full
+WHERE pct_hh_no_vehicle IS NOT NULL
+GROUP BY 1;
+
+-- 8. Composite ranking: distance (z), car-free share (z), food insecurity (z) -- farthest from
+--    both store and (eventually) bus stop.
+WITH stats AS (
+  SELECT avg(dist_m) AS mu_d, stddev(dist_m) AS sd_d,
+         avg(pct_hh_no_vehicle) AS mu_v, stddev(pct_hh_no_vehicle) AS sd_v,
+         avg(foodinsecu) AS mu_f, stddev(foodinsecu) AS sd_f
+  FROM bg_full WHERE pct_hh_no_vehicle IS NOT NULL AND foodinsecu IS NOT NULL
+)
+SELECT b.geoid, b.dist_m, b.pct_hh_no_vehicle, b.foodinsecu, b.lacktrpt, b.median_hh_income,
+       ((b.dist_m - s.mu_d) / s.sd_d + (b.pct_hh_no_vehicle - s.mu_v) / s.sd_v
+        + (b.foodinsecu - s.mu_f) / s.sd_f) AS composite_z
+FROM bg_full b, stats s
+WHERE b.pct_hh_no_vehicle IS NOT NULL AND b.foodinsecu IS NOT NULL
+ORDER BY composite_z DESC
+LIMIT 20;
+
+-- Caveats baked into this query: Overture&#39;s food_and_beverage_store category lumps corner
+-- stores with full supermarkets, so this measures proximity to any food retail, not to a
+-- grocery; Overture is not city data and carries confidence/operating_status fields that were
+-- not filtered on here; straight-line distance is not walking distance; PLACES values are
+-- modeled small-area estimates, not counts; USER_Status_Cd_ and USER_Space_Use_Cd_ in
+-- business-licenses are undocumented city codes, inferred here from the SIC major-group-54
+-- numbering convention, not confirmed against a city data dictionary; and Metro GTFS
+-- transit-stops/transit-routes are pending ingestion, so nearest-bus-stop distance and route
+-- frequency cannot be computed -- the bus-access half of the question is unanswered.
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Food Access, Car-Free Households, and Transit (transit half pending ingestion)
+-- How far are car-free households from a full-service grocery, how does that line up with
+-- CDC PLACES food insecurity and lack of transportation, and which block groups are farthest
+-- from both a store and a bus stop?
+--
+-- NOTE: Metro GTFS transit-stops and transit-routes are PENDING INGESTION in this catalog.
+-- This query computes the full food-access-vs-car-free-household analysis from datasets that
+-- DO exist (overture-places, acs-block-groups, cdc-places, business-licenses). The bus-access
+-- half of the question cannot be answered yet -- see caveats in the matching .json.
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+-- Moderate: 314 block groups x 438 food points + 6,239 business licenses -&gt; login node is fine.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;16GB&#39;;
+
+-- 1. Food retail from Overture Places: food_and_beverage_store + food_bank (425 + 13 = 438 pts).
+CREATE TEMP TABLE food_pts AS
+SELECT id, basic_category, names.primary AS name, confidence, operating_status,
+       ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+       geometry AS g4326
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/overture-places/overture-places.parquet&#39;)
+WHERE basic_category IN (&#39;food_and_beverage_store&#39;, &#39;food_bank&#39;);
+
+-- Headline count (validate against the agentPrompt&#39;s calibration: 425 + 13).
+SELECT basic_category, count(*) FROM food_pts GROUP BY 1;
+
+-- 2. Business licenses ground truth: SIC major-group 54 (Retail Food Stores), space-use code
+--    5400-5499 (5411 Grocery Stores, 5421 Meat Markets, 5441 Candy, 5451 Dairy, 5461 Bakeries,
+--    5499 Misc. Food Stores -- this catalog stores a rounded 10s-digit code, e.g. 5410, 5461).
+--    USER_Status_Cd_ is an undocumented city code; 62 is the plurality value and is treated as
+--    &quot;active&quot; by volume, 98/99 as inactive/closed -- stated as an assumption, not verified.
+CREATE TEMP TABLE licensed_food AS
+SELECT OBJECTID, USER_Trade_Name, USER_Space_Use_Cd_, USER_Status_Cd_, USER_Nbr__Of_Employees,
+       USER_Tax_Year, ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/business-licenses/business-licenses.parquet&#39;)
+WHERE USER_Space_Use_Cd_ BETWEEN 5400 AND 5499;
+
+SELECT count(*) AS licensed_food_n,
+       count(*) FILTER (USER_Status_Cd_ = 62) AS status_62,
+       count(*) FILTER (USER_Status_Cd_ IN (98, 99)) AS status_98_99
+FROM licensed_food;
+
+-- 3. Cross-match: licensed food businesses with no Overture food point within 100m, and vice versa.
+SELECT count(*) AS licensed_with_no_overture_match_100m
+FROM licensed_food l
+WHERE NOT EXISTS (SELECT 1 FROM food_pts f WHERE ST_Distance(l.g26915, f.g26915) &lt;= 100);
+
+SELECT count(*) AS overture_with_no_licensed_match_100m
+FROM food_pts f
+WHERE NOT EXISTS (SELECT 1 FROM licensed_food l WHERE ST_Distance(f.g26915, l.g26915) &lt;= 100);
+
+-- 4. Block-group centroids + car-free share + households, transformed once.
+CREATE TEMP TABLE bg AS
+SELECT geoid, left(geoid, 11) AS tract_geoid, population, households, hh_no_vehicle,
+       pct_hh_no_vehicle, median_hh_income,
+       ST_Transform(ST_Centroid(geometry), &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS centroid_26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;);
+
+-- 5. Nearest food-retail distance per block group (straight-line, EPSG:26915 metres).
+CREATE TEMP TABLE bg_dist AS
+SELECT bg.geoid, bg.tract_geoid, bg.households, bg.hh_no_vehicle, bg.pct_hh_no_vehicle,
+       bg.median_hh_income,
+       (SELECT min(ST_Distance(bg.centroid_26915, f.g26915)) FROM food_pts f) AS dist_m
+FROM bg;
+
+-- 6. CDC PLACES (tract-level) joined via left(bg.geoid,11).
+CREATE TEMP TABLE cdc AS
+SELECT geoid, foodinsecu, foodinsecu_lo, foodinsecu_hi, lacktrpt, lacktrpt_lo, lacktrpt_hi,
+       diabetes, obesity, ghlth
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/cdc-places/cdc-places.parquet&#39;);
+
+CREATE TEMP TABLE bg_full AS
+SELECT d.*, c.foodinsecu, c.foodinsecu_lo, c.foodinsecu_hi, c.lacktrpt, c.lacktrpt_lo, c.lacktrpt_hi,
+       c.diabetes, c.obesity, c.ghlth
+FROM bg_dist d LEFT JOIN cdc c ON d.tract_geoid = c.geoid;
+
+-- 7. Bucket by car-free share (&gt;=20% vs &lt;20%): median distance + share within 400m/800m,
+--    weighted by households and hh_no_vehicle.
+SELECT CASE WHEN pct_hh_no_vehicle &gt;= 20 THEN &#39;20%+ car-free&#39; ELSE &#39;under 20% car-free&#39; END AS bucket,
+       count(*) AS n_bg,
+       median(dist_m) AS median_dist_m,
+       sum(households) AS total_hh,
+       sum(hh_no_vehicle) AS total_hh_no_vehicle,
+       sum(CASE WHEN dist_m &lt;= 400 THEN households ELSE 0 END)::DOUBLE / sum(households) AS hh_share_400m,
+       sum(CASE WHEN dist_m &lt;= 800 THEN households ELSE 0 END)::DOUBLE / sum(households) AS hh_share_800m,
+       sum(CASE WHEN dist_m &lt;= 400 THEN hh_no_vehicle ELSE 0 END)::DOUBLE / sum(hh_no_vehicle) AS carfree_share_400m,
+       sum(CASE WHEN dist_m &lt;= 800 THEN hh_no_vehicle ELSE 0 END)::DOUBLE / sum(hh_no_vehicle) AS carfree_share_800m,
+       avg(foodinsecu) AS avg_foodinsecu,
+       avg(lacktrpt) AS avg_lacktrpt
+FROM bg_full
+WHERE pct_hh_no_vehicle IS NOT NULL
+GROUP BY 1;
+
+-- 8. Composite ranking: distance (z), car-free share (z), food insecurity (z) -- farthest from
+--    both store and (eventually) bus stop.
+WITH stats AS (
+  SELECT avg(dist_m) AS mu_d, stddev(dist_m) AS sd_d,
+         avg(pct_hh_no_vehicle) AS mu_v, stddev(pct_hh_no_vehicle) AS sd_v,
+         avg(foodinsecu) AS mu_f, stddev(foodinsecu) AS sd_f
+  FROM bg_full WHERE pct_hh_no_vehicle IS NOT NULL AND foodinsecu IS NOT NULL
+)
+SELECT b.geoid, b.dist_m, b.pct_hh_no_vehicle, b.foodinsecu, b.lacktrpt, b.median_hh_income,
+       ((b.dist_m - s.mu_d) / s.sd_d + (b.pct_hh_no_vehicle - s.mu_v) / s.sd_v
+        + (b.foodinsecu - s.mu_f) / s.sd_f) AS composite_z
+FROM bg_full b, stats s
+WHERE b.pct_hh_no_vehicle IS NOT NULL AND b.foodinsecu IS NOT NULL
+ORDER BY composite_z DESC
+LIMIT 20;
+
+-- Caveats baked into this query: Overture&#39;s food_and_beverage_store category lumps corner
+-- stores with full supermarkets, so this measures proximity to any food retail, not to a
+-- grocery; Overture is not city data and carries confidence/operating_status fields that were
+-- not filtered on here; straight-line distance is not walking distance; PLACES values are
+-- modeled small-area estimates, not counts; USER_Status_Cd_ and USER_Space_Use_Cd_ in
+-- business-licenses are undocumented city codes, inferred here from the SIC major-group-54
+-- numbering convention, not confirmed against a city data dictionary; and Metro GTFS
+-- transit-stops/transit-routes are pending ingestion, so nearest-bus-stop distance and route
+-- frequency cannot be computed -- the bus-access half of the question is unanswered.
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Redlining, Health, Income &amp; Equity Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/holc-grades-vacancy-canopy-health-today/">
+        <span class="item-title">Ninety years later, the 1930s map still predicts the city</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Against the 1930s HOLC grades — 31 A, 40 B, 39 C and 16 D polygons — how do today&#39;s vacancy density, street-tree canopy, assessed values and CDC PLACES health outcomes line up, and which D-graded areas have broken the pattern?</span>
+      </a></li>
+      <li><a href="/314maps/questions/holc-grades-tree-canopy-and-heat-exposure/">
+        <span class="item-title">The shade gap is a redlining gap</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How does street-tree stocking, trunk size and land cover differ across the 1930s HOLC grades today, and which block groups combine the least canopy with the highest senior and asthma burden?</span>
+      </a></li>
+      <li><a href="/314maps/questions/modeled-health-versus-survey-uninsured/">
+        <span class="item-title">Two federal datasets, one question, different answers</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Across the city&#39;s 104 tracts, how closely does CDC PLACES modeled lack of health-care access match the ACS survey&#39;s uninsured rate — and where does St. Louis sit against all 83,522 US tracts on diabetes, asthma, mental health and food insecurity?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

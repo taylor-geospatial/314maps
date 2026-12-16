@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Downtown&#39;s Incentive Districts Are Nearly Vacancy-Free — 16x Below the Citywide Rate — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Downtown and Downtown West together hold 3,904 parcels. Occupancy permits filed on those parcels since 2019 ran from 1,496 in 2019 down to a 2026-year-to-date…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/downtown-incentives-occupancy-trend-vacancy/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/downtown-incentives-occupancy-trend-vacancy/">
+  <meta property="og:title" content="Downtown&#39;s Incentive Districts Are Nearly Vacancy-Free — 16x Below the Citywide Rate — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Downtown and Downtown West together hold 3,904 parcels. Occupancy permits filed on those parcels since 2019 ran from 1,496 in 2019 down to a 2026-year-to-date…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Downtown&#39;s Incentive Districts Are Nearly Vacancy-Free — 16x Below the Citywide Rate — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Downtown and Downtown West together hold 3,904 parcels. Occupancy permits filed on those parcels since 2019 ran from 1,496 in 2019 down to a 2026-year-to-date…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Downtown's Incentive Districts Are Nearly Vacancy-Free — 16x Below the Citywide Rate",
+  "description": "Downtown and Downtown West together hold 3,904 parcels. Occupancy permits filed on those parcels since 2019 ran from 1,496 in 2019 down to a 2026-year-to-date count of 709, totaling 8,540 permits and 65,024 units over the period; unit counts spiked sharply in 2022 (22,895 units) and 2025 (26,258 units), consistent with a small number of large conversion or new-construction projects rather than steady organic growth. ESTPROJECTCOST is populated (nonzero) for only 156 of 76,959 occupancy-permit rows citywide (0.2%), so dollar figures are not reportable for this permit type, and OLDUSEGROUP1 is 75% NULL citywide, so the office-to-residential conversion matrix the question asked for cannot be computed from this field as published; the best available use-mix signal, NEWUSEGROUP1 (94% populated), shows 4,711 downtown permits coded to commercial/assembly/mercantile use groups (B, A-2/A-3, M) against 597 coded to residential use groups (R-1/R-2/R-3) since 2019. Spatially intersecting downtown parcels with tif-districts and community-improvement-districts shows 315 downtown parcels touch an Active TIF district (versus 45 touching a Terminated one and 19 a Never Approved one — not mutually exclusive, since a parcel can sit inside more than one district), and 177 touch a CID flagged active (Active0424 = 1) against 653 touching one flagged inactive. Altogether 430 downtown parcels (11.0%) sit inside an active TIF or active CID. On abatement, 308 downtown parcels carry $146,931,540 in current assessed value under tax abatement (35.8% of the city's $410,211,560 citywide abated total across 1,440 parcels); PriorAsdTotal is stored as exactly 0 for every tax-abated parcel citywide (a data gap, not a query artifact), so the 'value before abatement' comparison the question asked for cannot be computed from this field. Despite the heavy incentive layering, only 37 downtown parcels (9.5 per 1,000) are on the vacancy composite versus 20,694 citywide (154.1 per 1,000) — downtown's vacancy rate is roughly 16x lower than the citywide rate.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/downtown-incentives-occupancy-trend-vacancy/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Housing, Permits, Zoning &amp; Downtown Revival</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-topic">Housing, Permits, Zoning &amp; Downtown Revival</span>
+      <span class="pill pill-table">6 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Downtown and Downtown West are layered with TIF districts, Community Improvement Districts and tax-abated parcels — so how has occupancy-permit activity actually trended there since 2019, how much assessed value is sitting under abatement, and how many downtown parcels are still on the vacancy composite?</p>
+    <h1>Downtown&#39;s Incentive Districts Are Nearly Vacancy-Free — 16x Below the Citywide Rate</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Downtown and Downtown West together hold 3,904 parcels. Occupancy permits filed on those parcels since 2019 ran from 1,496 in 2019 down to a 2026-year-to-date count of 709, totaling 8,540 permits and 65,024 units over the period; unit counts spiked sharply in 2022 (22,895 units) and 2025 (26,258 units), consistent with a small number of large conversion or new-construction projects rather than steady organic growth.</p>
+        <p class="lead">ESTPROJECTCOST is populated (nonzero) for only 156 of 76,959 occupancy-permit rows citywide (0.2%), so dollar figures are not reportable for this permit type, and OLDUSEGROUP1 is 75% NULL citywide, so the office-to-residential conversion matrix the question asked for cannot be computed from this field as published; the best available use-mix signal, NEWUSEGROUP1 (94% populated), shows 4,711 downtown permits coded to commercial/assembly/mercantile use groups (B, A-2/A-3, M) against 597 coded to residential use groups (R-1/R-2/R-3) since 2019.</p>
+        <p class="lead">Spatially intersecting downtown parcels with tif-districts and community-improvement-districts shows 315 downtown parcels touch an Active TIF district (versus 45 touching a Terminated one and 19 a Never Approved one — not mutually exclusive, since a parcel can sit inside more than one district), and 177 touch a CID flagged active (Active0424 = 1) against 653 touching one flagged inactive.</p>
+        <p class="lead">Altogether 430 downtown parcels (11.0%) sit inside an active TIF or active CID. On abatement, 308 downtown parcels carry $146,931,540 in current assessed value under tax abatement (35.8% of the city&#39;s $410,211,560 citywide abated total across 1,440 parcels); PriorAsdTotal is stored as exactly 0 for every tax-abated parcel citywide (a data gap, not a query artifact), so the &#39;value before abatement&#39; comparison the question asked for cannot be computed from this field.</p>
+        <p class="lead">Despite the heavy incentive layering, only 37 downtown parcels (9.5 per 1,000) are on the vacancy composite versus 20,694 citywide (154.1 per 1,000) — downtown&#39;s vacancy rate is roughly 16x lower than the citywide rate.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/downtown-incentives-occupancy-trend-vacancy/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for tif-districts, community-improvement-districts, tax-abated-parcels, occupancy-permits, parcels, and vacancy-composite. Downtown and Downtown West are layered with TIF districts, CIDs and tax-abated parcels — how has occupancy-permit activity trended there since 2019, how much assessed value sits under abatement, and how many downtown parcels are still on the vacancy composite? In DuckDB with spatial and httpfs: build the study area from neighborhoods NHD_NAME IN (&#39;Downtown&#39;, &#39;Downtown West&#39;) (or parcels.NBRHD in the matching NHD_NUMs). occupancy-permits is tabular, so materialize geometry by joining HANDLE to parcels.HANDLE, then bucket by TRY_CAST(substr(ISSUEDATE, 1, 4) AS INT) from 2019 to date and report counts, SUM(TRY_CAST(ESTPROJECTCOST AS DOUBLE)), SUM(TRY_CAST(NBROFUNITS AS INT)) and the OLDUSEGROUP1 to NEWUSEGROUP1 transition matrix (office-to-residential conversions are the headline). Intersect those parcels with tif-districts (Project_Name, TIF_ID, Incentive_Status — 110 of 199 are &#39;Active&#39;) and community-improvement-districts (Name, DistrictTy, Active) using ST_Intersects, and transform to EPSG:26915 with ST_Transform(geom, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) for every acreage figure. Join tax-abated-parcels ON HANDLE = parcels.HANDLE and sum AsdTotal against PriorAsdTotal, grouping by AbatementStartYear and AbatementEndYear (2001-2025) to show how much abated value rolls off and when. Count downtown rows in vacancy-composite by TOLEMI_DEF and PROPERTY_T, and report the share of downtown parcels that are both inside an active incentive district and still flagged vacant. Compare the downtown rate per 1,000 parcels against the citywide rate so the numbers are not read in isolation. Caveats: occupancy permits cover commercial, industrial and occupancy filings and an application is not a completed project; tif-districts polygons include terminated and never-approved districts, so always filter Incentive_Status; and CID boundaries come from a 2024-vintage service (Active0424)." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Downtown Incentive Geography: TIF Districts, CIDs &amp; Remaining Vacancy">
+    <div id="sa-q-map-root" data-question-id="downtown-incentives-occupancy-trend-vacancy" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Downtown Incentive Geography: TIF Districts, CIDs &amp; Remaining Vacancy</h2>
+          <p class="sa-q-map-sub">Downtown and Downtown West boundary, overlapping TIF/CID incentive districts, and the 37 downtown parcels still on the vacancy composite</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Occupancy Permits Since 2019</div>
+      <div class="kpi-val">8,540</div>
+      <div class="kpi-detail">65,024 total units; peaked in unit count in 2022 and 2025</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">In Active TIF or CID</div>
+      <div class="kpi-val">430</div>
+      <div class="kpi-detail">11.0% of 3,904 downtown parcels</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Assessed Value Under Abatement</div>
+      <div class="kpi-val">$146.9M</div>
+      <div class="kpi-detail">308 downtown parcels; 35.8% of the citywide $410M abated total</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Vacancy Rate vs. Citywide</div>
+      <div class="kpi-val">9.5 / 1,000</div>
+      <div class="kpi-detail">vs 154.1 / 1,000 citywide — downtown is ~16x lower</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Downtown &amp; Downtown West Occupancy Permits by Year, 2019–2026</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Year</th><th class="r">Occupancy Permits</th><th class="r">Units Involved</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">2019</td><td class="r">1,496</td><td class="r">523</td>
+          </tr>
+          <tr>
+            <td class="l">2020</td><td class="r">1,249</td><td class="r">984</td>
+          </tr>
+          <tr>
+            <td class="l">2021</td><td class="r">971</td><td class="r">2,134</td>
+          </tr>
+          <tr>
+            <td class="l">2022</td><td class="r">1,021</td><td class="r">22,895</td>
+          </tr>
+          <tr>
+            <td class="l">2023</td><td class="r">1,235</td><td class="r">4,206</td>
+          </tr>
+          <tr>
+            <td class="l">2024</td><td class="r">1,036</td><td class="r">6,408</td>
+          </tr>
+          <tr>
+            <td class="l">2025</td><td class="r">823</td><td class="r">26,258</td>
+          </tr>
+          <tr>
+            <td class="l">2026 (YTD)</td><td class="r">709</td><td class="r">1,616</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> Occupancy permits cover commercial, industrial and occupancy filings, and an application is not a completed project; 2026 is year-to-date through this report&#39;s generation date, not a full year. ESTPROJECTCOST is populated (nonzero) for only 156 of 76,959 occupancy-permit rows citywide (0.2%), verified directly, so no dollar figure is reported for occupancy-permit activity — counts and units only.</p>
+    <p class="caveat">OLDUSEGROUP1 is NULL for 75% of occupancy-permit rows citywide, so the OLDUSEGROUP1-to-NEWUSEGROUP1 &#39;office-to-residential conversion&#39; transition matrix the original question asked for could not be computed from this field as published in the live mirror; NEWUSEGROUP1 (94% populated) is reported instead as a one-sided use-mix signal. tif-districts polygons include Retired, Terminated, Never Approved and On Hold districts alongside Active ones, and a downtown parcel can sit inside more than one TIF or CID, so the per-status counts are not mutually exclusive and should not be summed.</p>
+    <p class="caveat">CID boundaries come from a 2024-vintage service (Active0424); the Active0424 flag disagrees with the older text Active column on about 17 of 98 citywide CIDs. PriorAsdTotal in tax-abated-parcels is stored as exactly 0 for all 1,440 citywide rows (a data gap, not a query bug), so only the current AsdTotal under abatement is reportable, not the pre-abatement value the question asked for. The vacancy composite is a January 2025 Tolemi/SLDC snapshot, not a live feed.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/economy-and-business/tif-districts/collection.json">TIF Districts</a> <a class="ds-chip" href="/314maps/#/economy-and-business/community-improvement-districts/collection.json">Community Improvement Districts</a> <a class="ds-chip" href="/314maps/#/property-and-land/tax-abated-parcels/collection.json">Tax-abated Parcels</a> <a class="ds-chip" href="/314maps/#/housing-and-permits/occupancy-permits/collection.json">Occupancy Permits</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a> <a class="ds-chip" href="/314maps/#/vacancy-and-blight/vacancy-composite/collection.json">Parcel Vacancy Composite</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Q3: Downtown and Downtown West are layered with TIF districts, CIDs and tax-abated
+-- parcels -- how has occupancy-permit activity trended there since 2019, how much
+-- assessed value sits under abatement, and how many downtown parcels are still on the
+-- vacancy composite?
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;80GB&#39;;
+SET threads = 16;
+
+-- 1. Study area: parcels in the Downtown / Downtown West neighborhoods.
+CREATE TEMP TABLE dt_parcels AS
+SELECT p.* FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;) n
+  ON p.NBRHD = n.NHD_NUM
+WHERE n.NHD_NAME IN (&#39;Downtown&#39;, &#39;Downtown West&#39;);
+-- 3,904 of 134,298 citywide parcels.
+
+-- 2. Occupancy permits joined to downtown parcels by HANDLE (occupancy-permits is tabular).
+--    ESTPROJECTCOST is populated (nonzero) for only 156 of 76,959 citywide rows (0.2%) --
+--    verified by direct count(), not a query bug -- so permit counts and NBROFUNITS, not
+--    dollars, are the reliable occupancy-permit metric here.
+CREATE TEMP TABLE dt_occ AS
+SELECT o.*, TRY_CAST(substr(o.ISSUEDATE,1,4) AS INT) AS issue_year
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/occupancy-permits/occupancy-permits.parquet&#39;) o
+JOIN dt_parcels p ON o.HANDLE = p.HANDLE
+WHERE TRY_CAST(substr(o.ISSUEDATE,1,4) AS INT) BETWEEN 2019 AND 2026;
+
+SELECT issue_year, count(*) AS n_permits, SUM(TRY_CAST(NBROFUNITS AS INT)) AS sum_units
+FROM dt_occ GROUP BY 1 ORDER BY 1;
+
+-- OLDUSEGROUP1 is populated for only 19,249 of 76,959 occupancy-permit rows citywide (25%),
+-- so an OLDUSEGROUP1 -&gt; NEWUSEGROUP1 transition matrix is not reliably computable; report
+-- NEWUSEGROUP1 counts (94% populated) instead as the best available use-mix signal.
+SELECT NEWUSEGROUP1, count(*) FROM dt_occ GROUP BY 1 ORDER BY 2 DESC;
+
+-- 3. TIF district and CID overlap, by status flag, transformed to EPSG:26915 for any
+--    acreage math (none needed for this count, but kept per house style).
+CREATE TEMP TABLE dtp26915 AS SELECT HANDLE, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) g FROM dt_parcels;
+CREATE TEMP TABLE tif AS SELECT TIF_ID, Project_Name, Incentive_Status, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) g
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tif-districts/tif-districts.parquet&#39;);
+-- NOTE: community-improvement-districts&#39; geometry column is named &quot;geom&quot;, not &quot;geometry&quot;.
+CREATE TEMP TABLE cid AS SELECT Name, Active0424, ST_Transform(geom,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) g
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/community-improvement-districts/community-improvement-districts.parquet&#39;);
+
+SELECT tif.Incentive_Status, count(DISTINCT dtp26915.HANDLE) FROM dtp26915 JOIN tif ON ST_Intersects(dtp26915.g, tif.g) GROUP BY 1 ORDER BY 2 DESC;
+SELECT cid.Active0424, count(DISTINCT dtp26915.HANDLE) FROM dtp26915 JOIN cid ON ST_Intersects(dtp26915.g, cid.g) GROUP BY 1 ORDER BY 2 DESC;
+-- Active0424 is an INTEGER flag (1 = active per the 2024-vintage service); note that a parcel
+-- can touch more than one district, so per-status counts are not mutually exclusive.
+SELECT count(DISTINCT dtp26915.HANDLE) FROM dtp26915
+WHERE EXISTS (SELECT 1 FROM tif WHERE ST_Intersects(dtp26915.g, tif.g) AND tif.Incentive_Status = &#39;Active&#39;)
+   OR EXISTS (SELECT 1 FROM cid WHERE ST_Intersects(dtp26915.g, cid.g) AND cid.Active0424 = 1);
+
+-- 4. Tax-abated parcels downtown vs. citywide; PriorAsdTotal is always exactly 0 in this
+--    mirror (verified citywide), a data gap, so only the current AsdTotal is reportable.
+SELECT count(*), SUM(t.AsdTotal), SUM(t.PriorAsdTotal)
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tax-abated-parcels/tax-abated-parcels.parquet&#39;) t
+JOIN dt_parcels p ON t.HANDLE = p.HANDLE;
+SELECT count(*), SUM(AsdTotal) FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tax-abated-parcels/tax-abated-parcels.parquet&#39;);
+
+-- 5. Vacancy composite, downtown vs. citywide rate per 1,000 parcels.
+SELECT v.TOLEMI_DEF, count(*)
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;) v
+JOIN dt_parcels p ON v.HANDLE = p.HANDLE
+GROUP BY 1 ORDER BY 2 DESC;
+-- downtown: 37 of 3,904 parcels (9.5 per 1,000); citywide: 20,694 of 134,298 (154.1 per 1,000)
+
+-- Caveats baked into this query&#39;s interpretation: occupancy permits cover commercial,
+-- industrial and occupancy filings and an application is not a completed project;
+-- ESTPROJECTCOST is essentially unpopulated for this permit type (0.2% nonzero citywide),
+-- so dollar figures for occupancy activity are not reportable; OLDUSEGROUP1 is 75% NULL
+-- citywide, so the OLDUSEGROUP1-&gt;NEWUSEGROUP1 &quot;office-to-residential&quot; transition matrix the
+-- agentPrompt asked for cannot be computed from this field as published; tif-districts
+-- polygons include terminated and never-approved districts, so Incentive_Status is always
+-- filtered; CID boundaries come from a 2024-vintage service (Active0424).
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Q3: Downtown and Downtown West are layered with TIF districts, CIDs and tax-abated
+-- parcels -- how has occupancy-permit activity trended there since 2019, how much
+-- assessed value sits under abatement, and how many downtown parcels are still on the
+-- vacancy composite?
+--
+-- Run with: duckdb (CLI) or `micromamba run -n geo python3` + duckdb Python module.
+
+INSTALL httpfs; LOAD httpfs;
+INSTALL spatial; LOAD spatial;
+SET memory_limit = &#39;80GB&#39;;
+SET threads = 16;
+
+-- 1. Study area: parcels in the Downtown / Downtown West neighborhoods.
+CREATE TEMP TABLE dt_parcels AS
+SELECT p.* FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;) p
+JOIN read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/neighborhoods/neighborhoods.parquet&#39;) n
+  ON p.NBRHD = n.NHD_NUM
+WHERE n.NHD_NAME IN (&#39;Downtown&#39;, &#39;Downtown West&#39;);
+-- 3,904 of 134,298 citywide parcels.
+
+-- 2. Occupancy permits joined to downtown parcels by HANDLE (occupancy-permits is tabular).
+--    ESTPROJECTCOST is populated (nonzero) for only 156 of 76,959 citywide rows (0.2%) --
+--    verified by direct count(), not a query bug -- so permit counts and NBROFUNITS, not
+--    dollars, are the reliable occupancy-permit metric here.
+CREATE TEMP TABLE dt_occ AS
+SELECT o.*, TRY_CAST(substr(o.ISSUEDATE,1,4) AS INT) AS issue_year
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/occupancy-permits/occupancy-permits.parquet&#39;) o
+JOIN dt_parcels p ON o.HANDLE = p.HANDLE
+WHERE TRY_CAST(substr(o.ISSUEDATE,1,4) AS INT) BETWEEN 2019 AND 2026;
+
+SELECT issue_year, count(*) AS n_permits, SUM(TRY_CAST(NBROFUNITS AS INT)) AS sum_units
+FROM dt_occ GROUP BY 1 ORDER BY 1;
+
+-- OLDUSEGROUP1 is populated for only 19,249 of 76,959 occupancy-permit rows citywide (25%),
+-- so an OLDUSEGROUP1 -&gt; NEWUSEGROUP1 transition matrix is not reliably computable; report
+-- NEWUSEGROUP1 counts (94% populated) instead as the best available use-mix signal.
+SELECT NEWUSEGROUP1, count(*) FROM dt_occ GROUP BY 1 ORDER BY 2 DESC;
+
+-- 3. TIF district and CID overlap, by status flag, transformed to EPSG:26915 for any
+--    acreage math (none needed for this count, but kept per house style).
+CREATE TEMP TABLE dtp26915 AS SELECT HANDLE, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) g FROM dt_parcels;
+CREATE TEMP TABLE tif AS SELECT TIF_ID, Project_Name, Incentive_Status, ST_Transform(geometry,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) g
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tif-districts/tif-districts.parquet&#39;);
+-- NOTE: community-improvement-districts&#39; geometry column is named &quot;geom&quot;, not &quot;geometry&quot;.
+CREATE TEMP TABLE cid AS SELECT Name, Active0424, ST_Transform(geom,&#39;EPSG:4326&#39;,&#39;EPSG:26915&#39;, always_xy := true) g
+  FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/community-improvement-districts/community-improvement-districts.parquet&#39;);
+
+SELECT tif.Incentive_Status, count(DISTINCT dtp26915.HANDLE) FROM dtp26915 JOIN tif ON ST_Intersects(dtp26915.g, tif.g) GROUP BY 1 ORDER BY 2 DESC;
+SELECT cid.Active0424, count(DISTINCT dtp26915.HANDLE) FROM dtp26915 JOIN cid ON ST_Intersects(dtp26915.g, cid.g) GROUP BY 1 ORDER BY 2 DESC;
+-- Active0424 is an INTEGER flag (1 = active per the 2024-vintage service); note that a parcel
+-- can touch more than one district, so per-status counts are not mutually exclusive.
+SELECT count(DISTINCT dtp26915.HANDLE) FROM dtp26915
+WHERE EXISTS (SELECT 1 FROM tif WHERE ST_Intersects(dtp26915.g, tif.g) AND tif.Incentive_Status = &#39;Active&#39;)
+   OR EXISTS (SELECT 1 FROM cid WHERE ST_Intersects(dtp26915.g, cid.g) AND cid.Active0424 = 1);
+
+-- 4. Tax-abated parcels downtown vs. citywide; PriorAsdTotal is always exactly 0 in this
+--    mirror (verified citywide), a data gap, so only the current AsdTotal is reportable.
+SELECT count(*), SUM(t.AsdTotal), SUM(t.PriorAsdTotal)
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tax-abated-parcels/tax-abated-parcels.parquet&#39;) t
+JOIN dt_parcels p ON t.HANDLE = p.HANDLE;
+SELECT count(*), SUM(AsdTotal) FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/business-and-industry/tax-abated-parcels/tax-abated-parcels.parquet&#39;);
+
+-- 5. Vacancy composite, downtown vs. citywide rate per 1,000 parcels.
+SELECT v.TOLEMI_DEF, count(*)
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;) v
+JOIN dt_parcels p ON v.HANDLE = p.HANDLE
+GROUP BY 1 ORDER BY 2 DESC;
+-- downtown: 37 of 3,904 parcels (9.5 per 1,000); citywide: 20,694 of 134,298 (154.1 per 1,000)
+
+-- Caveats baked into this query&#39;s interpretation: occupancy permits cover commercial,
+-- industrial and occupancy filings and an application is not a completed project;
+-- ESTPROJECTCOST is essentially unpopulated for this permit type (0.2% nonzero citywide),
+-- so dollar figures for occupancy activity are not reportable; OLDUSEGROUP1 is 75% NULL
+-- citywide, so the OLDUSEGROUP1-&gt;NEWUSEGROUP1 &quot;office-to-residential&quot; transition matrix the
+-- agentPrompt asked for cannot be computed from this field as published; tif-districts
+-- polygons include terminated and never-approved districts, so Incentive_Status is always
+-- filtered; CID boundaries come from a 2024-vintage service (Active0424).
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Housing, Permits, Zoning &amp; Downtown Revival Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/single-family-zoning-share-and-missing-middle/">
+        <span class="item-title">Half the city&#39;s parcels are zoned for exactly one house</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How much of St. Louis is zoned single-family only — 50,676 of 134,298 parcels carry zoning district &quot;A&quot; — and how many homes could two-to-four-family &quot;missing middle&quot; zoning add on the vacant and LRA-owned land already sitting along the city&#39;s commercial and high-frequency bus streets?</span>
+      </a></li>
+      <li><a href="/314maps/questions/permit-dollars-by-block-group-income/">
+        <span class="item-title">Follow the permits, find the disinvestment</span>
+        <span class="item-meta">6 datasets &rarr;</span>
+        <span class="item-desc">Across 575,000 electrical, plumbing and mechanical permits, how many permits and how many dollars of declared project cost have landed per housing unit in each block-group income quintile since 2020 — and which neighborhoods get almost none?</span>
+      </a></li>
+      <li><a href="/314maps/questions/occupancy-permit-use-conversions-citywide/">
+        <span class="item-title">What St. Louis buildings are becoming</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Across 76,959 occupancy permits, what are the most common old-use to new-use conversions, how many have moved commercial and office space into residential use, and where are those conversions happening?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

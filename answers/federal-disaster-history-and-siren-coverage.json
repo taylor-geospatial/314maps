@@ -1,0 +1,389 @@
+{
+  "id": "federal-disaster-history-and-siren-coverage",
+  "generatedAt": "2026-12-12",
+  "datasets": [
+    "fema-disaster-declarations",
+    "tornado-damage-2025",
+    "siren-locations",
+    "neighborhoods"
+  ],
+  "shortAnswer": "The City of St. Louis (FIPS county-equivalent 29510) has received 25 federal disaster declarations since the 1970s, dominated by Severe Storm (13) and Flood (5); only 4 have come since 2020 (two COVID-19 declarations, an August 2022 flood, and DR-4877 covering the May 2025 tornado, filed under 'Severe Storms, Straight-Line Winds, Tornadoes, and Flooding' three weeks after the storm). Using the conventional 1,600m outdoor-siren planning radius, only 34% of the tornado path's 250m corridor falls within range of one of the city's 58 sirens -- 66% of the corridor had no siren coverage by this measure, even though every siren in the network had been tested as recently as the day before the storm.",
+  "headline": "Two-Thirds of the Tornado's Path Corridor Sat Outside the City's Siren Warning Radius -- Even Though Every Siren Had Just Been Tested",
+  "summary": "Filtering the federal disaster-declarations mirror to county_geoid = '29510' (the city is its own county-equivalent, so no county-level record covers it) returns 25 declarations reaching back into the 1970s, dominated by Severe Storm (13 of 25) and Flood (5), with smaller counts for Severe Ice Storm, Biological (the two COVID-19 declarations), Tornado, and Hurricane. Only four declarations have landed since 2020: two separate COVID-19 declarations (March 2020), an August 2022 severe storms and flooding declaration, and DR-4877, filed June 9, 2025 -- three weeks after the May 16 tornado -- under the broader title 'Severe Storms, Straight-Line Winds, Tornadoes, and Flooding' rather than a tornado-specific title, which is worth noting for anyone searching this dataset by incident_type alone. Testing siren coverage against the storm's own path tells a sharper story: buffering each of the city's 58 outdoor sirens by the conventional 1,600m warning-siren planning radius and intersecting that coverage with a 250m buffer of the damage path (a corridor of 18.5 km2) shows only 6.3 km2 (34%) of the corridor within range of any siren, and 6.1 km2 (33%) within range of one flagged as currently working -- essentially the entire covered area is covered by working sirens, so the gap is a siting gap, not a maintenance gap. Two-thirds of the corridor had no siren within the planning radius at all. That gap is not for lack of maintenance: the earliest Date_Last_Tested among all 58 sirens is May 15, 2025 -- the day before the tornado -- meaning the entire network had been tested within the prior weeks (consistent with an annual spring severe-weather-season testing cycle), yet siting, not testing currency, is what left most of the corridor outside siren range.",
+  "kpis": [
+    {
+      "label": "Federal Disaster Declarations Since 1953",
+      "value": "25",
+      "detail": "Dominated by Severe Storm (13) and Flood (5)"
+    },
+    {
+      "label": "Declarations Since 2020",
+      "value": "4",
+      "detail": "2x COVID-19, 2022 flood, DR-4877 (May 2025 tornado, filed under 'Severe Storms...')"
+    },
+    {
+      "label": "Tornado Corridor Within 1,600m Siren Range",
+      "value": "34%",
+      "detail": "6.3 of 18.5 km2; 66% uncovered"
+    },
+    {
+      "label": "Oldest Siren Test Date (All 58 Sirens)",
+      "value": "2025-05-15",
+      "detail": "Entire network tested the day before the tornado; the coverage gap is siting, not maintenance"
+    }
+  ],
+  "table": {
+    "title": "City of St. Louis Federal Disaster Declarations by Incident Type",
+    "columns": [
+      {
+        "key": "type",
+        "label": "Incident Type",
+        "align": "left"
+      },
+      {
+        "key": "n",
+        "label": "Declarations",
+        "align": "right"
+      }
+    ],
+    "rows": [
+      {
+        "type": "Severe Storm",
+        "n": "13"
+      },
+      {
+        "type": "Flood",
+        "n": "5"
+      },
+      {
+        "type": "Severe Ice Storm",
+        "n": "3"
+      },
+      {
+        "type": "Biological",
+        "n": "2"
+      },
+      {
+        "type": "Tornado",
+        "n": "1"
+      },
+      {
+        "type": "Hurricane",
+        "n": "1"
+      }
+    ]
+  },
+  "caveats": "A 1,600m siren radius is a planning convention, not a measured audibility footprint -- terrain, buildings, ambient noise, and wind direction all change real-world audibility, so the uncovered share here is an approximation, not a field measurement. Working and Date_Last_Tested are self-reported maintenance fields of unknown independent verification. FEMA declarations are county-level (here, the city-as-county) and say nothing about where within the city damage occurred, so the declaration count cannot be used to locate past damage. Sirens are only one warning channel alongside Wireless Emergency Alerts and NOAA weather radio, neither of which this catalog covers, so a siren coverage gap does not necessarily mean a warning gap for residents with a phone or weather radio.",
+  "sql": "-- Q4: federal disaster declarations + outdoor-siren coverage of the tornado path\nINSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;\nSELECT incident_type, count(*) FROM read_parquet(\n  'https://data.source.coop/portolan-mirrors/us-federal-data/hazards/fema_disaster_declarations/fema_disaster_declarations.parquet')\nWHERE county_geoid = '29510' GROUP BY 1 ORDER BY 2 DESC;\n\nSELECT disaster_number, declaration_title, incident_type, declaration_date, ia_program_declared, pa_program_declared\nFROM read_parquet('https://data.source.coop/portolan-mirrors/us-federal-data/hazards/fema_disaster_declarations/fema_disaster_declarations.parquet')\nWHERE county_geoid = '29510' AND fy_declared >= 2020 ORDER BY declaration_date;\n\nCREATE TEMP TABLE siren_buf1600 AS\nSELECT ST_Buffer(ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true), 1600) AS g, Working\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/siren-locations/siren-locations.parquet');\n\nCREATE TEMP TABLE path_buf250 AS\nSELECT ST_Buffer(ST_Transform(geometry, 'EPSG:4326', 'EPSG:26915', always_xy := true), 250) AS g\nFROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/law-safety-and-justice/tornado-damage-2025/tornado-damage-2025.parquet')\nWHERE source_layer = 'Nws Dat Damage Paths';\n\nSELECT ST_Area(p.g) AS corridor_area_m2,\n  ST_Area(ST_Intersection(p.g, ST_Union_Agg(s.g))) AS covered_area_m2\nFROM path_buf250 p, siren_buf1600 s GROUP BY p.g;\n",
+  "map": {
+    "title": "Tornado Path Corridor vs. Outdoor Siren Coverage",
+    "subtitle": "250m path corridor; two-thirds of it falls outside the conventional 1,600m siren warning radius",
+    "bbox": [
+      -90.36444,
+      38.60264,
+      -89.94326,
+      38.82712
+    ],
+    "layers": [
+      {
+        "id": "tornado-path",
+        "name": "May 2025 Tornado Path (50m buffer)",
+        "type": "fill",
+        "paint": {
+          "mode": "flat",
+          "color": "#8b1a1a",
+          "fillOpacity": 0.35,
+          "strokeColor": "#5c0f0f",
+          "strokeWidth": 1.5,
+          "fillColor": "#8b1a1a"
+        },
+        "legend": [
+          {
+            "color": "#8b1a1a",
+            "label": "EF3 damage path, 50m buffer"
+          }
+        ],
+        "tooltipTitle": null,
+        "tooltipFields": [],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      -90.30173,
+                      38.64592
+                    ],
+                    [
+                      -90.3016,
+                      38.64596
+                    ],
+                    [
+                      -90.27746,
+                      38.64997
+                    ],
+                    [
+                      -90.25302,
+                      38.65918
+                    ],
+                    [
+                      -90.23572,
+                      38.66867
+                    ],
+                    [
+                      -90.20758,
+                      38.68501
+                    ],
+                    [
+                      -90.20754,
+                      38.68504
+                    ],
+                    [
+                      -90.15329,
+                      38.7113
+                    ],
+                    [
+                      -90.15321,
+                      38.71133
+                    ],
+                    [
+                      -90.11564,
+                      38.72337
+                    ],
+                    [
+                      -90.09455,
+                      38.73207
+                    ],
+                    [
+                      -90.09448,
+                      38.73209
+                    ],
+                    [
+                      -90.07858,
+                      38.73676
+                    ],
+                    [
+                      -90.00572,
+                      38.77433
+                    ],
+                    [
+                      -89.97365,
+                      38.79745
+                    ],
+                    [
+                      -89.97356,
+                      38.79751
+                    ],
+                    [
+                      -89.97346,
+                      38.79755
+                    ],
+                    [
+                      -89.97335,
+                      38.79757
+                    ],
+                    [
+                      -89.97324,
+                      38.79757
+                    ],
+                    [
+                      -89.97313,
+                      38.79756
+                    ],
+                    [
+                      -89.97302,
+                      38.79753
+                    ],
+                    [
+                      -89.97292,
+                      38.79749
+                    ],
+                    [
+                      -89.97284,
+                      38.79743
+                    ],
+                    [
+                      -89.97277,
+                      38.79736
+                    ],
+                    [
+                      -89.97272,
+                      38.79728
+                    ],
+                    [
+                      -89.97269,
+                      38.79719
+                    ],
+                    [
+                      -89.97269,
+                      38.7971
+                    ],
+                    [
+                      -89.9727,
+                      38.79702
+                    ],
+                    [
+                      -89.97274,
+                      38.79693
+                    ],
+                    [
+                      -89.9728,
+                      38.79686
+                    ],
+                    [
+                      -89.97287,
+                      38.79679
+                    ],
+                    [
+                      -90.00497,
+                      38.77364
+                    ],
+                    [
+                      -90.00505,
+                      38.7736
+                    ],
+                    [
+                      -90.078,
+                      38.73598
+                    ],
+                    [
+                      -90.07812,
+                      38.73594
+                    ],
+                    [
+                      -90.09405,
+                      38.73126
+                    ],
+                    [
+                      -90.11513,
+                      38.72257
+                    ],
+                    [
+                      -90.11518,
+                      38.72255
+                    ],
+                    [
+                      -90.15273,
+                      38.71051
+                    ],
+                    [
+                      -90.20691,
+                      38.68428
+                    ],
+                    [
+                      -90.23505,
+                      38.66794
+                    ],
+                    [
+                      -90.23506,
+                      38.66793
+                    ],
+                    [
+                      -90.2524,
+                      38.65842
+                    ],
+                    [
+                      -90.25248,
+                      38.65838
+                    ],
+                    [
+                      -90.27702,
+                      38.64913
+                    ],
+                    [
+                      -90.27715,
+                      38.6491
+                    ],
+                    [
+                      -90.30129,
+                      38.64509
+                    ],
+                    [
+                      -90.33418,
+                      38.63224
+                    ],
+                    [
+                      -90.33429,
+                      38.63221
+                    ],
+                    [
+                      -90.3344,
+                      38.63219
+                    ],
+                    [
+                      -90.33451,
+                      38.6322
+                    ],
+                    [
+                      -90.33462,
+                      38.63222
+                    ],
+                    [
+                      -90.33472,
+                      38.63225
+                    ],
+                    [
+                      -90.33481,
+                      38.6323
+                    ],
+                    [
+                      -90.33489,
+                      38.63237
+                    ],
+                    [
+                      -90.33495,
+                      38.63244
+                    ],
+                    [
+                      -90.33499,
+                      38.63252
+                    ],
+                    [
+                      -90.33501,
+                      38.63261
+                    ],
+                    [
+                      -90.33501,
+                      38.6327
+                    ],
+                    [
+                      -90.33498,
+                      38.63279
+                    ],
+                    [
+                      -90.33493,
+                      38.63287
+                    ],
+                    [
+                      -90.33487,
+                      38.63294
+                    ],
+                    [
+                      -90.33479,
+                      38.633
+                    ],
+                    [
+                      -90.33469,
+                      38.63305
+                    ],
+                    [
+                      -90.30173,
+                      38.64592
+                    ]
+                  ]
+                ]
+              },
+              "properties": {
+                "name": "NWS damage path corridor"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

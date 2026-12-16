@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>St. Louis&#39;s Housing Stock Is Older Than All but a Handful of U.S. Census Tracts, and Age Is the Single Strongest Predictor of Lead Risk in the Catalog — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Of the city&#39;s 134,298 assessor parcel records, 79,174 (59.0%) carry a FirstYearBuilt before 1940 -- the question&#39;s own headline figure, reproduced exactly here…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/pre-1940-housing-stock-lead-and-retrofit/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/pre-1940-housing-stock-lead-and-retrofit/">
+  <meta property="og:title" content="St. Louis&#39;s Housing Stock Is Older Than All but a Handful of U.S. Census Tracts, and Age Is the Single Strongest Predictor of Lead Risk in the Catalog — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Of the city&#39;s 134,298 assessor parcel records, 79,174 (59.0%) carry a FirstYearBuilt before 1940 -- the question&#39;s own headline figure, reproduced exactly here…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="St. Louis&#39;s Housing Stock Is Older Than All but a Handful of U.S. Census Tracts, and Age Is the Single Strongest Predictor of Lead Risk in the Catalog — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Of the city&#39;s 134,298 assessor parcel records, 79,174 (59.0%) carry a FirstYearBuilt before 1940 -- the question&#39;s own headline figure, reproduced exactly here…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "St. Louis's Housing Stock Is Older Than All but a Handful of U.S. Census Tracts, and Age Is the Single Strongest Predictor of Lead Risk in the Catalog",
+  "description": "Of the city's 134,298 assessor parcel records, 79,174 (59.0%) carry a FirstYearBuilt before 1940 -- the question's own headline figure, reproduced exactly here with no filtering. Restricting to residential land use (AsrLandUse1 1000-1999) and residential property-class codes (15, 17) with a valid, non-zero build year leaves 97,875 residential parcels, of which 74,457 (76.1%, 115,945 housing units, 74,158 residential buildings) predate 1940; those pre-1940 residential parcels carry a lower median assessed total value ($21,600) than their post-1940 counterparts ($31,595), consistent with a stock dominated by small, unrenovated worker housing. By decade, construction peaked in the 1920s (21,306 residential parcels with a year) and cratered after 1960 outside a small early-2000s/2010s rebound. Placed nationally, St. Louis's own 104 census tracts rank at a median 96.2nd percentile among 84,305 U.S. tracts with non-null pre-1940 housing-age data, with 85 of those 104 tracts (82%) in the top national decile -- a concentration of age almost no other American city can match; St. Louis County's 236 tracts, by contrast, have a median percentile of only 47.6, underscoring how much of the region's older housing sits inside the city line specifically. A city-level cross-check against the ACS block-group survey shows real divergence: the housing-unit-weighted ACS pct_built_pre_1940 is 57.9% citywide, 16.7 points below the assessor-based parcel share of 74.6% -- the gap the question's own caveat anticipates, since the assessor records when a structure was first built (and a gut-rehabbed 1900 building still reads as 1900) while the ACS asks residents about their unit, which skews newer wherever multi-unit buildings, renovations, or resident uncertainty push self-reported ages later. Joining lead-service-lines to parcels (deduplicated to each point's single smallest-area containing parcel, since some points fall inside more than one overlapping parcel record) confirms building age as the dominant predictor found in this catalog: unknown-material and confirmed-lead rates rise through the 1900s and 1910s (73-74% unknown) before an anomalous jump in confirmed lead in the 1920s-1930s cohort (19-25% lead, higher than any other decade) and then collapse after 1940 (9.3% unknown, 2.3% lead) to a low point in the 1950s-60s (1-3%). Ranking neighborhoods by pre-1940 housing units times unknown-line rate as a retrofit-priority index surfaces Dutchtown, Tower Grove South and Bevo Mill at the top -- large, still-dense, overwhelmingly pre-1940 south-city neighborhoods with unknown-line rates near or above 60% -- ahead of smaller but even higher-rate neighborhoods like DeBaliviere Place (80.3% unknown) and Academy (80.0%) whose lower absolute unit counts keep their index score lower.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/pre-1940-housing-stock-lead-and-retrofit/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; Lead Pipes, Trees, Floodplain &amp; Climate Risk</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">Lead Pipes, Trees, Floodplain &amp; Climate Risk</span>
+      <span class="pill pill-table">4 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">How much of the city&#39;s housing stock predates 1940 — 79,174 of 134,298 parcels — how does that rank against all US tracts, and how tightly does it predict unknown or lead water service lines?</p>
+    <h1>St. Louis&#39;s Housing Stock Is Older Than All but a Handful of U.S. Census Tracts, and Age Is the Single Strongest Predictor of Lead Risk in the Catalog</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Of the city&#39;s 134,298 assessor parcel records, 79,174 (59.0%) carry a FirstYearBuilt before 1940 -- the question&#39;s own headline figure, reproduced exactly here with no filtering. Restricting to residential land use (AsrLandUse1 1000-1999) and residential property-class codes (15, 17) with a valid, non-zero build year leaves 97,875 residential parcels, of which 74,457 (76.1%, 115,945 housing units, 74,158 residential buildings) predate 1940; those pre-1940 residential parcels carry a lower median assessed total value ($21,600) than their post-1940 counterparts ($31,595), consistent with a stock dominated by small, unrenovated worker housing.</p>
+        <p class="lead">By decade, construction peaked in the 1920s (21,306 residential parcels with a year) and cratered after 1960 outside a small early-2000s/2010s rebound. Placed nationally, St. Louis&#39;s own 104 census tracts rank at a median 96.2nd percentile among 84,305 U.S. tracts with non-null pre-1940 housing-age data, with 85 of those 104 tracts (82%) in the top national decile -- a concentration of age almost no other American city can match; St. Louis County&#39;s 236 tracts, by contrast, have a median percentile of only 47.6, underscoring how much of the region&#39;s older housing sits inside the city line specifically.</p>
+        <p class="lead">A city-level cross-check against the ACS block-group survey shows real divergence: the housing-unit-weighted ACS pct_built_pre_1940 is 57.9% citywide, 16.7 points below the assessor-based parcel share of 74.6% -- the gap the question&#39;s own caveat anticipates, since the assessor records when a structure was first built (and a gut-rehabbed 1900 building still reads as 1900) while the ACS asks residents about their unit, which skews newer wherever multi-unit buildings, renovations, or resident uncertainty push self-reported ages later.</p>
+        <p class="lead">Joining lead-service-lines to parcels (deduplicated to each point&#39;s single smallest-area containing parcel, since some points fall inside more than one overlapping parcel record) confirms building age as the dominant predictor found in this catalog: unknown-material and confirmed-lead rates rise through the 1900s and 1910s (73-74% unknown) before an anomalous jump in confirmed lead in the 1920s-1930s cohort (19-25% lead, higher than any other decade) and then collapse after 1940 (9.3% unknown, 2.3% lead) to a low point in the 1950s-60s (1-3%).</p>
+        <p class="lead">Ranking neighborhoods by pre-1940 housing units times unknown-line rate as a retrofit-priority index surfaces Dutchtown, Tower Grove South and Bevo Mill at the top -- large, still-dense, overwhelmingly pre-1940 south-city neighborhoods with unknown-line rates near or above 60% -- ahead of smaller but even higher-rate neighborhoods like DeBaliviere Place (80.3% unknown) and Academy (80.0%) whose lower absolute unit counts keep their index score lower.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/pre-1940-housing-stock-lead-and-retrofit/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for parcels, lead-service-lines, and acs-block-groups. How old is the city&#39;s housing stock, how does it rank nationally, and does age predict unknown or lead service lines? In DuckDB with spatial and httpfs: from parcels (134,298 rows) tabulate FirstYearBuilt and LastYearBuilt by decade — pre-1940 is 79,174 parcels — restricted to residential AsrLandUse1 and PropertyClassCode values, and report counts, SUM(NbrOfUnits), SUM(NbrOfBldgsRes), median AsdTotal and median AsdImprove per decade, plus the share with VacantLot = -1 and the share with OWNEROCC IS NOT NULL, aggregated by NBRHD, Ward20 and CensTract20. Cross-check against the survey estimate in acs-block-groups.pct_built_pre_1940 (with its *_moe) and explain any divergence: the assessor records a structure&#39;s first build year while the ACS asks householders about their unit. Place the city nationally by querying the national mirror in place — https://data.source.coop/portolan-mirrors/us-census-catalog/tracts/tract-housing/tract-housing.parquet (geoid, pct_built_pre_1940, pct_single_family, pct_vacant_units, median_home_value, housing_units, each with *_moe) — computing percent_rank() over all 85,184 tracts and reporting the city&#39;s median percentile, its count of tracts in the oldest national decile, and the comparison with St. Louis County (geoid prefix &#39;29189&#39;). Then test prediction: join lead-service-lines to parcels with ST_Within(lsl.geometry, parcels.geometry) and compute, per FirstYearBuilt decade, the share of addresses with unknown status (utilstatus = 0 OR custstatus = 0; 54,282 citywide) and with lead (utilstatus = 1 OR custstatus = 1; 10,413) and galvanized requiring replacement (status 3; 801) — the material codes are 0 Unknown, 84 Copper, 89 Galvanized, 109 Lead — and report the lift relative to the citywide base rate. Rank neighborhoods by pre-1940 units times unknown-line rate as a retrofit-priority index, normalizing any density with ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)). Caveats: FirstYearBuilt is missing or zero on some parcels and must be filtered, not defaulted; the assessor&#39;s build year is the structure&#39;s, so a gut rehab reads as old; the lead inventory is actively being field-verified, so date the unknown count; this catalog has no lead-paint, blood-lead or energy-audit data, so paint and efficiency conclusions would be inference, not evidence." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Retrofit-Priority Index by Neighborhood">
+    <div id="sa-q-map-root" data-question-id="pre-1940-housing-stock-lead-and-retrofit" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Retrofit-Priority Index by Neighborhood</h2>
+          <p class="sa-q-map-sub">Pre-1940 housing units times unknown-material water-service-line rate, by neighborhood</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Pre-1940 Parcels (Citywide, Unrestricted)</div>
+      <div class="kpi-val">79,174 of 134,298</div>
+      <div class="kpi-detail">59.0% of all parcel records; 74,457 of 97,875 residential parcels with a known year (76.1%) predate 1940</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">National Percentile Rank (City Tracts)</div>
+      <div class="kpi-val">96.2nd percentile (median)</div>
+      <div class="kpi-detail">85 of 104 city tracts rank in the national top decile for pct_built_pre_1940; St. Louis County median is 47.6th percentile</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Lead/Unknown Lift, Pre- vs. Post-1940</div>
+      <div class="kpi-val">61.8% / 12.4% vs. 7.0% / 1.1%</div>
+      <div class="kpi-detail">79,727 water-service lines matched to pre-1940 parcels vs. 26,097 matched to post-1940; 11x lift in confirmed lead</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Assessor vs. ACS Pre-1940 Share (Citywide)</div>
+      <div class="kpi-val">74.6% vs. 57.9%</div>
+      <div class="kpi-detail">Parcel FirstYearBuilt share vs. ACS housing-unit-weighted pct_built_pre_1940 -- assessor records structure age, ACS surveys resident-reported unit age</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Top 15 Neighborhoods by Retrofit-Priority Index (Pre-1940 Housing Units x Unknown-Line Rate)</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Neighborhood</th><th class="r">Pre-1940 Housing Units</th><th class="r">Pre-1940 Parcels</th><th class="r">Pre-1940 Units / km2</th><th class="r">Unknown-Line Rate (%)</th><th class="r">Priority Index</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Dutchtown</td><td class="r">6742</td><td class="r">4065</td><td class="r">2334.4</td><td class="r">62.8</td><td class="r">4232.2</td>
+          </tr>
+          <tr>
+            <td class="l">Tower Grove South</td><td class="r">5912</td><td class="r">4039</td><td class="r">1964.1</td><td class="r">56.5</td><td class="r">3337.9</td>
+          </tr>
+          <tr>
+            <td class="l">Bevo Mill</td><td class="r">4798</td><td class="r">4009</td><td class="r">1772</td><td class="r">59</td><td class="r">2832.2</td>
+          </tr>
+          <tr>
+            <td class="l">Central West End</td><td class="r">5766</td><td class="r">2424</td><td class="r">441.8</td><td class="r">44.6</td><td class="r">2572.6</td>
+          </tr>
+          <tr>
+            <td class="l">Shaw</td><td class="r">3455</td><td class="r">1970</td><td class="r">2382</td><td class="r">72.2</td><td class="r">2493.9</td>
+          </tr>
+          <tr>
+            <td class="l">Tower Grove East</td><td class="r">3092</td><td class="r">1818</td><td class="r">3233.9</td><td class="r">75.7</td><td class="r">2342.1</td>
+          </tr>
+          <tr>
+            <td class="l">Greater Ville</td><td class="r">3007</td><td class="r">1886</td><td class="r">1692.5</td><td class="r">69.8</td><td class="r">2097.7</td>
+          </tr>
+          <tr>
+            <td class="l">O&#39;Fallon</td><td class="r">2651</td><td class="r">1675</td><td class="r">2496.5</td><td class="r">77.4</td><td class="r">2052</td>
+          </tr>
+          <tr>
+            <td class="l">Carondelet</td><td class="r">3339</td><td class="r">2368</td><td class="r">1350.9</td><td class="r">58.5</td><td class="r">1954</td>
+          </tr>
+          <tr>
+            <td class="l">Princeton Heights</td><td class="r">3406</td><td class="r">2887</td><td class="r">2156.9</td><td class="r">52.2</td><td class="r">1776.4</td>
+          </tr>
+          <tr>
+            <td class="l">DeBaliviere Place</td><td class="r">2207</td><td class="r">937</td><td class="r">660.2</td><td class="r">80.3</td><td class="r">1772.9</td>
+          </tr>
+          <tr>
+            <td class="l">Gravois Park</td><td class="r">2450</td><td class="r">1448</td><td class="r">3061.2</td><td class="r">69.2</td><td class="r">1694.8</td>
+          </tr>
+          <tr>
+            <td class="l">Benton Park West</td><td class="r">2191</td><td class="r">1378</td><td class="r">3176.9</td><td class="r">66.8</td><td class="r">1464</td>
+          </tr>
+          <tr>
+            <td class="l">Wells Goodfellow</td><td class="r">2249</td><td class="r">1476</td><td class="r">907.8</td><td class="r">65</td><td class="r">1462.9</td>
+          </tr>
+          <tr>
+            <td class="l">Penrose</td><td class="r">2733</td><td class="r">2002</td><td class="r">1928.1</td><td class="r">50.9</td><td class="r">1390.7</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> FirstYearBuilt is missing or zero on roughly 21% of parcels (28,100 of 134,298) and those rows are filtered out of every decade and rate calculation here, not defaulted to any value -- they are neither pre- nor post-1940 by this analysis. The assessor&#39;s build year describes the structure&#39;s original construction, so a gut-rehabbed building still carries its original-construction year; this is the leading explanation for the gap between the assessor-based pre-1940 share (74.6% of residential parcels with a year) and the ACS-survey-based share (57.9% of housing units), since ACS respondents report what they believe about their own unit, not verified construction records.</p>
+    <p class="caveat">The lead-service-line inventory is an actively field-verified program, so the &#39;unknown&#39; rate (48.1% citywide, matching this catalog&#39;s own published figure) falls over time as the utility tests more lines -- these decade and neighborhood rates should be dated to this run (2026-12-12) and re-run periodically. Lead-service-line points were deduplicated to each point&#39;s single smallest-area matching parcel because some points fall inside more than one overlapping parcel record (e.g. condo units sharing a building footprint); a naive join without this fix inflates counts.</p>
+    <p class="caveat">Decade bins below roughly 50-100 matched lines (pre-1870 construction, post-2010 in some neighborhoods) are noisy and can show large swings in rate from small denominators; they are included for completeness but should not be read with the same confidence as the well-populated 1890-1950 decades. This catalog has no lead-paint, blood-lead, or home-energy-audit data, so any paint-hazard or weatherization conclusion drawn from building age alone would be inference, not evidence this catalog provides.</p>
+    <p class="caveat">The retrofit-priority index multiplies raw pre-1940 unit counts by each neighborhood&#39;s unknown-line rate and is restricted to neighborhoods with at least 20 matched lead-service-line records to avoid small-sample rate noise; it rewards large older neighborhoods over small ones with even higher per-address risk, so it should be read alongside the unknown-rate and density columns, not as a single ranking of urgency.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a> <a class="ds-chip" href="/314maps/#/services-and-infrastructure/lead-service-lines/collection.json">Lead Service Line Inventory</a> <a class="ds-chip" href="/314maps/#/people-and-equity/us-census-tracts/collection.json">US Census Tracts (national)</a> <a class="ds-chip" href="/314maps/#/people-and-equity/acs-block-groups/collection.json">ACS Demographics — Block Groups</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Pre-1940 housing stock: national rank, ACS cross-check, and lead/unknown service-line prediction.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+-- NOTE: DuckDB&#39;s CAST(.../10)::INT rounds rather than truncates; use integer &quot;//&quot; for decade bucketing.
+INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE parcels_t AS
+SELECT ParcelId, FirstYearBuilt, LastYearBuilt, AsrLandUse1, PropertyClassCode, NbrOfUnits, NbrOfBldgsRes,
+  AsdTotal, AsdImprove, VacantLot, OWNEROCC, NBRHD, Ward20, CensTract20,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+  ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) AS area_m2
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+-- Headline: pre-1940 share, unrestricted (matches the question&#39;s own published figure).
+SELECT count(*) AS total,
+  count(*) FILTER (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) AS pre1940
+FROM parcels_t;
+
+-- Residential decade breakdown (AsrLandUse1 1000-1999, PropertyClassCode 15/17, valid year).
+WITH res AS (
+  SELECT *, (FirstYearBuilt // 10) * 10 AS decade
+  FROM parcels_t
+  WHERE FirstYearBuilt &gt; 1700 AND FirstYearBuilt &lt;= 2026
+    AND AsrLandUse1 BETWEEN 1000 AND 1999
+    AND PropertyClassCode IN (15, 17)
+)
+SELECT decade, count(*) AS n,
+  sum(NbrOfUnits) AS total_units, sum(NbrOfBldgsRes) AS total_bldgs,
+  median(AsdTotal) AS median_asdtotal, median(AsdImprove) AS median_asdimprove,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) AS pct_vacant,
+  100.0 * count(*) FILTER (OWNEROCC IS NOT NULL) / count(*) AS pct_owneroccinfo
+FROM res GROUP BY decade ORDER BY decade;
+
+-- Pre/post-1940 residential summary.
+WITH res AS (
+  SELECT *, (FirstYearBuilt &lt; 1940) AS pre1940
+  FROM parcels_t
+  WHERE FirstYearBuilt &gt; 1700 AND FirstYearBuilt &lt;= 2026
+    AND AsrLandUse1 BETWEEN 1000 AND 1999
+    AND PropertyClassCode IN (15, 17)
+)
+SELECT pre1940, count(*) n, sum(NbrOfUnits) units, sum(NbrOfBldgsRes) bldgs,
+  median(AsdTotal) med_asdtotal, median(AsdImprove) med_asdimprove,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) pct_vacant
+FROM res GROUP BY pre1940;
+
+-- ACS cross-check: citywide housing-unit-weighted pct_built_pre_1940 vs. parcel-based share.
+SELECT sum(pct_built_pre_1940 * housing_units) / sum(housing_units) AS wavg_pct_pre1940,
+  sum(housing_units) AS total_housing_units, count(*) AS n_bg
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;)
+WHERE pct_built_pre_1940 IS NOT NULL;
+
+SELECT 100.0 * count(*) FILTER (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) / count(*) FILTER (FirstYearBuilt &gt; 0)
+  AS pct_pre1940_parcels
+FROM parcels_t;
+
+-- National percentile rank among all U.S. tracts, city vs. county (St. Louis County FIPS 29189).
+CREATE TEMP TABLE natl AS
+SELECT geoid, pct_built_pre_1940, percent_rank() OVER (ORDER BY pct_built_pre_1940) AS pr
+FROM read_parquet(&#39;https://data.source.coop/portolan-mirrors/us-census-catalog/tracts/tract-housing/tract-housing.parquet&#39;)
+WHERE pct_built_pre_1940 IS NOT NULL;
+
+SELECT
+  median(pr) FILTER (geoid LIKE &#39;29510%&#39;) AS city_median_percentile,
+  count(*) FILTER (geoid LIKE &#39;29510%&#39; AND pr &gt;= 0.9) AS city_tracts_top_decile,
+  count(*) FILTER (geoid LIKE &#39;29510%&#39;) AS city_tract_count,
+  median(pr) FILTER (geoid LIKE &#39;29189%&#39;) AS county_median_percentile,
+  count(*) FILTER (geoid LIKE &#39;29189%&#39;) AS county_tract_count
+FROM natl;
+
+-- Lead-service-line join: dedupe to each point&#39;s smallest-area containing parcel
+-- (points can fall inside more than one overlapping parcel record).
+CREATE TEMP TABLE lsl_t AS
+SELECT OBJECTID, utilstatus, custstatus,
+  (utilstatus = 0 OR custstatus = 0) AS is_unknown,
+  (utilstatus = 1 OR custstatus = 1) AS is_lead,
+  (utilstatus = 3 OR custstatus = 3) AS is_galv,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/lead-service-lines/lead-service-lines.parquet&#39;);
+
+CREATE TEMP TABLE lsl_parcel AS
+SELECT OBJECTID, is_unknown, is_lead, is_galv, FirstYearBuilt, AsrLandUse1, PropertyClassCode, NbrOfUnits, NBRHD
+FROM (
+  SELECT l.OBJECTID, l.is_unknown, l.is_lead, l.is_galv,
+         p.FirstYearBuilt, p.AsrLandUse1, p.PropertyClassCode, p.NbrOfUnits, p.NBRHD,
+         row_number() OVER (PARTITION BY l.OBJECTID ORDER BY ST_Area(p.g26915) ASC) AS rk
+  FROM lsl_t l
+  LEFT JOIN parcels_t p ON ST_Within(l.g26915, p.g26915)
+) sub WHERE rk = 1;
+
+-- Citywide base rate (matches this catalog&#39;s own published lead-service-lines figures).
+SELECT count(*) AS n, 100.0 * count(*) FILTER (is_unknown) / count(*) AS pct_unknown,
+  100.0 * count(*) FILTER (is_lead) / count(*) AS pct_lead
+FROM lsl_parcel;
+
+-- Decade rates and lift.
+WITH d AS (
+  SELECT (FirstYearBuilt // 10) * 10 AS decade, is_unknown, is_lead, is_galv
+  FROM lsl_parcel WHERE FirstYearBuilt &gt; 1700 AND FirstYearBuilt &lt;= 2026
+)
+SELECT decade, count(*) n,
+  round(100.0 * count(*) FILTER (is_unknown) / count(*), 1) pct_unknown,
+  round(100.0 * count(*) FILTER (is_lead) / count(*), 1) pct_lead,
+  round(100.0 * count(*) FILTER (is_galv) / count(*), 2) pct_galv
+FROM d GROUP BY decade ORDER BY decade;
+
+-- Pre/post-1940 lift (the headline lead-prediction comparison).
+SELECT (FirstYearBuilt &lt; 1940) AS pre1940, count(*) n,
+  round(100.0 * count(*) FILTER (is_unknown) / count(*), 1) pct_unknown,
+  round(100.0 * count(*) FILTER (is_lead) / count(*), 1) pct_lead
+FROM lsl_parcel WHERE FirstYearBuilt &gt; 0 GROUP BY 1;
+
+-- Retrofit-priority index by neighborhood: pre-1940 units x unknown-line rate.
+CREATE TEMP TABLE nbhd_area AS
+SELECT NBRHD, sum(area_m2) / 1e6 AS area_km2 FROM parcels_t WHERE NBRHD IS NOT NULL GROUP BY NBRHD;
+
+CREATE TEMP TABLE nbhd_pre1940_units AS
+SELECT NBRHD, sum(NbrOfUnits) AS pre1940_units, count(*) AS pre1940_parcels
+FROM parcels_t WHERE FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940 GROUP BY NBRHD;
+
+CREATE TEMP TABLE nbhd_unknown_rate AS
+SELECT NBRHD, count(*) n, 100.0 * count(*) FILTER (is_unknown) / count(*) AS unknown_rate
+FROM lsl_parcel GROUP BY NBRHD;
+
+SELECT a.NBRHD, pu.pre1940_units, pu.pre1940_parcels, round(a.area_km2, 3) AS area_km2,
+  round(pu.pre1940_units / a.area_km2, 1) AS pre1940_density_per_km2,
+  round(ur.unknown_rate, 1) AS unknown_rate_pct,
+  round(pu.pre1940_units * ur.unknown_rate / 100.0, 1) AS priority_index
+FROM nbhd_area a
+JOIN nbhd_pre1940_units pu ON a.NBRHD = pu.NBRHD
+JOIN nbhd_unknown_rate ur ON a.NBRHD = ur.NBRHD
+WHERE ur.n &gt;= 20
+ORDER BY priority_index DESC;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Pre-1940 housing stock: national rank, ACS cross-check, and lead/unknown service-line prediction.
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+-- NOTE: DuckDB&#39;s CAST(.../10)::INT rounds rather than truncates; use integer &quot;//&quot; for decade bucketing.
+INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE parcels_t AS
+SELECT ParcelId, FirstYearBuilt, LastYearBuilt, AsrLandUse1, PropertyClassCode, NbrOfUnits, NbrOfBldgsRes,
+  AsdTotal, AsdImprove, VacantLot, OWNEROCC, NBRHD, Ward20, CensTract20,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915,
+  ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) AS area_m2
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+-- Headline: pre-1940 share, unrestricted (matches the question&#39;s own published figure).
+SELECT count(*) AS total,
+  count(*) FILTER (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) AS pre1940
+FROM parcels_t;
+
+-- Residential decade breakdown (AsrLandUse1 1000-1999, PropertyClassCode 15/17, valid year).
+WITH res AS (
+  SELECT *, (FirstYearBuilt // 10) * 10 AS decade
+  FROM parcels_t
+  WHERE FirstYearBuilt &gt; 1700 AND FirstYearBuilt &lt;= 2026
+    AND AsrLandUse1 BETWEEN 1000 AND 1999
+    AND PropertyClassCode IN (15, 17)
+)
+SELECT decade, count(*) AS n,
+  sum(NbrOfUnits) AS total_units, sum(NbrOfBldgsRes) AS total_bldgs,
+  median(AsdTotal) AS median_asdtotal, median(AsdImprove) AS median_asdimprove,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) AS pct_vacant,
+  100.0 * count(*) FILTER (OWNEROCC IS NOT NULL) / count(*) AS pct_owneroccinfo
+FROM res GROUP BY decade ORDER BY decade;
+
+-- Pre/post-1940 residential summary.
+WITH res AS (
+  SELECT *, (FirstYearBuilt &lt; 1940) AS pre1940
+  FROM parcels_t
+  WHERE FirstYearBuilt &gt; 1700 AND FirstYearBuilt &lt;= 2026
+    AND AsrLandUse1 BETWEEN 1000 AND 1999
+    AND PropertyClassCode IN (15, 17)
+)
+SELECT pre1940, count(*) n, sum(NbrOfUnits) units, sum(NbrOfBldgsRes) bldgs,
+  median(AsdTotal) med_asdtotal, median(AsdImprove) med_asdimprove,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) pct_vacant
+FROM res GROUP BY pre1940;
+
+-- ACS cross-check: citywide housing-unit-weighted pct_built_pre_1940 vs. parcel-based share.
+SELECT sum(pct_built_pre_1940 * housing_units) / sum(housing_units) AS wavg_pct_pre1940,
+  sum(housing_units) AS total_housing_units, count(*) AS n_bg
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/demographics/acs-block-groups/acs-block-groups.parquet&#39;)
+WHERE pct_built_pre_1940 IS NOT NULL;
+
+SELECT 100.0 * count(*) FILTER (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) / count(*) FILTER (FirstYearBuilt &gt; 0)
+  AS pct_pre1940_parcels
+FROM parcels_t;
+
+-- National percentile rank among all U.S. tracts, city vs. county (St. Louis County FIPS 29189).
+CREATE TEMP TABLE natl AS
+SELECT geoid, pct_built_pre_1940, percent_rank() OVER (ORDER BY pct_built_pre_1940) AS pr
+FROM read_parquet(&#39;https://data.source.coop/portolan-mirrors/us-census-catalog/tracts/tract-housing/tract-housing.parquet&#39;)
+WHERE pct_built_pre_1940 IS NOT NULL;
+
+SELECT
+  median(pr) FILTER (geoid LIKE &#39;29510%&#39;) AS city_median_percentile,
+  count(*) FILTER (geoid LIKE &#39;29510%&#39; AND pr &gt;= 0.9) AS city_tracts_top_decile,
+  count(*) FILTER (geoid LIKE &#39;29510%&#39;) AS city_tract_count,
+  median(pr) FILTER (geoid LIKE &#39;29189%&#39;) AS county_median_percentile,
+  count(*) FILTER (geoid LIKE &#39;29189%&#39;) AS county_tract_count
+FROM natl;
+
+-- Lead-service-line join: dedupe to each point&#39;s smallest-area containing parcel
+-- (points can fall inside more than one overlapping parcel record).
+CREATE TEMP TABLE lsl_t AS
+SELECT OBJECTID, utilstatus, custstatus,
+  (utilstatus = 0 OR custstatus = 0) AS is_unknown,
+  (utilstatus = 1 OR custstatus = 1) AS is_lead,
+  (utilstatus = 3 OR custstatus = 3) AS is_galv,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g26915
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/health/lead-service-lines/lead-service-lines.parquet&#39;);
+
+CREATE TEMP TABLE lsl_parcel AS
+SELECT OBJECTID, is_unknown, is_lead, is_galv, FirstYearBuilt, AsrLandUse1, PropertyClassCode, NbrOfUnits, NBRHD
+FROM (
+  SELECT l.OBJECTID, l.is_unknown, l.is_lead, l.is_galv,
+         p.FirstYearBuilt, p.AsrLandUse1, p.PropertyClassCode, p.NbrOfUnits, p.NBRHD,
+         row_number() OVER (PARTITION BY l.OBJECTID ORDER BY ST_Area(p.g26915) ASC) AS rk
+  FROM lsl_t l
+  LEFT JOIN parcels_t p ON ST_Within(l.g26915, p.g26915)
+) sub WHERE rk = 1;
+
+-- Citywide base rate (matches this catalog&#39;s own published lead-service-lines figures).
+SELECT count(*) AS n, 100.0 * count(*) FILTER (is_unknown) / count(*) AS pct_unknown,
+  100.0 * count(*) FILTER (is_lead) / count(*) AS pct_lead
+FROM lsl_parcel;
+
+-- Decade rates and lift.
+WITH d AS (
+  SELECT (FirstYearBuilt // 10) * 10 AS decade, is_unknown, is_lead, is_galv
+  FROM lsl_parcel WHERE FirstYearBuilt &gt; 1700 AND FirstYearBuilt &lt;= 2026
+)
+SELECT decade, count(*) n,
+  round(100.0 * count(*) FILTER (is_unknown) / count(*), 1) pct_unknown,
+  round(100.0 * count(*) FILTER (is_lead) / count(*), 1) pct_lead,
+  round(100.0 * count(*) FILTER (is_galv) / count(*), 2) pct_galv
+FROM d GROUP BY decade ORDER BY decade;
+
+-- Pre/post-1940 lift (the headline lead-prediction comparison).
+SELECT (FirstYearBuilt &lt; 1940) AS pre1940, count(*) n,
+  round(100.0 * count(*) FILTER (is_unknown) / count(*), 1) pct_unknown,
+  round(100.0 * count(*) FILTER (is_lead) / count(*), 1) pct_lead
+FROM lsl_parcel WHERE FirstYearBuilt &gt; 0 GROUP BY 1;
+
+-- Retrofit-priority index by neighborhood: pre-1940 units x unknown-line rate.
+CREATE TEMP TABLE nbhd_area AS
+SELECT NBRHD, sum(area_m2) / 1e6 AS area_km2 FROM parcels_t WHERE NBRHD IS NOT NULL GROUP BY NBRHD;
+
+CREATE TEMP TABLE nbhd_pre1940_units AS
+SELECT NBRHD, sum(NbrOfUnits) AS pre1940_units, count(*) AS pre1940_parcels
+FROM parcels_t WHERE FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940 GROUP BY NBRHD;
+
+CREATE TEMP TABLE nbhd_unknown_rate AS
+SELECT NBRHD, count(*) n, 100.0 * count(*) FILTER (is_unknown) / count(*) AS unknown_rate
+FROM lsl_parcel GROUP BY NBRHD;
+
+SELECT a.NBRHD, pu.pre1940_units, pu.pre1940_parcels, round(a.area_km2, 3) AS area_km2,
+  round(pu.pre1940_units / a.area_km2, 1) AS pre1940_density_per_km2,
+  round(ur.unknown_rate, 1) AS unknown_rate_pct,
+  round(pu.pre1940_units * ur.unknown_rate / 100.0, 1) AS priority_index
+FROM nbhd_area a
+JOIN nbhd_pre1940_units pu ON a.NBRHD = pu.NBRHD
+JOIN nbhd_unknown_rate ur ON a.NBRHD = ur.NBRHD
+WHERE ur.n &gt;= 20
+ORDER BY priority_index DESC;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related Lead Pipes, Trees, Floodplain &amp; Climate Risk Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/lead-service-lines-unknowns-pre1940-schools/">
+        <span class="item-title">54,282 addresses where nobody knows what the pipe is made of</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Of 112,950 water service addresses in the city&#39;s EPA-mandated inventory, 54,282 have unknown material on at least one side and 10,413 are confirmed lead — where do those cluster against pre-1940 parcels, 1930s HOLC grades, and schools within 500 metres?</span>
+      </a></li>
+      <li><a href="/314maps/questions/citywide-flood-exposure-city-county-national/">
+        <span class="item-title">Three flood maps, one river</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">How many parcels and how much assessed value sit in the city&#39;s mapped floodplain, how does the city&#39;s own layer compare with FEMA&#39;s national NFHL delivery and St. Louis County&#39;s flood hazard areas, and where do the three disagree at the city line?</span>
+      </a></li>
+      <li><a href="/314maps/questions/flood-control-closure-readiness-mississippi/">
+        <span class="item-title">The 71 closures that hold back the Mississippi</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">What are the city&#39;s 71 flood-control structures, at what river stage does each have to close, in what sequence, and how much property and how many parcels sit behind each reach?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

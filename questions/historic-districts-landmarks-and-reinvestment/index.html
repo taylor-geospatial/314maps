@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Historic Designation Correlates With More Reinvestment and Higher Values Almost Everywhere -- But the Size and Even the Direction of the Effect Varies Enormously by District — St. Louis Data Map | 314maps</title>
+  <meta name="description" content="Every city parcel was tagged as &#39;designated&#39; if its centroid falls inside one of the 109 historic-districts polygons (85 National Register, 11 Local, 8 Certifi…">
+  <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/questions/historic-districts-landmarks-and-reinvestment/">
+  <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="314maps LLM &amp; DuckDB query guide">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://research.taylorgeospatial.org/314maps/questions/historic-districts-landmarks-and-reinvestment/">
+  <meta property="og:title" content="Historic Designation Correlates With More Reinvestment and Higher Values Almost Everywhere -- But the Size and Even the Direction of the Effect Varies Enormously by District — St. Louis Data Map | 314maps">
+  <meta property="og:description" content="Every city parcel was tagged as &#39;designated&#39; if its centroid falls inside one of the 109 historic-districts polygons (85 National Register, 11 Local, 8 Certifi…">
+  <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <meta property="og:site_name" content="314maps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Historic Designation Correlates With More Reinvestment and Higher Values Almost Everywhere -- But the Size and Even the Direction of the Effect Varies Enormously by District — St. Louis Data Map | 314maps">
+  <meta name="twitter:description" content="Every city parcel was tagged as &#39;designated&#39; if its centroid falls inside one of the 109 historic-districts polygons (85 National Register, 11 Local, 8 Certifi…">
+  <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=1">
+  <meta name="twitter:image:alt" content="314maps — St. Louis Open Data, with a Gateway Arch emblem and city map illustration">
+  <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+  <link rel="icon" type="image/png" href="/314maps/favicon.png">
+  <link rel="apple-touch-icon" href="/314maps/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy-deep: #091f3a;
+  --navy: #112e51;
+  --stripe: #0d9488;
+  --canvas: #f4f6f9;
+  --paper: #ffffff;
+  --sand: #eef2f6;
+  --line: #cbd5e1;
+  --line-strong: #64748b;
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #475569;
+  --clay: #005ea2;
+  --clay-dark: #00487d;
+  --clay-tint: #e6f1fa;
+  --teal: #0d6e6e;
+  --teal-dark: #094f52;
+  --teal-tint: #e6f4f4;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Matches the live app's body { overflow-x: clip } (src/theme/custom.scss)
+     -- a last-resort guard so no single oversized element (a pre block, a
+     wide table) can ever make this static page itself scroll sideways. */
+  overflow-x: clip;
+}
+.utility-bar {
+  background: var(--navy-deep);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.utility-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.3rem 1.25rem;
+}
+.top-bar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--navy);
+  border-bottom: 3px solid var(--stripe);
+}
+.top-inner {
+  max-width: 1020px; margin: 0 auto; padding: 0.72rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: #ffffff; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+}
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand img { width: 26px; height: 26px; border-radius: 4px; }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; }
+.nav-links a { color: #e2e8f0; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+main { max-width: 1020px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+.crumb { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+.crumb a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; }
+.crumb a:hover { color: var(--clay-dark); }
+.card {
+  background: var(--paper); border-radius: 4px; padding: 1.75rem;
+  border: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -0.02em; }
+h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; letter-spacing: -0.01em; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+.pill {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.6rem;
+  border-radius: 3px; font-size: 0.76rem; font-weight: 600;
+}
+.pill-map { background: var(--teal-tint); color: var(--teal-dark); }
+.pill-table { background: var(--sand); color: var(--ink-soft); }
+.pill-topic { background: var(--clay-tint); color: var(--clay-dark); }
+.lead { margin: 0 0 1.25rem; color: var(--ink-soft); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.25rem 0 0.25rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.15rem; border-radius: 4px; border: 1px solid var(--clay);
+  background: var(--clay); color: #ffffff; font-weight: 600; font-size: 0.92rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-primary:hover { background: var(--clay-dark); border-color: var(--clay-dark); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.65rem 1.05rem; border-radius: 4px; border: 1px solid var(--line-strong);
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+  text-decoration: none; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--sand); border-color: var(--ink); }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.meta-item {
+  background: var(--canvas); border-radius: 4px; padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+}
+.meta-k { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.meta-v { font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.18rem; word-break: break-word; }
+pre {
+  margin: 0.5rem 0 0; padding: 1rem 1.15rem; border-radius: 4px;
+  /* overflow-x stays as a belt-and-suspenders scroll-contain for any single
+     token that genuinely cannot break; pre-wrap + break-word means a normal
+     SQL/prompt block wraps instead of forcing a horizontal finger-scroll to
+     read it on a phone, and means the block can never be the thing that
+     makes the PAGE (not just this box) wider than the viewport. */
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: "JetBrains Mono", SFMono-Regular, Menlo, monospace; font-size: 0.84rem; line-height: 1.5;
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem;
+  padding: 0.72rem 0.25rem; color: var(--ink); text-decoration: none;
+}
+.list a:hover .item-title { color: var(--clay-dark); text-decoration: underline; }
+.item-title { font-weight: 600; font-size: 0.95rem; color: var(--clay); }
+.item-meta { font-size: 0.8rem; color: var(--muted); }
+.item-desc { width: 100%; font-size: 0.84rem; color: var(--ink-soft); }
+footer {
+  max-width: 1020px; margin: 0 auto; padding: 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.footer-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+}
+.credit-bar {
+  padding-top: 0.75rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.82rem;
+}
+footer a { color: var(--clay); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+footer a:hover { color: var(--clay-dark); }
+
+button.btn-primary, button.btn-secondary { border: 0; font-family: inherit; cursor: pointer; }
+.resident-q { margin: 0 0 0.5rem; color: var(--teal-dark); font-size: 0.96rem; font-weight: 600; }
+.summary-block { margin-bottom: 1.25rem; }
+.summary-body .lead { margin: 0 0 0.85rem; max-width: 76ch; }
+.summary-body .lead:last-child { margin-bottom: 0; }
+/* Collapsed: lead paragraph only, clamped -- a single generated sentence can
+   run 900 characters, so hiding the later paragraphs alone was not enough to
+   keep the map on screen. */
+.summary-body.is-collapsed .lead { display: none; }
+.summary-body.is-collapsed .lead:first-child {
+  display: -webkit-box; overflow: hidden; margin-bottom: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+}
+.summary-toggle {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem;
+  padding: 0.2rem 0; border: 0; background: none; color: var(--teal-dark);
+  font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.summary-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary-toggle::after {
+  content: "\25be"; display: inline-block; font-size: 0.9em; line-height: 1;
+}
+.summary-toggle[aria-expanded="true"]::after { content: "\25b4"; }
+.caveat { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem; margin-bottom: 1.25rem;
+}
+.kpi-card {
+  background: var(--paper); border-radius: 4px; padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+}
+.kpi-val {
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.55rem; font-weight: 700;
+  color: var(--ink); line-height: 1.15; margin-top: 0.2rem; font-variant-numeric: tabular-nums;
+}
+.kpi-detail { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.25rem; }
+.sa-q-map-section {
+  margin: 0 0 1.35rem; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.sa-q-map-stage { position: relative; width: 100%; height: 520px; background: var(--sand); }
+@media (max-width: 768px) { .sa-q-map-stage { height: 380px; } }
+.sa-q-map-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 0.9rem; background: var(--canvas);
+}
+.tbl-scroll { overflow-x: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-tbl thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.data-tbl th {
+  padding: 0.52rem 0.7rem; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap;
+}
+.data-tbl tbody tr { border-bottom: 1px solid rgba(30, 36, 38, 0.08); }
+.data-tbl tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.data-tbl td { padding: 0.55rem 0.7rem; color: var(--ink-soft); }
+.data-tbl .l { text-align: left; }
+.data-tbl .r { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; white-space: nowrap; }
+.ds-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.9rem; }
+.ds-chip {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.58rem;
+  border-radius: 6px; background: var(--canvas); color: var(--teal-dark);
+  border: 1px solid rgba(30, 36, 38, 0.12); font-size: 0.78rem; font-weight: 600;
+  text-decoration: none;
+}
+.ds-chip:hover { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.4); }
+.sql-details { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(30, 36, 38, 0.08); }
+.sql-details summary { color: var(--teal); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.2rem; }
+.copy-btn:not(.btn-primary):not(.btn-secondary) {
+  padding: 0.3rem 0.72rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--canvas); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.copy-btn:not(.btn-primary):not(.btn-secondary):hover { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+.copy-btn.is-copied { background: var(--teal-tint); border-color: rgba(27, 94, 99, 0.45); color: var(--teal-dark); }
+.prompt-hint { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+</style>
+  <noscript><style>
+/* Nothing can expand the summary without JS, so show all of it and drop the
+   button. The :first-child selector is not redundant: the clamp rule above is
+   also :first-child, and specificity, not source order, decides -- a plain
+   .summary-body.is-collapsed .lead override loses to it and leaves the lead
+   paragraph clipped at four lines with no button to undo it. */
+.summary-body.is-collapsed .lead,
+.summary-body.is-collapsed .lead:first-child { display: block; margin-bottom: 0.85rem; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.summary-body.is-collapsed .lead:last-child { margin-bottom: 0; }
+.summary-toggle { display: none; }
+  </style></noscript>
+  <link rel="stylesheet" href="/314maps/assets/questionMap-bCVYbkMS.css">
+  <link rel="stylesheet" href="/314maps/assets/maplibre-gl-DNVN2dqC.css">
+  <link rel="modulepreload" href="/314maps/assets/maplibre-gl-BYHLOZgC.js">
+  <link rel="modulepreload" href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+  <link rel="modulepreload" href="/314maps/assets/basemaps.config-BCBAvWeA.js">
+  <link rel="modulepreload" href="/314maps/assets/saQuestionMapStyle-CSevE41u.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Historic Designation Correlates With More Reinvestment and Higher Values Almost Everywhere -- But the Size and Even the Direction of the Effect Varies Enormously by District",
+  "description": "Every city parcel was tagged as 'designated' if its centroid falls inside one of the 109 historic-districts polygons (85 National Register, 11 Local, 8 Certified Local, 5 Landmark districts, totaling 9,064 acres), using each point's single smallest-area containing district where polygons overlap. This spatial tag lines up well with the parcel tax roll's own designation fields: 42,957 parcels are spatially designated against 41,584 parcels carrying a nonzero LocalHistDist/NatHistDist/CertLocalHistDist code on the tax roll (the tax roll's separate PresRevDist flag covers 102,961 parcels -- a much broader preservation-review overlay that is not equivalent to a historic-district or landmark designation and is excluded from the 'designated' definition used here). Designated parcels are overwhelmingly pre-1940 (88.7% vs. 67.3% of undesignated parcels with a known year), which is the central selection-bias problem this analysis cannot resolve: districts were drawn around already-intact older building stock, so age differences between designated and undesignated parcels reflect how districts were chosen, not an effect of designation. On every reinvestment measure tested, designated parcels outperform undesignated ones: median assessed total value is $22,960 vs. $12,830 (and median assessed improvement value $21,380 vs. $9,250); electrical permits issued since 2015 run 128.0 per 100 designated parcels vs. 60.3 per 100 undesignated (though total estimated project cost is lower in designated areas -- $968.9 million across 54,999 permits vs. $2.81 billion across 55,085 permits, implying smaller average permit value, consistent with rehab and code-compliance work rather than large new commercial builds); arm's-length sales run 47.4 per 100 designated parcels at a median price of $175,000 versus 39.7 per 100 undesignated parcels at $134,900, and the median sale-price-to-assessed-value ratio is higher in designated areas (4.90 vs. 4.45), suggesting market value in historic districts is running further ahead of assessed value than elsewhere in the city; vacancy-composite flags are lower in designated areas (12.1 vs. 16.8 per 100 parcels), consistent with less distress. A coarsened matched comparison -- for each designated parcel, the average assessed value of undesignated parcels sharing the same neighborhood, construction decade, and land-use code (land-area banding was dropped from the match criteria because LANDAREA is populated on only about 16% of parcels and would have discarded 84% of potential matches) -- found a comparison group for 15,293 of 36,080 designated parcels with both a valid year and a neighborhood code. Ranking matched districts by designation-date cohort shows no consistent pattern by era: the oldest cohort (1974-1987) ranges from a +531% premium (Portland and Westmoreland Places, the city's wealthiest private street) to a -67% discount (Washington Avenue, where the matched undesignated comparison group includes high-value loft conversions outside the district that inflate the comparison baseline); more recent cohorts (2009-2016) lean positive but still include a -16% result (Dutchtown South Historic District, 2015). This spread itself is informative: it argues against any single 'historic designation adds X%' headline number. The 512-point historic-landmarks layer (494 matched to a parcel by ParcelId) is largely a separate designation track from the district polygons: only 145 of those 494 landmark parcels (29.4%) also fall inside a historic district, confirming that most individually designated landmarks stand alone rather than anchoring a broader district.",
+  "url": "https://research.taylorgeospatial.org/314maps/questions/historic-districts-landmarks-and-reinvestment/",
+  "dateModified": "2026-12-12",
+  "datePublished": "2026-12-12",
+  "author": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Taylor Geospatial Engine",
+    "url": "https://taylorgeospatial.org"
+  },
+  "about": {
+    "@type": "Place",
+    "name": "St. Louis"
+  }
+}
+  </script>
+</head>
+<body>
+<div class="utility-bar"><div class="utility-inner">Public GIS &amp; property records &middot; St. Louis &middot; Free open data</div></div>
+<header class="top-bar">
+  <div class="top-inner">
+    <a class="brand" href="/314maps/">
+      <img src="/314maps/logo.svg" alt="" width="26" height="26">
+      <span>314maps</span>
+    </a>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a href="/314maps/">Interactive Browser</a>
+      <a href="/314maps/questions/">Questions</a>
+      <a href="/314maps/datasets/">All Datasets</a>
+      <a href="/314maps/places/">Places</a>
+      <a href="/314maps/llms.txt">llms.txt</a>
+      <a href="/314maps/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <p class="crumb"><a href="/314maps/">314maps</a> &rsaquo; <a href="/314maps/questions/">Questions</a> &rsaquo; The Region, Elections, History &amp; Economy</p>
+
+  <section class="card">
+    <div class="pills">
+      <span class="pill pill-map">The Region, Elections, History &amp; Economy</span>
+      <span class="pill pill-table">6 datasets joined</span>
+      <span class="pill pill-table">Snapshot 2026-12-12</span>
+    </div>
+    <p class="resident-q">Across 109 historic districts and 512 landmarks, how do sale prices, assessed values, permit activity and vacancy inside designated areas compare with similar undesignated blocks nearby?</p>
+    <h1>Historic Designation Correlates With More Reinvestment and Higher Values Almost Everywhere -- But the Size and Even the Direction of the Effect Varies Enormously by District</h1>
+    <div class="summary-block">
+      <div id="answer-summary" class="summary-body is-collapsed">
+        <p class="lead">Every city parcel was tagged as &#39;designated&#39; if its centroid falls inside one of the 109 historic-districts polygons (85 National Register, 11 Local, 8 Certified Local, 5 Landmark districts, totaling 9,064 acres), using each point&#39;s single smallest-area containing district where polygons overlap. This spatial tag lines up well with the parcel tax roll&#39;s own designation fields: 42,957 parcels are spatially designated against 41,584 parcels carrying a nonzero LocalHistDist/NatHistDist/CertLocalHistDist code on the tax roll (the tax roll&#39;s separate PresRevDist flag covers 102,961 parcels -- a much broader preservation-review overlay that is not equivalent to a historic-district or landmark designation and is excluded from the &#39;designated&#39; definition used here).</p>
+        <p class="lead">Designated parcels are overwhelmingly pre-1940 (88.7% vs. 67.3% of undesignated parcels with a known year), which is the central selection-bias problem this analysis cannot resolve: districts were drawn around already-intact older building stock, so age differences between designated and undesignated parcels reflect how districts were chosen, not an effect of designation.</p>
+        <p class="lead">On every reinvestment measure tested, designated parcels outperform undesignated ones: median assessed total value is $22,960 vs. $12,830 (and median assessed improvement value $21,380 vs. $9,250); electrical permits issued since 2015 run 128.0 per 100 designated parcels vs. 60.3 per 100 undesignated (though total estimated project cost is lower in designated areas -- $968.9 million across 54,999 permits vs. $2.81 billion across 55,085 permits, implying smaller average permit value, consistent with rehab and code-compliance work rather than large new commercial builds); arm&#39;s-length sales run 47.4 per 100 designated parcels at a median price of $175,000 versus 39.7 per 100 undesignated parcels at $134,900, and the median sale-price-to-assessed-value ratio is higher in designated areas (4.90 vs. 4.45), suggesting market value in historic districts is running further ahead of assessed value than elsewhere in the city; vacancy-composite flags are lower in designated areas (12.1 vs. 16.8 per 100 parcels), consistent with less distress.</p>
+        <p class="lead">A coarsened matched comparison -- for each designated parcel, the average assessed value of undesignated parcels sharing the same neighborhood, construction decade, and land-use code (land-area banding was dropped from the match criteria because LANDAREA is populated on only about 16% of parcels and would have discarded 84% of potential matches) -- found a comparison group for 15,293 of 36,080 designated parcels with both a valid year and a neighborhood code.</p>
+        <p class="lead">Ranking matched districts by designation-date cohort shows no consistent pattern by era: the oldest cohort (1974-1987) ranges from a +531% premium (Portland and Westmoreland Places, the city&#39;s wealthiest private street) to a -67% discount (Washington Avenue, where the matched undesignated comparison group includes high-value loft conversions outside the district that inflate the comparison baseline); more recent cohorts (2009-2016) lean positive but still include a -16% result (Dutchtown South Historic District, 2015).</p>
+        <p class="lead">This spread itself is informative: it argues against any single &#39;historic designation adds X%&#39; headline number. The 512-point historic-landmarks layer (494 matched to a parcel by ParcelId) is largely a separate designation track from the district polygons: only 145 of those 494 landmark parcels (29.4%) also fall inside a historic district, confirming that most individually designated landmarks stand alone rather than anchoring a broader district.</p>
+      </div>
+      <button type="button" class="summary-toggle" aria-expanded="false" aria-controls="answer-summary" data-more-label="Show more" data-less-label="Show less">Show more</button>
+    </div>
+    <div class="actions">
+      <a class="btn-secondary" href="/314maps/">&larr; Back to 314maps</a>
+      <a class="btn-secondary" href="/314maps/questions/">All 50 questions</a>
+      <button type="button" class="btn-primary copy-btn" data-copy-text="https://research.taylorgeospatial.org/314maps/questions/historic-districts-landmarks-and-reinvestment/" data-copy-label="Share map link">Share map link</button>
+      <button type="button" class="btn-secondary copy-btn" data-copy-text="Read https://research.taylorgeospatial.org/314maps/llms.txt for historic-districts, historic-landmarks, property-sales, parcels, vacancy-composite, and electrical-permits. Do designated historic areas show stronger sales, values, permits and lower vacancy than comparable undesignated blocks? In DuckDB with spatial and httpfs: from historic-districts (109 polygons: DISNAME, DIS_SHRT_N, DIS_TYPE — 85 National, plus Local, Certified Local and Landmark — DIS_NUM, DIS_DATE, COMMENT) compute area with ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) and tag every parcel by ST_Within on its centroid; cross-check against the parcel tax roll&#39;s own designation flags (property-taxes.LocalHistDist, NatHistDist, CertLocalHistDist, NatHistLandmark, NatRegSite, CityLandmark, CityLandmarkDist, PresRevDist). Add historic-landmarks (512 points: SITE_NAME, SITE_TYPE, SITE_TYPE_, SITE_ADDR, SITE_DATE, HANDLE, ParcelId, NBRHD, Ward20) joined on HANDLE. For designated and undesignated parcels, report: median and total AsdTotal and AsdImprove, the FirstYearBuilt distribution, the share with VacantLot = -1, vacancy-composite flags per 100 parcels, electrical permits since 2015 per 100 parcels with SUM(TRY_CAST(ESTPROJECTCOST AS DOUBLE)), and sales from property-sales (191,829 rows; join AsrParcelId to parcels.ParcelId, parse SaleDate with strptime(SaleDate, &#39;%m/%d/%y %H:%M:%S&#39;) and sanity-check the century, filter SaleType and SaleTypeDescr to arm&#39;s-length transfers and exclude NbrOfParcels &gt; 1 or use SalePricePerParcel) reporting median sale price, sales per 100 parcels and the price-to-assessment ratio. Then build the comparison properly: for each designated parcel, match undesignated parcels in the same neighborhood with the same FirstYearBuilt decade, similar LANDAREA band and similar AsrLandUse1, and report the designated-minus-matched difference per district, ranking districts by DIS_DATE cohort so older designations are not pooled with recent ones. Caveats: designation is not random — districts were drawn around already-intact building stock, so matching on age and size does not remove selection bias and the result is descriptive, not causal; DIS_DATE vintages span decades; property-sales carries non-market transfers that will distort any unfiltered median; and this catalog has no historic-tax-credit award data, so the subsidy itself is invisible." data-copy-label="Copy AI prompt" title="Paste into ChatGPT or Claude to re-run and extend this analysis against the live data." aria-describedby="prompt-hint">Copy AI prompt</button>
+    </div>
+    <p class="prompt-hint" id="prompt-hint">Paste into ChatGPT or Claude to re-run and extend this analysis against the live data.</p>
+  </section>
+
+  <section class="sa-q-map-section" aria-label="Historic Districts: Matched Assessed-Value Premium vs. Undesignated Comparison Parcels">
+    <div id="sa-q-map-root" data-question-id="historic-districts-landmarks-and-reinvestment" data-base-url="/314maps/">
+      <div class="sa-q-map-bar">
+        <div class="sa-q-map-titles">
+          <h2 id="sa-q-map-title">Historic Districts: Matched Assessed-Value Premium vs. Undesignated Comparison Parcels</h2>
+          <p class="sa-q-map-sub">Districts shaded by designated-minus-matched-undesignated assessed-value difference (%)</p>
+        </div>
+      </div>
+      <div class="sa-q-map-stage">
+        <div class="sa-q-map-loading" role="status">Loading interactive map&hellip;</div>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-grid" aria-label="Key findings">
+    <div class="kpi-card">
+      <div class="meta-k">Parcels Inside a Historic District</div>
+      <div class="kpi-val">42,957 of 134,298 (32.0%)</div>
+      <div class="kpi-detail">Spatial centroid-in-polygon tag against 109 districts; tax roll&#39;s own LocalHistDist/NatHistDist/CertLocalHistDist flags agree closely at 41,584 parcels</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Median Assessed Value, Designated vs. Undesignated</div>
+      <div class="kpi-val">$22,960 vs. $12,830</div>
+      <div class="kpi-detail">Designated parcels are 88.7% pre-1940 vs. 67.3% undesignated -- a selection-bias confound, not a clean causal estimate</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Electrical Permits Since 2015, Per 100 Parcels</div>
+      <div class="kpi-val">128.0 vs. 60.3</div>
+      <div class="kpi-detail">More than double the permit rate in designated areas, though total project cost is lower ($968.9M vs. $2.81B), implying smaller average permits</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Sales Activity and Price, Per 100 Parcels</div>
+      <div class="kpi-val">47.4 @ $175,000 vs. 39.7 @ $134,900</div>
+      <div class="kpi-detail">Arm&#39;s-length sales only (SaleTypeDescr=&#39;Valid&#39;, single-parcel sales); price-to-assessment ratio also higher in designated areas (4.90 vs. 4.45)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="meta-k">Individually Designated Landmarks Also Inside a District</div>
+      <div class="kpi-val">145 of 512 (28.3%)</div>
+      <div class="kpi-detail">494 of 512 landmarks matched to a parcel by ParcelId; most individual landmark designations stand alone, outside any historic-district boundary</div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="table-heading">
+    <h2 id="table-heading" style="margin-top:0;">Matched Designated-vs-Undesignated Assessed-Value Premium by District (Same Neighborhood, Decade, Land Use), Ranked by Designation Date</h2>
+    <div class="tbl-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th class="l">Historic District</th><th class="l">Designated</th><th class="r">Matched Parcels</th><th class="r">Avg. Designated AsdTotal ($)</th><th class="r">Avg. Matched Undesignated AsdTotal ($)</th><th class="r">Difference (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="l">Portland and Westmoreland Places</td><td class="l">1974-02-12</td><td class="r">54</td><td class="r">290277</td><td class="r">45966</td><td class="r">531.5</td>
+          </tr>
+          <tr>
+            <td class="l">Fullerton&#39;s Westminster Place</td><td class="l">1980-04-10</td><td class="r">52</td><td class="r">147136</td><td class="r">52376</td><td class="r">180.9</td>
+          </tr>
+          <tr>
+            <td class="l">Benton Park</td><td class="l">1985-12-30</td><td class="r">218</td><td class="r">26311</td><td class="r">16274</td><td class="r">61.7</td>
+          </tr>
+          <tr>
+            <td class="l">Washington Avenue</td><td class="l">1987-12-12</td><td class="r">535</td><td class="r">43331</td><td class="r">132289</td><td class="r">-67.2</td>
+          </tr>
+          <tr>
+            <td class="l">Tower Grove Heights</td><td class="l">2001-09-06</td><td class="r">734</td><td class="r">66775</td><td class="r">24971</td><td class="r">167.4</td>
+          </tr>
+          <tr>
+            <td class="l">Gravois Jefferson Streetcar Suburb</td><td class="l">2005-05-11</td><td class="r">1684</td><td class="r">19741</td><td class="r">20347</td><td class="r">-3</td>
+          </tr>
+          <tr>
+            <td class="l">Olive/Locust Historic Business</td><td class="l">2008-01-16</td><td class="r">63</td><td class="r">107760</td><td class="r">313211</td><td class="r">-65.6</td>
+          </tr>
+          <tr>
+            <td class="l">Forest Park Southeast</td><td class="l">2009-08-05</td><td class="r">636</td><td class="r">36773</td><td class="r">31923</td><td class="r">15.2</td>
+          </tr>
+          <tr>
+            <td class="l">Oak Hill</td><td class="l">2011-01-11</td><td class="r">1184</td><td class="r">45716</td><td class="r">27186</td><td class="r">68.2</td>
+          </tr>
+          <tr>
+            <td class="l">St. Louis Place</td><td class="l">2011-08-31</td><td class="r">62</td><td class="r">7468</td><td class="r">2879</td><td class="r">159.4</td>
+          </tr>
+          <tr>
+            <td class="l">Shaw&#39;s Garden</td><td class="l">2012-04-16</td><td class="r">215</td><td class="r">48337</td><td class="r">35610</td><td class="r">35.7</td>
+          </tr>
+          <tr>
+            <td class="l">Lindell Park Subdivision Historic District</td><td class="l">2013-02-05</td><td class="r">228</td><td class="r">5541</td><td class="r">6464</td><td class="r">-14.3</td>
+          </tr>
+          <tr>
+            <td class="l">Dutchtown South Historic District</td><td class="l">2015-09-01</td><td class="r">647</td><td class="r">15069</td><td class="r">17871</td><td class="r">-15.7</td>
+          </tr>
+          <tr>
+            <td class="l">Holly Hills Historic District</td><td class="l">2016-03-22</td><td class="r">555</td><td class="r">53790</td><td class="r">25831</td><td class="r">108.2</td>
+          </tr>
+          <tr>
+            <td class="l">Central West End</td><td class="l">Not dated</td><td class="r">1369</td><td class="r">107583</td><td class="r">98087</td><td class="r">9.7</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="repro-heading">
+    <h2 id="repro-heading" style="margin-top:0;">Methodology &amp; Source Datasets</h2>
+    <p class="caveat"><strong>Data notes &amp; caveats:</strong> Designation is not random: historic districts were drawn around already-intact, overwhelmingly pre-1940 building stock (88.7% of designated parcels vs. 67.3% of undesignated parcels with a known build year), so every comparison here is descriptive, not causal -- matching on neighborhood, decade and land-use code narrows the comparison but cannot remove the underlying selection bias that put these specific blocks inside a district boundary in the first place.</p>
+    <p class="caveat">The matched-comparison step dropped land-area banding from its matching criteria because parcels.LANDAREA is populated for only about 16% of parcels (designated or not); adding it back would have discarded the large majority of potential matches rather than tightening them. Designation date (DIS_DATE) spans five decades (1974-2016) and several districts have no recorded date at all (shown as &#39;Not dated&#39; in the table); pooling eras without accounting for this would conflate very different real-estate cycles, which is why the table is sorted by designation date rather than by premium size.</p>
+    <p class="caveat">Property-sales was filtered to SaleTypeDescr=&#39;Valid&#39; and NbrOfParcels=1 to approximate arm&#39;s-length, single-parcel transfers; the full sales file carries 55 other sale-type codes (foreclosures, LRA transfers, related-party sales, etc.) that would distort any unfiltered median. Electrical-permits&#39; ESTPROJECTCOST field is cleaned and populated in the catalog&#39;s own electrical-permits-joined asset used here, but this catalog has no building-permit or demolition-permit data, so total reinvestment activity is undercounted -- electrical permits alone are a proxy, not a complete renovation-activity measure.</p>
+    <p class="caveat">Vacancy-composite and electrical-permits were joined to parcels by the shared HANDLE identifier rather than by spatial containment, because the vacancy-composite and parcel polygon layers are independently digitized and a point/polygon spatial join between them matched fewer than 10 of 20,694 vacancy-composite records; the HANDLE-based join matched 20,548 of 20,687 distinct vacancy-composite handles.</p>
+    <p class="caveat">This catalog has no historic-tax-credit award, abatement-dollar, or grant data, so the actual subsidy behind any reinvestment difference is invisible here -- the comparisons describe outcomes, not the policy mechanism.</p>
+    <div class="meta-k">Source datasets on 314maps</div>
+    <div class="ds-row"><a class="ds-chip" href="/314maps/#/community-and-culture/historic-districts/collection.json">Historic Districts</a> <a class="ds-chip" href="/314maps/#/community-and-culture/historic-landmarks/collection.json">Historic Landmarks</a> <a class="ds-chip" href="/314maps/#/property-and-land/property-sales/collection.json">Property Sales</a> <a class="ds-chip" href="/314maps/#/property-and-land/parcels/collection.json">Parcels</a> <a class="ds-chip" href="/314maps/#/vacancy-and-blight/vacancy-composite/collection.json">Parcel Vacancy Composite</a> <a class="ds-chip" href="/314maps/#/housing-and-permits/electrical-permits/collection.json">Electrical Permits</a></div>
+    <details class="sql-details">
+      <summary>View reproducible DuckDB SQL</summary>
+      <div class="prompt-head" style="margin-top:0.6rem;">
+        <span class="meta-k">DuckDB SQL</span>
+        <button type="button" class="copy-btn" data-copy-label="Copy SQL" data-copy-text="-- Historic districts/landmarks vs. reinvestment: designated vs. undesignated parcels,
+-- plus a coarsened matched comparison (same neighborhood, decade, land use).
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE hd AS
+SELECT OBJECTID AS hd_id, DISNAME, DIS_TYPE, DIS_DATE,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g,
+  ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) / 4046.8564224 AS acres
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/historic-districts/historic-districts.parquet&#39;);
+
+SELECT count(*), sum(acres) FROM hd;  -- 109 districts, ~9,064 acres
+
+CREATE TEMP TABLE parcels_t AS
+SELECT ParcelId, HANDLE, FirstYearBuilt, AsrLandUse1, PropertyClassCode, LANDAREA, NBRHD, Ward20,
+  AsdTotal, AsdImprove, VacantLot, OWNEROCC,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g,
+  ST_Centroid(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) AS cent
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+-- Each parcel&#39;s single smallest-area containing district (districts can overlap at edges).
+CREATE TEMP TABLE parcel_hd AS
+SELECT sub.ParcelId, sub.hd_id, sub.DISNAME, sub.DIS_TYPE, sub.DIS_DATE
+FROM (
+  SELECT p.ParcelId, h.hd_id, h.DISNAME, h.DIS_TYPE, h.DIS_DATE,
+    row_number() OVER (PARTITION BY p.ParcelId ORDER BY h.acres ASC) AS rk
+  FROM parcels_t p JOIN hd h ON ST_Within(p.cent, h.g)
+) sub WHERE rk = 1;
+
+CREATE TEMP TABLE pbase AS
+SELECT p.*, (phd.hd_id IS NOT NULL) AS designated, phd.hd_id, phd.DISNAME, phd.DIS_TYPE, phd.DIS_DATE
+FROM parcels_t p LEFT JOIN parcel_hd phd ON p.ParcelId = phd.ParcelId;
+
+-- Cross-check against the parcel tax roll&#39;s own designation flags (government/property-taxes).
+-- LocalHistDist/NatHistDist/CertLocalHistDist/NatHistLandmark/NatRegSite/CityLandmark/CityLandmarkDist
+-- are numeric district-ID codes (0 = none), NOT booleans -- filter with &quot;&lt;&gt; 0&quot;, not &quot;= 1&quot;.
+-- PresRevDist is a much broader preservation-review overlay (102,961 parcels) and is excluded
+-- from the &quot;designated&quot; definition used throughout this analysis.
+SELECT count(*) FILTER (LocalHistDist &lt;&gt; 0 OR NatHistDist &lt;&gt; 0 OR CertLocalHistDist &lt;&gt; 0) AS n_any_tax_roll_flag
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/property-taxes/property-taxes.parquet&#39;);
+
+-- Designated vs. undesignated: value, age, vacant-lot share.
+SELECT designated, count(*) n,
+  median(AsdTotal) med_asdtotal, sum(AsdTotal) total_asdtotal,
+  median(AsdImprove) med_asdimprove,
+  100.0 * count(*) FILTER (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) / count(*) FILTER (FirstYearBuilt &gt; 0) AS pct_pre1940,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) AS pct_vacantlot
+FROM pbase GROUP BY designated;
+
+-- Vacancy-composite per 100 parcels, joined by shared HANDLE id (the vacancy-composite and
+-- parcel polygon layers are independently digitized and a spatial join between them matches
+-- almost nothing; HANDLE is a reliable shared identifier).
+CREATE TEMP TABLE vac_handles AS
+SELECT DISTINCT CAST(HANDLE AS BIGINT) AS h
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;)
+WHERE HANDLE IS NOT NULL;
+
+SELECT b.designated, count(*) n_parcels,
+  count(*) FILTER (vh.h IS NOT NULL) AS n_vac,
+  100.0 * count(*) FILTER (vh.h IS NOT NULL) / count(*) AS vac_per_100
+FROM pbase b LEFT JOIN vac_handles vh ON CAST(b.HANDLE AS BIGINT) = vh.h
+GROUP BY b.designated;
+
+-- Electrical permits since 2015, per 100 parcels. Aggregate per HANDLE FIRST, then join 1:1
+-- to pbase -- joining the raw permits table directly fans out (multiple permits per parcel).
+CREATE TEMP TABLE elec_agg AS
+SELECT HANDLE, count(*) AS n_permits, sum(ESTPROJECTCOST) AS total_cost
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/electrical-permits/electrical-permits-joined.parquet&#39;)
+WHERE PERMIT_YEAR &gt;= 2015
+GROUP BY HANDLE;
+
+SELECT b.designated, count(*) n_parcels,
+  sum(coalesce(e.n_permits, 0)) AS n_permits,
+  100.0 * sum(coalesce(e.n_permits, 0)) / count(*) AS permits_per_100,
+  sum(coalesce(e.total_cost, 0)) AS total_cost
+FROM pbase b LEFT JOIN elec_agg e ON CAST(b.HANDLE AS VARCHAR) = e.HANDLE
+GROUP BY b.designated;
+
+-- Property sales: arm&#39;s-length single-parcel transfers only (SaleTypeDescr=&#39;Valid&#39;,
+-- NbrOfParcels=1); the full file carries 55 other sale-type codes (foreclosure, LRA,
+-- related-party, etc.) that would distort an unfiltered median.
+CREATE TEMP TABLE sales_t AS
+SELECT AsrParcelId, SalePricePerParcel
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/property-sales/property-sales.parquet&#39;)
+WHERE SaleTypeDescr = &#39;Valid&#39; AND NbrOfParcels = 1 AND SalePricePerParcel &gt; 1000;
+
+CREATE TEMP TABLE sales_agg AS
+SELECT AsrParcelId, count(*) AS n_sales, median(SalePricePerParcel) AS med_price
+FROM sales_t GROUP BY AsrParcelId;
+
+SELECT b.designated, count(*) n_parcels,
+  sum(coalesce(sa.n_sales, 0)) AS n_sales,
+  100.0 * sum(coalesce(sa.n_sales, 0)) / count(*) AS sales_per_100,
+  median(sa.med_price) FILTER (sa.med_price IS NOT NULL) AS median_sale_price,
+  median(sa.med_price / NULLIF(b.AsdTotal, 0)) FILTER (sa.med_price IS NOT NULL AND b.AsdTotal &gt; 0) AS median_price_to_asd_ratio
+FROM pbase b LEFT JOIN sales_agg sa ON b.ParcelId = sa.AsrParcelId
+GROUP BY b.designated;
+
+-- Historic landmarks (512 points): how many fall inside a historic district vs. stand alone.
+CREATE TEMP TABLE lm AS
+SELECT SITE_NAME, SITE_TYPE, HANDLE, ParcelId
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/historic-landmarks/historic-landmarks.parquet&#39;);
+
+SELECT count(*) FILTER (p.ParcelId IS NOT NULL) AS matched_by_parcelid,
+  count(*) FILTER (p.designated) AS landmark_also_in_district
+FROM lm JOIN pbase p ON lm.ParcelId = p.ParcelId;
+
+-- Coarsened matched comparison: for each designated parcel, the average AsdTotal of
+-- undesignated parcels sharing the same neighborhood, construction decade, and land-use
+-- code. LANDAREA is dropped from the match keys: it is populated on only ~16% of parcels
+-- and would discard 84% of potential matches if required.
+-- NOTE: DuckDB&#39;s CAST(.../10)::INT rounds rather than truncates; use integer &quot;//&quot; for decades.
+CREATE TEMP TABLE pbase2 AS
+SELECT *, (FirstYearBuilt // 10) * 10 AS decade
+FROM pbase
+WHERE FirstYearBuilt &gt; 1700 AND FirstYearBuilt &lt;= 2026 AND NBRHD IS NOT NULL;
+
+CREATE TEMP TABLE match_avg AS
+SELECT NBRHD, decade, AsrLandUse1, avg(AsdTotal) AS avg_asdtotal, count(*) AS n
+FROM pbase2
+WHERE designated = false
+GROUP BY NBRHD, decade, AsrLandUse1
+HAVING count(*) &gt;= 3;
+
+CREATE TEMP TABLE diffs AS
+SELECT d.hd_id, d.DISNAME, d.DIS_DATE, d.AsdTotal AS designated_asdtotal, ma.avg_asdtotal AS matched_avg
+FROM pbase2 d JOIN match_avg ma
+  ON d.NBRHD = ma.NBRHD AND d.decade = ma.decade AND d.AsrLandUse1 = ma.AsrLandUse1
+WHERE d.designated = true;
+
+-- Per-district designated-minus-matched assessed-value difference, ranked by designation date.
+SELECT hd_id, DISNAME, DIS_DATE, count(*) AS n_matched,
+  round(avg(designated_asdtotal), 0) AS avg_designated_asdtotal,
+  round(avg(matched_avg), 0) AS avg_matched_asdtotal,
+  round(avg(designated_asdtotal - matched_avg), 0) AS avg_diff,
+  round(100.0 * avg(designated_asdtotal - matched_avg) / avg(matched_avg), 1) AS pct_diff
+FROM diffs
+GROUP BY hd_id, DISNAME, DIS_DATE
+HAVING count(*) &gt;= 15
+ORDER BY DIS_DATE ASC;
+">Copy SQL</button>
+      </div>
+      <pre><code>-- Historic districts/landmarks vs. reinvestment: designated vs. undesignated parcels,
+-- plus a coarsened matched comparison (same neighborhood, decade, land use).
+-- Re-runnable standalone against the published GeoParquet URLs (DuckDB CLI or Python duckdb).
+INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs;
+SET memory_limit = &#39;16GB&#39;;
+
+CREATE TEMP TABLE hd AS
+SELECT OBJECTID AS hd_id, DISNAME, DIS_TYPE, DIS_DATE,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g,
+  ST_Area(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) / 4046.8564224 AS acres
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/historic-districts/historic-districts.parquet&#39;);
+
+SELECT count(*), sum(acres) FROM hd;  -- 109 districts, ~9,064 acres
+
+CREATE TEMP TABLE parcels_t AS
+SELECT ParcelId, HANDLE, FirstYearBuilt, AsrLandUse1, PropertyClassCode, LANDAREA, NBRHD, Ward20,
+  AsdTotal, AsdImprove, VacantLot, OWNEROCC,
+  ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true) AS g,
+  ST_Centroid(ST_Transform(geometry, &#39;EPSG:4326&#39;, &#39;EPSG:26915&#39;, always_xy := true)) AS cent
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet&#39;);
+
+-- Each parcel&#39;s single smallest-area containing district (districts can overlap at edges).
+CREATE TEMP TABLE parcel_hd AS
+SELECT sub.ParcelId, sub.hd_id, sub.DISNAME, sub.DIS_TYPE, sub.DIS_DATE
+FROM (
+  SELECT p.ParcelId, h.hd_id, h.DISNAME, h.DIS_TYPE, h.DIS_DATE,
+    row_number() OVER (PARTITION BY p.ParcelId ORDER BY h.acres ASC) AS rk
+  FROM parcels_t p JOIN hd h ON ST_Within(p.cent, h.g)
+) sub WHERE rk = 1;
+
+CREATE TEMP TABLE pbase AS
+SELECT p.*, (phd.hd_id IS NOT NULL) AS designated, phd.hd_id, phd.DISNAME, phd.DIS_TYPE, phd.DIS_DATE
+FROM parcels_t p LEFT JOIN parcel_hd phd ON p.ParcelId = phd.ParcelId;
+
+-- Cross-check against the parcel tax roll&#39;s own designation flags (government/property-taxes).
+-- LocalHistDist/NatHistDist/CertLocalHistDist/NatHistLandmark/NatRegSite/CityLandmark/CityLandmarkDist
+-- are numeric district-ID codes (0 = none), NOT booleans -- filter with &quot;&lt;&gt; 0&quot;, not &quot;= 1&quot;.
+-- PresRevDist is a much broader preservation-review overlay (102,961 parcels) and is excluded
+-- from the &quot;designated&quot; definition used throughout this analysis.
+SELECT count(*) FILTER (LocalHistDist &lt;&gt; 0 OR NatHistDist &lt;&gt; 0 OR CertLocalHistDist &lt;&gt; 0) AS n_any_tax_roll_flag
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/government/property-taxes/property-taxes.parquet&#39;);
+
+-- Designated vs. undesignated: value, age, vacant-lot share.
+SELECT designated, count(*) n,
+  median(AsdTotal) med_asdtotal, sum(AsdTotal) total_asdtotal,
+  median(AsdImprove) med_asdimprove,
+  100.0 * count(*) FILTER (FirstYearBuilt &gt; 0 AND FirstYearBuilt &lt; 1940) / count(*) FILTER (FirstYearBuilt &gt; 0) AS pct_pre1940,
+  100.0 * count(*) FILTER (VacantLot = -1) / count(*) AS pct_vacantlot
+FROM pbase GROUP BY designated;
+
+-- Vacancy-composite per 100 parcels, joined by shared HANDLE id (the vacancy-composite and
+-- parcel polygon layers are independently digitized and a spatial join between them matches
+-- almost nothing; HANDLE is a reliable shared identifier).
+CREATE TEMP TABLE vac_handles AS
+SELECT DISTINCT CAST(HANDLE AS BIGINT) AS h
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/vacancy-composite/vacancy-composite.parquet&#39;)
+WHERE HANDLE IS NOT NULL;
+
+SELECT b.designated, count(*) n_parcels,
+  count(*) FILTER (vh.h IS NOT NULL) AS n_vac,
+  100.0 * count(*) FILTER (vh.h IS NOT NULL) / count(*) AS vac_per_100
+FROM pbase b LEFT JOIN vac_handles vh ON CAST(b.HANDLE AS BIGINT) = vh.h
+GROUP BY b.designated;
+
+-- Electrical permits since 2015, per 100 parcels. Aggregate per HANDLE FIRST, then join 1:1
+-- to pbase -- joining the raw permits table directly fans out (multiple permits per parcel).
+CREATE TEMP TABLE elec_agg AS
+SELECT HANDLE, count(*) AS n_permits, sum(ESTPROJECTCOST) AS total_cost
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/electrical-permits/electrical-permits-joined.parquet&#39;)
+WHERE PERMIT_YEAR &gt;= 2015
+GROUP BY HANDLE;
+
+SELECT b.designated, count(*) n_parcels,
+  sum(coalesce(e.n_permits, 0)) AS n_permits,
+  100.0 * sum(coalesce(e.n_permits, 0)) / count(*) AS permits_per_100,
+  sum(coalesce(e.total_cost, 0)) AS total_cost
+FROM pbase b LEFT JOIN elec_agg e ON CAST(b.HANDLE AS VARCHAR) = e.HANDLE
+GROUP BY b.designated;
+
+-- Property sales: arm&#39;s-length single-parcel transfers only (SaleTypeDescr=&#39;Valid&#39;,
+-- NbrOfParcels=1); the full file carries 55 other sale-type codes (foreclosure, LRA,
+-- related-party, etc.) that would distort an unfiltered median.
+CREATE TEMP TABLE sales_t AS
+SELECT AsrParcelId, SalePricePerParcel
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/property-sales/property-sales.parquet&#39;)
+WHERE SaleTypeDescr = &#39;Valid&#39; AND NbrOfParcels = 1 AND SalePricePerParcel &gt; 1000;
+
+CREATE TEMP TABLE sales_agg AS
+SELECT AsrParcelId, count(*) AS n_sales, median(SalePricePerParcel) AS med_price
+FROM sales_t GROUP BY AsrParcelId;
+
+SELECT b.designated, count(*) n_parcels,
+  sum(coalesce(sa.n_sales, 0)) AS n_sales,
+  100.0 * sum(coalesce(sa.n_sales, 0)) / count(*) AS sales_per_100,
+  median(sa.med_price) FILTER (sa.med_price IS NOT NULL) AS median_sale_price,
+  median(sa.med_price / NULLIF(b.AsdTotal, 0)) FILTER (sa.med_price IS NOT NULL AND b.AsdTotal &gt; 0) AS median_price_to_asd_ratio
+FROM pbase b LEFT JOIN sales_agg sa ON b.ParcelId = sa.AsrParcelId
+GROUP BY b.designated;
+
+-- Historic landmarks (512 points): how many fall inside a historic district vs. stand alone.
+CREATE TEMP TABLE lm AS
+SELECT SITE_NAME, SITE_TYPE, HANDLE, ParcelId
+FROM read_parquet(&#39;https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/historic-landmarks/historic-landmarks.parquet&#39;);
+
+SELECT count(*) FILTER (p.ParcelId IS NOT NULL) AS matched_by_parcelid,
+  count(*) FILTER (p.designated) AS landmark_also_in_district
+FROM lm JOIN pbase p ON lm.ParcelId = p.ParcelId;
+
+-- Coarsened matched comparison: for each designated parcel, the average AsdTotal of
+-- undesignated parcels sharing the same neighborhood, construction decade, and land-use
+-- code. LANDAREA is dropped from the match keys: it is populated on only ~16% of parcels
+-- and would discard 84% of potential matches if required.
+-- NOTE: DuckDB&#39;s CAST(.../10)::INT rounds rather than truncates; use integer &quot;//&quot; for decades.
+CREATE TEMP TABLE pbase2 AS
+SELECT *, (FirstYearBuilt // 10) * 10 AS decade
+FROM pbase
+WHERE FirstYearBuilt &gt; 1700 AND FirstYearBuilt &lt;= 2026 AND NBRHD IS NOT NULL;
+
+CREATE TEMP TABLE match_avg AS
+SELECT NBRHD, decade, AsrLandUse1, avg(AsdTotal) AS avg_asdtotal, count(*) AS n
+FROM pbase2
+WHERE designated = false
+GROUP BY NBRHD, decade, AsrLandUse1
+HAVING count(*) &gt;= 3;
+
+CREATE TEMP TABLE diffs AS
+SELECT d.hd_id, d.DISNAME, d.DIS_DATE, d.AsdTotal AS designated_asdtotal, ma.avg_asdtotal AS matched_avg
+FROM pbase2 d JOIN match_avg ma
+  ON d.NBRHD = ma.NBRHD AND d.decade = ma.decade AND d.AsrLandUse1 = ma.AsrLandUse1
+WHERE d.designated = true;
+
+-- Per-district designated-minus-matched assessed-value difference, ranked by designation date.
+SELECT hd_id, DISNAME, DIS_DATE, count(*) AS n_matched,
+  round(avg(designated_asdtotal), 0) AS avg_designated_asdtotal,
+  round(avg(matched_avg), 0) AS avg_matched_asdtotal,
+  round(avg(designated_asdtotal - matched_avg), 0) AS avg_diff,
+  round(100.0 * avg(designated_asdtotal - matched_avg) / avg(matched_avg), 1) AS pct_diff
+FROM diffs
+GROUP BY hd_id, DISNAME, DIS_DATE
+HAVING count(*) &gt;= 15
+ORDER BY DIS_DATE ASC;
+</code></pre>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="margin-top:0;">Related The Region, Elections, History &amp; Economy Questions</h2>
+    <ul class="list">
+      <li><a href="/314maps/questions/city-county-commute-flows-regional-transit/">
+        <span class="item-title">The jobs are in the county; the workers are in the city</span>
+        <span class="item-meta">4 datasets &rarr;</span>
+        <span class="item-desc">Using 149,566 LODES block-group commute pairs, how many city residents work in St. Louis County and how many county residents work in the city, which county municipalities absorb the most low-wage city-resident workers, and where would a regional transit conversation actually have to start?</span>
+      </a></li>
+      <li><a href="/314maps/questions/city-county-zoning-at-the-municipal-line/">
+        <span class="item-title">What changes when you cross Skinker</span>
+        <span class="item-meta">6 datasets &rarr;</span>
+        <span class="item-desc">How do zoning, street density and land use change at the city-county line — city districts A through L against the county&#39;s unincorporated zoning and 126 municipalities — and which crossings are the sharpest?</span>
+      </a></li>
+      <li><a href="/314maps/questions/election-2024-turnout-vacancy-and-polling-access/">
+        <span class="item-title">The precincts where nobody voted</span>
+        <span class="item-meta">5 datasets &rarr;</span>
+        <span class="item-desc">Across the 209 city precincts in November 2024, how did turnout track block-group income, vacancy and no-vehicle households, and how far were the lowest-turnout precincts from their polling place?</span>
+      </a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-row">
+    <span>314maps — Open-data catalog for the City of St. Louis &amp; St. Louis County, not an official City or County website.</span>
+    <span>
+      <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> &middot;
+      <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a> &middot;
+      <a href="/314maps/llms.txt">For AI &amp; LLMs (llms.txt)</a>
+    </span>
+  </div>
+  <div class="credit-bar">
+    <span>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a></span>
+  </div>
+</footer>
+<script type="module" src="/314maps/assets/questionMap-l_ImmTiU.js"></script>
+</body>
+</html>

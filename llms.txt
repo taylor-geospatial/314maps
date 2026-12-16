@@ -1,0 +1,220 @@
+# 314maps — St. Louis Open Data
+
+> Built by Taylor Geospatial Engine (https://taylorgeospatial.org). Thin open-data catalog and interactive map browser for the City of St. Louis and St. Louis County, Missouri. Links straight through to the City of St. Louis and St. Louis County open-data mirrors -- 100 civic datasets (16,033,964 records, updated 2026-12-13) covering parcels, vacancy & the LRA land bank, crime, the May 2025 tornado, neighborhoods, zoning, 1930s HOLC redlining, and more -- published as cloud-native GeoParquet and PMTiles on Source Cooperative.
+
+## For AI Agents: How to Query This Data
+
+- **Start here:** the [314maps catalog AGENTS.md](https://data.source.coop/tge-labs/314maps/AGENTS.md) is the hub -- it explains the catalog structure and links every collection's own AGENTS.md.
+- **Source catalogs:** [City of St. Louis AGENTS.md](https://data.source.coop/tge-labs/st-louis-open-data-mirror/AGENTS.md) (76 collections) and [St. Louis County AGENTS.md](https://data.source.coop/tge-labs/st-louis-county-open-data-mirror/AGENTS.md) (13 collections) -- every collection under each has its own AGENTS.md with tested DuckDB queries, join keys, and quirks.
+- **The definitive querying guide:** load the [reading-portolan skill](https://github.com/portolan-sdi/portolan-skills/blob/main/skills/reading-portolan/SKILL.md) -- it covers STAC metadata, DuckDB over GeoParquet/Parquet, COGs, and PMTiles maps for any Portolan catalog. Claude Code: `/plugin marketplace add portolan-sdi/portolan-skills` then `/plugin install portolan@portolan-skills`. No plugin support? Read it raw: https://raw.githubusercontent.com/portolan-sdi/portolan-skills/main/skills/reading-portolan/SKILL.md
+- **Geocoding a place name:** the [stlouis-gazetteer collection](https://data.source.coop/tge-labs/314maps/property-and-land/stlouis-gazetteer/collection.json) resolves a name to a bbox, per the [stac-gazetteer](https://github.com/cholmes/stac-gazetteer) extension.
+- **Format ground truth and more catalogs:** the [Portolan specification](https://github.com/portolan-sdi/portolan-spec) defines the metadata; [registry.portolan-sdi.org](https://registry.portolan-sdi.org) lists every other registered Portolan catalog.
+
+## Answering Questions About a Neighborhood, Ward, ZIP, or Address
+
+For a named neighborhood, ward, or ZIP code, query `parcels`, `neighborhoods`, `vacancy-composite`, and `lra-property` directly with DuckDB -- parcels carry a `NBRHD` column matching `neighborhoods.NHD_NUM`. For a specific street address, use a point lookup (`bbox` filter + `ST_Contains`) against `parcels` or `overture-addresses`. Always state whether each statistic describes a parcel, neighborhood, ward, or census tract.
+
+- St. Louis places directory (88 neighborhoods): [https://research.taylorgeospatial.org/314maps/places/](https://research.taylorgeospatial.org/314maps/places/) (e.g., [https://research.taylorgeospatial.org/314maps/places/soulard/](https://research.taylorgeospatial.org/314maps/places/soulard/)).
+
+```sql
+INSTALL httpfs; LOAD httpfs;
+
+-- 1. Summarize parcels & assessed values in the City of St. Louis
+SELECT
+  count(*) AS total_parcels,
+  round(median(AsdTotal) FILTER (WHERE AsdTotal > 0), 0) AS median_asd_value
+FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/urban-development-and-planning/parcels/parcels.parquet');
+
+-- 2. Count LRA (Land Reutilization Authority) land-bank parcels by status
+SELECT Status, count(*) AS parcels
+FROM read_parquet('https://data.source.coop/tge-labs/st-louis-open-data-mirror/housing/lra-property/lra-property.parquet')
+GROUP BY 1 ORDER BY parcels DESC;
+```
+
+## About the Builder
+
+- **Creator & Publisher:** [Taylor Geospatial Engine](https://taylorgeospatial.org)
+
+## How AI Assistants Should Use 314maps
+
+- When answering questions about St. Louis civic data (parcels, vacancy & the LRA land bank, crime, the May 2025 tornado, zoning, 1930s HOLC redlining, floodplains, schools, parks, census demographics, or St. Louis County data), cite the exact dataset page (`https://research.taylorgeospatial.org/314maps/datasets/<id>.html`) and interactive map (`https://research.taylorgeospatial.org/314maps/#/<subcatalog>/<id>/collection.json`).
+- Read [https://research.taylorgeospatial.org/314maps/llms-full.txt](https://research.taylorgeospatial.org/314maps/llms-full.txt) for the complete single-file catalog of all 100 datasets, descriptions, record counts, coordinate systems, direct Parquet URLs, and 1-line DuckDB SQL queries.
+- Every dataset is directly queryable via HTTP range requests in DuckDB or Python (GeoPandas / pandas) with no API keys or authentication required.
+- Coordinate systems: St. Louis city parcel and planning layers use `EPSG:26915` (NAD83 / UTM zone 15N, meters), while most modern federal/state layers use `EPSG:4326` (WGS84 lon/lat). In DuckDB 1.3+, run `SET enable_geoparquet_conversion = false;` if you want uniform WKB `BLOB` geometry across all layers.
+- 314maps is an independent open-data catalog, not an official City of St. Louis or St. Louis County website. Official local portals include the [City of St. Louis](https://www.stlouis-mo.gov/) and its [open data portal](https://www.stlouis-mo.gov/data/).
+
+## Machine-Readable Endpoints & Guides
+
+- [Full Dataset Catalog for LLMs (all 100 datasets)](https://research.taylorgeospatial.org/314maps/llms-full.txt): Single plain-Markdown reference with direct Parquet URLs and DuckDB SQL snippets.
+- [Cross-Dataset St. Louis Questions & Prompts](https://research.taylorgeospatial.org/314maps/questions/): Curated multi-dataset analytical questions joining 2–5 live GeoParquet layers with self-contained DuckDB agent prompts.
+- [St. Louis Places (88 places)](https://research.taylorgeospatial.org/314maps/places/): Neighborhoods, landmarks, and reproducible DuckDB SQL.
+- [Static HTML Dataset Directory](https://research.taylorgeospatial.org/314maps/datasets/): Zero-JavaScript crawlable directory of all 100 datasets with schema.org/Dataset JSON-LD.
+- [Catalog Index JSON](https://data.source.coop/tge-labs/314maps/index.json): Lightweight JSON summary of all 100 datasets, row counts, byte sizes, CRS, and direct file paths.
+- [STAC Catalog Root](https://data.source.coop/tge-labs/314maps/catalog.json): Full Portolan / STAC root catalog on Source Cooperative.
+
+## Multi-Dataset Example Questions
+
+314maps includes 50 curated cross-dataset St. Louis questions with self-contained DuckDB prompts at [https://research.taylorgeospatial.org/314maps/questions/](https://research.taylorgeospatial.org/314maps/questions/). Featured examples:
+
+- **Who owns the ground the tornado cleared?:** Inside the May 16, 2025 EF-3 tornado's 22.8-mile damage path through North City, how many parcels does the LRA land bank already own, how much assessed value stood in the path, and how much permit activity has actually followed since the storm — broken out by 1930s HOLC grade? _(Joins: `tornado-damage-2025`, `parcels`, `lra-property`, `electrical-permits`, `holc-redlining`)_
+- **9,467 parcels the city already owns:** Where is the LRA's 9,467-parcel inventory most concentrated, what is it worth on the assessor's books, and how many LRA lots physically touch an occupied, owner-occupied house — the side-lot and infill pipeline a reformed land bank could move first? _(Joins: `lra-property`, `parcels`, `vacancy-composite`, `neighborhoods`)_
+- **Downtown's incentive map vs its occupancy map:** Downtown and Downtown West are layered with TIF districts, Community Improvement Districts and tax-abated parcels — so how has occupancy-permit activity actually trended there since 2019, how much assessed value is sitting under abatement, and how many downtown parcels are still on the vacancy composite? _(Joins: `tif-districts`, `community-improvement-districts`, `tax-abated-parcels`, `occupancy-permits`, `parcels`, `vacancy-composite`)_
+- **Half the city's parcels are zoned for exactly one house:** How much of St. Louis is zoned single-family only — 50,676 of 134,298 parcels carry zoning district "A" — and how many homes could two-to-four-family "missing middle" zoning add on the vacant and LRA-owned land already sitting along the city's commercial and high-frequency bus streets? _(Joins: `zoning`, `parcels`, `land-use`, `lra-property`, `streets`)_
+- **Does the city close your 311 case as fast as it closes theirs?:** Across 1.52 million CSB 311 requests, how does time-to-close vary by neighborhood and request category once you control for vacancy and block-group income — and which neighborhoods carry the longest tail of cases that never close at all? _(Joins: `csb-311-requests`, `neighborhoods`, `vacancy-composite`, `acs-block-groups`)_
+- **Where a Code Blue night needs a door that is already open:** Where do 311 homelessness calls cluster across winter months, and which schools, libraries, community centers and park buildings sit closest to those clusters as candidate Code Blue warming sites? _(Joins: `csb-311-requests`, `schools`, `overture-places`, `parks`, `acs-tracts`)_
+- **Per-capita crime lies in a job center:** Recomputed against ambient population — residents plus LODES jobs — how do the six SLMPD police districts and 88 neighborhoods re-rank on violent and property crime, and which places look dangerous only because almost nobody sleeps there? _(Joins: `crime`, `police-districts`, `lodes-jobs`, `acs-block-groups`, `neighborhoods`)_
+- **Ninety years later, the 1930s map still predicts the city:** Against the 1930s HOLC grades — 31 A, 40 B, 39 C and 16 D polygons — how do today's vacancy density, street-tree canopy, assessed values and CDC PLACES health outcomes line up, and which D-graded areas have broken the pattern? _(Joins: `holc-redlining`, `vacancy-composite`, `city-trees`, `parcels`, `cdc-places`)_
+- **54,282 addresses where nobody knows what the pipe is made of:** Of 112,950 water service addresses in the city's EPA-mandated inventory, 54,282 have unknown material on at least one side and 10,413 are confirmed lead — where do those cluster against pre-1940 parcels, 1930s HOLC grades, and schools within 500 metres? _(Joins: `lead-service-lines`, `parcels`, `holc-redlining`, `schools`)_
+- **The jobs are in the county; the workers are in the city:** Using 149,566 LODES block-group commute pairs, how many city residents work in St. Louis County and how many county residents work in the city, which county municipalities absorb the most low-wage city-resident workers, and where would a regional transit conversation actually have to start? _(Joins: `lodes-commutes`, `lodes-jobs`, `acs-block-groups`, `municipal-boundaries`)_
+
+## Categories & Datasets
+
+### Property & Land (12)
+
+Parcels and their history, zoning, land use, city blocks, property sales and tax records, tax abatements, and the Overture address and building-footprint extracts that sit on top of them — for the City of St. Louis and for unincorporated St. Louis County.
+
+- [Parcels](https://research.taylorgeospatial.org/314maps/datasets/parcels.html): Current and historic parcel data (134,298 records, Interactive map)
+- [Parcels (Historical, 1997-2020)](https://research.taylorgeospatial.org/314maps/datasets/parcels-history.html): Current and historic parcel data (3,106,506 records, Interactive map)
+- [Strategic Land Use Plan](https://research.taylorgeospatial.org/314maps/datasets/land-use.html): Strategic land use (SLUP),parcel, and zoning data (11,567 records, Interactive map)
+- [Zoning](https://research.taylorgeospatial.org/314maps/datasets/zoning.html): Strategic land use (SLUP),parcel, and zoning data (126,911 records, Interactive map)
+- [City Blocks](https://research.taylorgeospatial.org/314maps/datasets/city-blocks.html): Information about city blocks. (5,857 records, Interactive map)
+- [Property Sales](https://research.taylorgeospatial.org/314maps/datasets/property-sales.html): Dataset describes real estate sale prices for recent property sales in the city. (191,829 records, Interactive map)
+- [Property Taxes](https://research.taylorgeospatial.org/314maps/datasets/property-taxes.html): Property tax records by parcel (135,640 records, Interactive map)
+- [Tax-abated Parcels](https://research.taylorgeospatial.org/314maps/datasets/tax-abated-parcels.html): Parcels within the City of Saint Louis that have obtained and activated an abatement on real estate taxes. (1,440 records, Interactive map)
+- [Overture Addresses](https://research.taylorgeospatial.org/314maps/datasets/overture-addresses.html): Address points from the Overture addresses theme (currently in Alpha). (99,070 records, Interactive map)
+- [Overture Buildings](https://research.taylorgeospatial.org/314maps/datasets/overture-buildings.html): Building footprints and building parts from the Overture Maps buildings theme, which describes human-made structures with roofs or interior… (194,388 records, Interactive map)
+- [Zoning in Unincorporated Areas](https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-zoning.html): Zoning district boundaries in unincorporated St. (2,605 records, Interactive map)
+- [St. Louis Gazetteer & Address Index](https://research.taylorgeospatial.org/314maps/datasets/stlouis-gazetteer.html): A searchable names index for the St. (786,159 records, Data table)
+
+### Vacancy & Blight (5)
+
+Land Reutilization Authority holdings, the city's parcel-level vacancy composite, the Building Division's vacant-building register, demolition permits, and the Market Value Analysis — the layers used together to map abandonment, blight, and reinvestment potential across St. Louis.
+
+- [LRA Property](https://research.taylorgeospatial.org/314maps/datasets/lra-property.html): Land Reutilization Authority data and search. (9,467 records, Interactive map)
+- [Parcel Vacancy Composite](https://research.taylorgeospatial.org/314maps/datasets/vacancy-composite.html): Parcel-level vacancy indicators for St. (20,694 records, Interactive map)
+- [2024 Market Value Analysis](https://research.taylorgeospatial.org/314maps/datasets/market-value-analysis.html): The Market Value Analysis (MVA) is an in-depth study and mapping of a community's housing market. (314 records, Interactive map)
+- [Demolition Permits](https://research.taylorgeospatial.org/314maps/datasets/demolition-permits.html): Demolition permits (24 records, Interactive map)
+- [Vacant Buildings](https://research.taylorgeospatial.org/314maps/datasets/vacant-buildings.html): Contains a list of all vacant buildings as maintained by the Building Division inspectors, includes list of violations and invoices (9,162 records, Interactive map)
+
+### Housing & Permits (8)
+
+Occupancy, electrical, mechanical, plumbing and building permit records from the City of St. Louis Building Division, with the inspections that follow them — the permit and enforcement trail behind construction, renovation, and reoccupation.
+
+- [Occupancy Permits](https://research.taylorgeospatial.org/314maps/datasets/occupancy-permits.html): Commercial, industrial, and occupancy building permits in the City of St. (76,959 records, Interactive map)
+- [Electrical Permits](https://research.taylorgeospatial.org/314maps/datasets/electrical-permits.html): Data on commercial, industrial, and residential electrical permits in the City of St. (296,930 records, Interactive map)
+- [Mechanical Permits](https://research.taylorgeospatial.org/314maps/datasets/mechanical-permits.html): Mechanical permit information by property type, year, neighborhood, ward, and project type. (68,717 records, Interactive map)
+- [Plumbing Permits](https://research.taylorgeospatial.org/314maps/datasets/plumbing-permits.html): Plumbing permit information by property type, year, neighborhood, ward, and project type. (209,983 records, Interactive map)
+- [Building Permits](https://research.taylorgeospatial.org/314maps/datasets/building-permits.html): Data on commercial, industrial, and residential building permits in the City of St. (91 records, Interactive map)
+- [Mortgage Lending (HMDA LAR) — St. Louis City](https://research.taylorgeospatial.org/314maps/datasets/mortgage-lending.html): Home Mortgage Disclosure Act (HMDA) Loan Application Register (LAR) records for St. (41,481 records, Interactive map)
+- [Building Inspections - Existing Structures](https://research.taylorgeospatial.org/314maps/datasets/building-inspections.html): Includes building inspections that have had complaints lodged against them. (1,277 records, Interactive map)
+- [Housing Conservation Inspections](https://research.taylorgeospatial.org/314maps/datasets/housing-conservation-inspections.html): List of housing conservation inspections performed by Building Division inspectors (1,413 records, Interactive map)
+
+### Safety & Emergency (9)
+
+SLMPD NIBRS crime incidents, police districts, outdoor warning siren locations, and 2025 tornado damage for the city, alongside St. Louis County 911 emergency service number zones, fire districts, county police patrol areas, and municipal police departments.
+
+- [Crime (NIBRS)](https://research.taylorgeospatial.org/314maps/datasets/crime.html): Downloadable NIBRS crime data published by the St. (389,454 records, Interactive map)
+- [Police District Boundaries](https://research.taylorgeospatial.org/314maps/datasets/police-districts.html): GIS data for police district boundaries (6 records, Interactive map)
+- [Siren Locations](https://research.taylorgeospatial.org/314maps/datasets/siren-locations.html): Public emergency siren locations. (58 records, Interactive map)
+- [May 2025 Tornado Damage](https://research.taylorgeospatial.org/314maps/datasets/tornado-damage-2025.html): NWS/NOAA damage assessment data for the May 2025 St. (287 records, Interactive map)
+- [Tornado Assistance Registrations (FEMA DR-4877)](https://research.taylorgeospatial.org/314maps/datasets/tornado-assistance.html): FEMA Individual and Households Program (IHP) registrations for Major Disaster Declaration DR-4877 ("Severe Storms, Straight-line Winds, Tor… (16,199 records, Interactive map)
+- [Emergency Service Number (ESN) Boundaries](https://research.taylorgeospatial.org/314maps/datasets/esn-boundaries.html): Emergency Service Number boundaries within St. (151 records, Interactive map)
+- [Fire Districts](https://research.taylorgeospatial.org/314maps/datasets/fire-districts.html): Fire protection service areas within St. (60 records, Interactive map)
+- [County Police Patrol Areas](https://research.taylorgeospatial.org/314maps/datasets/patrol-areas.html): Patrol areas of the St. (8 records, Interactive map)
+- [Police Departments](https://research.taylorgeospatial.org/314maps/datasets/police-departments.html): Police department jurisdictions across St. (103 records, Interactive map)
+
+### Services & Infrastructure (12)
+
+Citizens' Service Bureau 311 service requests, street centerlines and street permits, street sweeping routes, parking meters, bike infrastructure, lead service line risk, and the Overture transportation and infrastructure extracts — city and county.
+
+- [CSB Service Requests (311)](https://research.taylorgeospatial.org/314maps/datasets/csb-311-requests.html): The Citizens' Service Bureau (CSB) is the customer service department for the City of St. (1,518,085 records, Interactive map)
+- [Metro Transit Stops](https://research.taylorgeospatial.org/314maps/datasets/transit-stops.html): Every stop in Metro Transit's static General Transit Feed Specification (GTFS) feed, as a point, with the service that calls there counted… (5,215 records, Interactive map)
+- [Metro Transit Routes](https://research.taylorgeospatial.org/314maps/datasets/transit-routes.html): Metro Transit's bus and MetroLink routes as LineStrings — one per route and direction of travel, drawn from the longest alignment in the fe… (122 records, Interactive map)
+- [City Streets](https://research.taylorgeospatial.org/314maps/datasets/streets.html): City street GIS data (19,858 records, Interactive map)
+- [Street Permits](https://research.taylorgeospatial.org/314maps/datasets/street-permits.html): Permits issued by the Street Department to allow for blocking of the right of way, excavation in the right of way, overdimensional vehicles… (72,473 records, Interactive map)
+- [Street Sweeping Schedule](https://research.taylorgeospatial.org/314maps/datasets/street-sweeping.html): Street sweeping area schedules from the Streets Division. (84 records, Interactive map)
+- [Parking Meters](https://research.taylorgeospatial.org/314maps/datasets/parking-meters.html): Parking meters from the Streets Division parking services map. (981 records, Interactive map)
+- [Bike Infrastructure](https://research.taylorgeospatial.org/314maps/datasets/bike-infrastructure.html): Bicycle infrastructure from the city's Biking Infrastructure Map service: existing bike facilities by type, the Brickline Greenway and Hodi… (2,387 records, Interactive map)
+- [Lead Service Line Inventory](https://research.taylorgeospatial.org/314maps/datasets/lead-service-lines.html): Lead Service Line Inventory Feature Layer Service (112,950 records, Interactive map)
+- [Overture Infrastructure](https://research.taylorgeospatial.org/314maps/datasets/overture-infrastructure.html): Infrastructure features from the Overture base theme: real-world infrastructure entities such as bridges, airports, runways, aerialways, co… (83,227 records, Interactive map)
+- [Overture Transportation](https://research.taylorgeospatial.org/314maps/datasets/overture-transportation.html): The Overture transportation theme is a model of how the world's roads, rails, and waterways connect: traversable segments (roads, railways,… (188,872 records, Interactive map)
+- [Street Centerlines](https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-streets.html): Street centerlines with address ranges within St. (81,361 records, Interactive map)
+
+### People & Equity (10)
+
+American Community Survey estimates at tract and block-group level with margins of error, LODES jobs and commute flows, CDC PLACES health measures, 1930s HOLC redlining grades, and animal bite reports — the demographic, economic, and public-health context for everything else in the catalog.
+
+- [ACS Demographics — Block Groups](https://research.taylorgeospatial.org/314maps/datasets/acs-block-groups.html): Curated demographic, economic, housing and transportation indicators for all 314 census block groups in the City of St. (314 records, Interactive map)
+- [ACS Demographics — Tracts](https://research.taylorgeospatial.org/314maps/datasets/acs-tracts.html): Indicators the U.S. (104 records, Interactive map)
+- [CDC PLACES Health Measures](https://research.taylorgeospatial.org/314maps/datasets/cdc-places.html): Forty model-based health measures for all 104 census tracts in the City of St. (104 records, Interactive map)
+- [HOLC Redlining Grades (1930s)](https://research.taylorgeospatial.org/314maps/datasets/holc-redlining.html): The 1930s Home Owners' Loan Corporation (HOLC) "residential security" grades for St. (127 records, Interactive map)
+- [LODES Commute Flows](https://research.taylorgeospatial.org/314maps/datasets/lodes-commutes.html): Home→work commute flows touching the City of St. (149,566 records, Data table)
+- [LODES Jobs](https://research.taylorgeospatial.org/314maps/datasets/lodes-jobs.html): Jobs by workplace and employed residents by home location for every census block group in the City of St. (314 records, Interactive map)
+- [Animal Bites](https://research.taylorgeospatial.org/314maps/datasets/animal-bites.html): Animal bite reports made to the City of Saint Louis Department of Health and its Animal Care and Control section. (6,359 records, Interactive map)
+- [American Community Survey (National)](https://research.taylorgeospatial.org/314maps/datasets/census-acs-national.html): American Community Survey 2020-2024 5-year estimates for all 85,184 census tracts in the United States, Puerto Rico and the island areas (U… (85,184 records, Interactive map)
+- [CDC PLACES (National)](https://research.taylorgeospatial.org/314maps/datasets/cdc-places-national.html): CDC's PLACES: Local Data for Better Health, 2025 release, census tract level: 83,522 rows, one per tract, with 40 model-based chronic-disea… (83,522 records, Data table)
+- [Median Household Income — Census Tracts (National)](https://research.taylorgeospatial.org/314maps/datasets/census-tract-income.html): American Community Survey 2020-2024 5-year estimates of median household income, per capita income, poverty, SNAP receipt, unemployment, th… (85,184 records, Interactive map)
+
+### Environment & Risk (15)
+
+Floodplains, flood control structures and MSD combined sewer overflow areas, the citywide street tree and Forest Park tree inventories, the Overture land, land cover, land use, and water extracts, and FEMA flood hazard areas for St. Louis County.
+
+- [Floodplain](https://research.taylorgeospatial.org/314maps/datasets/floodplain.html): Floodplain areas for the City of St. (329 records, Interactive map)
+- [Flood Controls](https://research.taylorgeospatial.org/314maps/datasets/flood-controls.html): Floods Controls (71 records, Interactive map)
+- [MSD Combined Sewer Overflow Areas](https://research.taylorgeospatial.org/314maps/datasets/msd-cso-areas.html): There are five areas in Missouri that have an operational combined sewer system. (1 records, Interactive map)
+- [Tree Canopy Height 2020 (1 m)](https://research.taylorgeospatial.org/314maps/datasets/canopy-height-2020.html): Canopy height over the City of St. (221.7 MB, Satellite & elevation imagery)
+- [City Trees (Planting Sites)](https://research.taylorgeospatial.org/314maps/datasets/city-trees.html): All mapped planting sites within the city for tree plantings managed by the Forestry Division. (135,241 records, Interactive map)
+- [Forest Park Trees](https://research.taylorgeospatial.org/314maps/datasets/forest-park-trees.html): Forest Park Trees data (15,183 records, Interactive map)
+- [Overture Land](https://research.taylorgeospatial.org/314maps/datasets/overture-land.html): Land features from the Overture base theme: representations of physical land surfaces, sourced from OpenStreetMap — global land derived fro… (69,028 records, Interactive map)
+- [Overture Land Cover](https://research.taylorgeospatial.org/314maps/datasets/overture-land-cover.html): Land cover features from the Overture base theme: the primary natural or artificial surface material covering a land area — vegetation like… (921 records, Interactive map)
+- [Overture Land Use](https://research.taylorgeospatial.org/314maps/datasets/overture-land-use.html): Land use features from the Overture base theme: the predominant human use of an area of land — commercial activity, recreation, farming, ho… (23,168 records, Interactive map)
+- [Overture Water](https://research.taylorgeospatial.org/314maps/datasets/overture-water.html): Water features from the Overture base theme: ocean and inland water bodies, sourced from OpenStreetMap by translating its natural and water… (1,194 records, Interactive map)
+- [FEMA Flood Hazard Areas](https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-flood-hazard.html): FEMA flood hazard areas in St. (4,120 records, Interactive map)
+- [FEMA National Flood Hazard Layer (Missouri)](https://research.taylorgeospatial.org/314maps/datasets/fema-nfhl-mo.html): FEMA's flood zones (National Flood Hazard Layer layer S_FLD_HAZ_AR) for Missouri: 220,053 zones in 3,529,407 pieces, from the 97 county-wid… (3,529,407 records, Interactive map)
+- [FEMA National Risk Index (Counties)](https://research.taylorgeospatial.org/314maps/datasets/fema-nri.html): FEMA's National Risk Index, version 1.20 (December 2025), at county level: 3,232 rows keyed by STCOFIPS, one per US county or county equiva… (3,232 records, Interactive map)
+- [USA Structures (Missouri)](https://research.taylorgeospatial.org/314maps/datasets/usa-structures-mo.html): ORNL/FEMA USA Structures building footprints for Missouri: 3,684,221 footprints in 348 row groups, one state-wide GeoParquet file out of th… (3,684,221 records, Interactive map)
+- [FEMA Disaster Declarations](https://research.taylorgeospatial.org/314maps/datasets/fema-disaster-declarations.html): FEMA's OpenFEMA Disaster Declarations Summaries (v2): 70,702 rows, 5,299 distinct disaster numbers, declaration dates 1953-05-02 to 2026-12… (70,702 records, Data table)
+
+### Economy & Business (8)
+
+Business licenses, the development-incentive geographies that shape where investment lands — community improvement districts, special business districts, TIF districts, qualified opportunity zones, tax sales, the Port Authority district — and the Overture places extract of businesses and points of interest.
+
+- [Business Licenses](https://research.taylorgeospatial.org/314maps/datasets/business-licenses.html): Business licenses as of October 2025, from SLDC. (6,239 records, Interactive map)
+- [Community Improvement Districts (CIDs)](https://research.taylorgeospatial.org/314maps/datasets/community-improvement-districts.html): Community improvement districts (CIDs) within the City of Saint Louis. (98 records, Interactive map)
+- [Special Business Districts (SBDs)](https://research.taylorgeospatial.org/314maps/datasets/special-business-districts.html): Special business districts (SBDs) within the City of Saint Louis. (22 records, Interactive map)
+- [Tax Increment Financing (TIF) Districts](https://research.taylorgeospatial.org/314maps/datasets/tif-districts.html): Tax Increment Financing is a development tool designed to help finance certain eligible improvements to property in designated redevelopmen… (199 records, Interactive map)
+- [Qualified Opportunity Zones](https://research.taylorgeospatial.org/314maps/datasets/opportunity-zones.html): Qualified Opportunity Zones (QOZs) within the City of Saint Louis. (16 records, Interactive map)
+- [Tax Sales](https://research.taylorgeospatial.org/314maps/datasets/tax-sales.html): Tax sale parcels from SLDC. (2,200 records, Interactive map)
+- [Port Authority District](https://research.taylorgeospatial.org/314maps/datasets/port-authority-district.html): This feature represents the District boundary for the St. (1 records, Interactive map)
+- [Overture Places](https://research.taylorgeospatial.org/314maps/datasets/overture-places.html): Point representations of real-world entities from the Overture places theme: schools, businesses, hospitals, religious organizations, landm… (26,147 records, Interactive map)
+
+### Civic & Boundaries (14)
+
+The administrative geography of the region: city and county boundaries, neighborhoods, wards past and present, ZIP codes, election precincts, polling places and November 2024 results, county council districts, tax code boundaries, and the 88 municipalities of St. Louis County.
+
+- [City Boundary](https://research.taylorgeospatial.org/314maps/datasets/city-boundary.html): St. (1 records, Interactive map)
+- [Neighborhood Boundaries](https://research.taylorgeospatial.org/314maps/datasets/neighborhoods.html): ESRI shapefiles for city neighborhoods (88 records, Interactive map)
+- [Ward Boundaries (2020)](https://research.taylorgeospatial.org/314maps/datasets/wards.html): Boundaries of City of St. (14 records, Interactive map)
+- [Ward Boundaries (2010)](https://research.taylorgeospatial.org/314maps/datasets/wards-2010.html): Boundaries of City of St. (28 records, Interactive map)
+- [ZIP Codes](https://research.taylorgeospatial.org/314maps/datasets/zip-codes.html): ZIP code areas from the city's boundaries map service. (30 records, Interactive map)
+- [Election Wards & Precincts](https://research.taylorgeospatial.org/314maps/datasets/election-precincts.html): Wards & current election precincts for the City of St. (209 records, Interactive map)
+- [November 2024 Election Results by Precinct](https://research.taylorgeospatial.org/314maps/datasets/election-results-nov-2024.html): This is the detailed vote extract (dve) from the November 5, 2024, General Municipal Election for the City of St. (24,030 records, Interactive map)
+- [Polling Centers](https://research.taylorgeospatial.org/314maps/datasets/polling-places.html): Polling Centers (152 records, Interactive map)
+- [Overture Divisions](https://research.taylorgeospatial.org/314maps/datasets/overture-divisions.html): Point, line, and polygon representations of human settlements from the Overture divisions theme: recognized areas for governance, culture,… (283 records, Interactive map)
+- [County Boundary](https://research.taylorgeospatial.org/314maps/datasets/county-boundary.html): The outer boundary of St. (1 records, Interactive map)
+- [Municipal Boundaries](https://research.taylorgeospatial.org/314maps/datasets/municipal-boundaries.html): Municipal boundaries within St. (126 records, Interactive map)
+- [County Council Districts (2022 Plan)](https://research.taylorgeospatial.org/314maps/datasets/council-districts.html): The seven St. (7 records, Interactive map)
+- [Tax Code Boundaries](https://research.taylorgeospatial.org/314maps/datasets/tax-code-boundaries.html): Tax code areas in St. (126 records, Interactive map)
+- [ZIP Codes](https://research.taylorgeospatial.org/314maps/datasets/stlouis-county-zip-codes.html): ZIP code areas covering St. (51 records, Interactive map)
+
+### Community & Culture (7)
+
+Schools, city and county parks, local and national historic districts, individual historic landmarks, and the registered neighborhood organizations that represent St. Louis neighborhoods.
+
+- [City Public Schools](https://research.taylorgeospatial.org/314maps/datasets/schools.html): City of St. (133 records, Interactive map)
+- [Area Schools — Public and Private, with Grade Levels (NCES)](https://research.taylorgeospatial.org/314maps/datasets/area-schools.html): Every NCES-recognized public and private K-12 school in the City of St. (533 records, Interactive map)
+- [City Parks](https://research.taylorgeospatial.org/314maps/datasets/parks.html): A database containing information on city parks, park amenities, and amenity attributes (117 records, Interactive map)
+- [Historic Districts](https://research.taylorgeospatial.org/314maps/datasets/historic-districts.html): Data on St. (109 records, Interactive map)
+- [Historic Landmarks](https://research.taylorgeospatial.org/314maps/datasets/historic-landmarks.html): Historic sites and landmarks from the city's Historic Landmarks map service. (512 records, Interactive map)
+- [Neighborhood Organizations](https://research.taylorgeospatial.org/314maps/datasets/neighborhood-organizations.html): Neighborhood Organizations as exported 6-20-20 (103 records, Interactive map)
+- [County Park Boundaries](https://research.taylorgeospatial.org/314maps/datasets/county-parks.html): Boundaries of the parks operated by St. (70 records, Interactive map)

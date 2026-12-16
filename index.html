@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" id="meta-description" content="St. Louis Portolan catalog and queryable GeoParquet — interactive maps, address briefings, parcels, vacancy &amp; blight, crime, and open public datasets.">
+    <link rel="canonical" href="https://research.taylorgeospatial.org/314maps/">
+    <link rel="alternate" type="text/markdown" href="https://research.taylorgeospatial.org/314maps/llms.txt" title="LLM-friendly catalog guide">
+    <meta property="og:type" content="website">
+    <meta property="og:url" id="og-url" content="https://research.taylorgeospatial.org/314maps/">
+    <meta property="og:title" id="og-title" content="314maps — St. Louis Open Data">
+    <meta property="og:description" id="og-description" content="St. Louis Portolan catalog and queryable GeoParquet — interactive maps, address briefings, parcels, vacancy &amp; blight, crime, and open public datasets.">
+    <meta property="og:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=2">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="314maps — St. Louis Open Data: Gateway Arch emblem, river-blue masthead, and an isometric downtown riverfront map">
+    <meta property="og:locale" id="og-locale" content="en_US">
+    <meta property="og:site_name" content="314maps">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="314maps — St. Louis Open Data">
+    <meta name="twitter:description" content="St. Louis Portolan catalog and queryable GeoParquet — interactive maps, address briefings, parcels, vacancy &amp; blight, crime, and open public datasets.">
+    <meta name="twitter:image" content="https://research.taylorgeospatial.org/314maps/og-card.png?v=2">
+    <meta name="twitter:image:alt" content="314maps — St. Louis Open Data: Gateway Arch emblem, river-blue masthead, and an isometric downtown riverfront map">
+    <!--RC
+    <base href="/314maps/" id="stac-browser-base">
+    <script defer="defer" src="./runtime-config.js"></script>
+    RC-->
+    <meta name="theme-color" content="#143449">
+    <meta name="theme-color" content="#143449" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0b1f2c" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/svg+xml" href="/314maps/favicon.svg">
+    <link rel="icon" type="image/png" href="/314maps/favicon.png">
+    <link rel="apple-touch-icon" href="/314maps/logo.png">
+    <link rel="preconnect" href="https://data.source.coop" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>314maps — St. Louis Open Data</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://research.taylorgeospatial.org/314maps/#website",
+            "name": "314maps",
+            "alternateName": "314maps — St. Louis Open Data",
+            "url": "https://research.taylorgeospatial.org/314maps/",
+            "description": "Interactive civic map browser, live address lookup, and cloud-native open data catalog for St. Louis, Missouri.",
+            "inLanguage": "en-US",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://research.taylorgeospatial.org/314maps/#/?.query={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "DataCatalog",
+            "@id": "https://research.taylorgeospatial.org/314maps/#catalog",
+            "name": "314maps — St. Louis Open Data Catalog",
+            "url": "https://research.taylorgeospatial.org/314maps/",
+            "description": "Thin catalog linking straight through to the City of St. Louis and St. Louis County open data mirrors, published as cloud-native GeoParquet and PMTiles on Source Cooperative.",
+            "keywords": [
+              "St. Louis open data",
+              "City of St. Louis GIS",
+              "St. Louis County GIS",
+              "St. Louis parcels",
+              "LRA vacant property",
+              "St. Louis crime map",
+              "St. Louis neighborhoods",
+              "St. Louis tornado 2025",
+              "HOLC redlining",
+              "STAC"
+            ],
+            "spatialCoverage": {
+              "@type": "Place",
+              "name": "St. Louis, Missouri, USA",
+              "geo": {
+                "@type": "GeoShape",
+                "box": "38.49 -90.36 38.81 -90.13"
+              }
+            },
+            "publisher": {
+              "@type": "Organization",
+              "name": "Taylor Geospatial Engine",
+              "url": "https://taylorgeospatial.org"
+            },
+            "creator": {
+              "@type": "Organization",
+              "name": "Taylor Geospatial Engine",
+              "url": "https://taylorgeospatial.org"
+            },
+            "sameAs": [
+              "https://taylorgeospatial.org"
+            ]
+          }
+        ]
+      }
+    </script>
+    <script type="module" crossorigin src="/314maps/assets/main-CI--jkCU.js"></script>
+    <link rel="modulepreload" crossorigin href="/314maps/assets/_commonjsHelpers-CE1G-McA.js">
+    <link rel="modulepreload" crossorigin href="/314maps/assets/utils-CYyzhRh9.js">
+    <link rel="modulepreload" crossorigin href="/314maps/assets/I18N-V5BLuC1D.js">
+    <link rel="stylesheet" crossorigin href="/314maps/assets/main-Czc2vGQJ.css">
+  </head>
+  <body style="margin:0;background:#f2f4f5;color:#141a1d;">
+    <main style="max-width:780px;margin:2rem auto;padding:1.5rem;font-family:'Public Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.6;color:#141a1d;background:#ffffff;border:1px solid #c7ced1;border-radius:4px;">
+      <h1 style="margin-top:0;">314maps — St. Louis Open Data</h1>
+      <p>Public maps and open records for the City of St. Louis and St. Louis County. Browse the <a href="https://data.source.coop/tge-labs/314maps/catalog.json" style="color:#15577b;font-weight:600;">data catalog</a> or read the <a href="/314maps/llms.txt" style="color:#15577b;font-weight:600;">AI query guide (llms.txt)</a>.</p>
+      <p>Explore interactive maps, live address briefings, and public datasets covering St. Louis — parcels, vacancy &amp; the LRA land bank, crime, the May 2025 tornado, neighborhoods and wards, zoning, 1930s HOLC redlining, schools, parks, and St. Louis County data.</p>
+      <ul>
+        <li><a href="/314maps/questions/">Ask your agent — St. Louis cross-dataset questions &amp; prompts</a></li>
+        <li><a href="/314maps/places/">Browse St. Louis neighborhoods, landmarks &amp; ZIPs</a></li>
+        <li><a href="/314maps/datasets/">Browse St. Louis datasets (static HTML directory)</a></li>
+        <li><a href="/314maps/llms.txt">Query guide for AI &amp; LLMs (llms.txt)</a></li>
+        <li><a href="/314maps/llms-full.txt">Complete single-file Markdown catalog (llms-full.txt)</a></li>
+        <li><a href="https://data.source.coop/tge-labs/314maps/catalog.json">Portolan STAC catalog root (catalog.json)</a> &middot; <a href="https://data.source.coop/tge-labs/314maps/index.json">Catalog index (index.json)</a></li>
+      </ul>
+      <p>Built by <a href="https://taylorgeospatial.org">Taylor Geospatial Engine</a>. Official local portals: <a href="https://www.stlouis-mo.gov/">City of St. Louis</a> and the <a href="https://www.stlouis-mo.gov/data/">City Open Data Portal</a>.</p>
+    </main>
+  </body>
+</html>
